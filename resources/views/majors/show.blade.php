@@ -1,0 +1,121 @@
+@extends('layouts.app')
+@section('title', $major->t('name'))
+
+@section('content')
+@php $rule = $major->rule; $na = __('Not yet available'); @endphp
+<div class="wrap">
+    <x-page-head :title="$major->t('name')" :back="route('majors.index')" :backLabel="__('All majors')">
+        <x-slot:actions>
+            <x-save-button :major="$major" :saved="$saved" />
+            <button type="button" x-data class="btn btn-white" @click="$store.compare.toggle({{ $major->id }})"
+                :aria-pressed="$store.compare.has({{ $major->id }})" :disabled="!$store.compare.has({{ $major->id }}) && $store.compare.full()">
+                <x-icon name="columns" :size="16" />
+                <span x-text="$store.compare.has({{ $major->id }}) ? @js(__('Added to compare')) : @js(__('Compare major'))">{{ __('Compare major') }}</span>
+            </button>
+        </x-slot:actions>
+    </x-page-head>
+
+    <div class="-mt-3 mb-8 flex flex-wrap items-center gap-2 text-sm text-muted">
+        <span lang="{{ app()->getLocale() === 'ar' ? 'en' : 'ar' }}" class="font-medium text-deep">{{ app()->getLocale() === 'ar' ? $major->name_en : $major->name_ar }}</span>
+        <span aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><x-icon name="building" :size="16" />{{ $major->college->t('name') }}</span>
+        @if ($major->t('field'))<span class="badge badge-iris">{{ $major->t('field') }}</span>@endif
+        @if ($major->is_sample)<x-sample />@endif
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div class="space-y-6">
+            <section class="card" aria-labelledby="s-overview">
+                <h2 id="s-overview" class="text-lg font-semibold">{{ __('About this major') }}</h2>
+                <p class="mt-3 leading-7 text-deep">{{ $major->t('overview') ?: $major->t('summary') ?: $na }}</p>
+            </section>
+
+            <section class="card" aria-labelledby="s-study">
+                <h2 id="s-study" class="text-lg font-semibold">{{ __('What students study') }}</h2>
+                @if ($major->courses->isEmpty())
+                    <p class="mt-3 text-muted">{{ $na }}</p>
+                @else
+                    <ul class="mt-4 grid gap-2 sm:grid-cols-2">
+                        @foreach ($major->courses as $c)
+                            <li class="flex items-center gap-3 rounded-control bg-canvas px-3 py-2.5 text-sm font-medium"><x-icon name="book" :size="16" class="text-iris" />{{ $c->t('name') }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+
+            <section class="card" aria-labelledby="s-skills">
+                <h2 id="s-skills" class="text-lg font-semibold">{{ __('Skills students develop') }}</h2>
+                @if ($major->skills->isEmpty())
+                    <p class="mt-3 text-muted">{{ $na }}</p>
+                @else
+                    <div class="mt-4 flex flex-wrap gap-2">@foreach ($major->skills as $s)<span class="badge badge-neutral px-3 py-1.5 text-sm">{{ $s->t('name') }}</span>@endforeach</div>
+                @endif
+            </section>
+
+            <section class="card" aria-labelledby="s-careers">
+                <h2 id="s-careers" class="text-lg font-semibold">{{ __('Related careers') }}</h2>
+                @if ($major->careers->isEmpty())
+                    <p class="mt-3 text-muted">{{ $na }}</p>
+                @else
+                    <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+                        @foreach ($major->careers as $c)
+                            <li><a href="{{ route('careers.show', $c) }}" class="card-link flex h-full items-center justify-between gap-3 rounded-card border border-line px-4 py-3">
+                                <span><span class="block font-medium">{{ $c->t('title') }}</span><span class="text-sm text-muted">{{ $c->t('category') }}</span></span>
+                                <x-icon name="arrow" :size="18" class="text-iris" /></a></li>
+                        @endforeach
+                    </ul>
+                    <p class="hint mt-4">{{ __('Common paths, not guaranteed jobs.') }}</p>
+                @endif
+            </section>
+        </div>
+
+        <aside class="space-y-6 lg:sticky lg:top-24 lg:self-start">
+
+            <section class="card" aria-labelledby="s-admission">
+                <h2 id="s-admission" class="text-lg font-semibold">{{ __('Admission requirements') }}</h2>
+                @if (! $rule)
+                    <p class="mt-3 text-muted">{{ $na }}</p>
+                @else
+                    <dl class="mt-4 space-y-3 text-sm">
+                        <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Admission year') }}</dt><dd class="font-medium">{{ $rule->cycle }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Minimum to apply') }}</dt><dd class="text-end font-medium">{{ __('Science :s% · Arts :a%', ['s' => config('masari.admission.general_min.science'), 'a' => config('masari.admission.general_min.arts')]) }}</dd></div>
+                        <div><dt class="text-muted">{{ count($rule->weights) > 1 ? __('Equivalent average') : __('Admission by') }}</dt>
+                            <dd class="mt-2 space-y-1.5">
+                                @foreach ($rule->weights as $key => $w)
+                                    <div class="flex items-center justify-between gap-3 rounded-control bg-canvas px-3 py-2"><span>{{ \App\Services\AdmissionEvaluator::componentLabel($key) }}</span><span class="font-semibold">{{ rtrim(rtrim(number_format($w * 100, 1), '0'), '.') }}%</span></div>
+                                @endforeach
+                            </dd></div>
+                        @if ($rule->min_school !== null)<div class="flex justify-between gap-4"><dt class="text-muted">{{ __('College minimum') }}</dt><dd class="text-end font-medium">{{ __(':min or higher in the high-school certificate.', ['min' => rtrim(rtrim(number_format($rule->min_school, 2), '0'), '.').'%']) }}</dd></div>@endif
+                        @foreach ($rule->min_tests ?? [] as $key => $min)<div class="flex justify-between gap-4"><dt class="text-muted">{{ \App\Services\AdmissionEvaluator::componentLabel($key) }}</dt><dd class="font-medium">≥ {{ $min }}%</dd></div>@endforeach
+                        @if ($rule->placement_tests)<div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Placement only') }}</dt><dd class="text-end font-medium">{{ collect($rule->placement_tests)->map(fn ($k) => \App\Services\AdmissionEvaluator::componentLabel($k))->join(__(', ')) }}</dd></div>@endif
+                        <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Source') }}</dt><dd class="text-end font-medium">@if ($rule->is_demo){{ __('Demonstration data') }}@elseif (str_starts_with((string) $rule->source, 'http'))<a class="link" href="{{ $rule->source }}" target="_blank" rel="noopener">{{ __('Kuwait University') }}</a>@else{{ $rule->source ?: $na }}@endif</dd></div>
+                    </dl>
+                    @if ($rule->is_demo)
+                        <x-notice tone="warn" class="mt-4">{{ __('Demo rule. Not official KU criteria.') }}</x-notice>
+                    @else
+                        <x-notice tone="plain" class="mt-4">{{ $rule->t('notes') ?: __('College-level rule. Seats are competitive.') }}</x-notice>
+                    @endif
+
+                    @if ($check)
+                        <div class="mt-5 border-t border-line pt-5">
+                            <p class="text-sm font-semibold">{{ __('Your status with saved information') }}</p>
+                            <x-status :status="$check['status']" class="mt-2" />
+                            @if ($check['missing'])<p class="hint">{{ __('Missing: :list', ['list' => implode(__(', '), $check['missing'])]) }}</p>@endif
+                        </div>
+                    @endif
+                @endif
+                <a href="{{ route('calculator') }}" class="btn btn-primary mt-5 w-full"><x-icon name="calculator" :size="18" />{{ __('Check my eligibility') }}</a>
+            </section>
+            <section class="card" aria-labelledby="s-transfer">
+                <h2 id="s-transfer" class="text-lg font-semibold">{{ __('Transfer requirements') }}</h2>
+                @if ($major->t('transfer'))
+                    <p class="mt-3 text-sm leading-6 whitespace-pre-line text-deep">{{ $major->t('transfer') }}</p>
+                    @if ($major->transfer_source)<p class="hint">{{ __('Source') }}: @if (str_starts_with($major->transfer_source, 'http'))<a class="link" href="{{ $major->transfer_source }}" target="_blank" rel="noopener">{{ __('Kuwait University') }}</a>@else{{ $major->transfer_source }}@endif</p>@endif
+                @else
+                    <p class="mt-3 text-muted">{{ $na }}</p>
+                @endif
+                @if (auth()->user()?->profile->stage === 'ku')<span class="badge badge-neutral mt-3">{{ __('Transfer: Not checked') }}</span>@endif
+            </section>
+        </aside>
+    </div>
+</div>
+@endsection

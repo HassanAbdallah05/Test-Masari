@@ -1,0 +1,238 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Major;
+use App\Models\User;
+use Illuminate\Support\Collection;
+
+/**
+ * Deterministic admission checking against stored rules. The AI API never takes part.
+ *
+ * What is checked, following Kuwait University's published table of aptitude tests and weights:
+ *  - the minimum high-school percentage to apply, by stream;
+ *  - the college's own minimum high-school percentage, where one is published;
+ *  - that every aptitude test in the college's equivalent average has a score, and any minimum for it;
+ *  - the equivalent average itself, shown as a value. KU publishes no fixed cut-off for it:
+ *    final admission depends on competition for seats.
+ *
+ * Grade 10 and Grade 11 students cannot sit the aptitude tests yet, so nothing is checked for them.
+ */
+class AdmissionEvaluator
+{
+    public const MEETS = 'meets';
+
+    public const NOT_MET = 'not_met';
+
+    public const INSUFFICIENT = 'insufficient';
+
+    public const NOT_CHECKED = 'not_checked';
+
+    /** rule weight key => academic record column */
+    public const COMPONENTS = [
+        'school' => 'school_percentage',
+        'english' => 'apt_english',
+        'math' => 'apt_math',
+        'chemistry' => 'apt_chemistry',
+        'arabic' => 'apt_arabic',
+    ];
+
+    /**
+     * Rule components Masari collects from students: the school percentage and the configured tests.
+     *
+     * @return array<int,string>
+     */
+    public static function collected(): array
+    {
+        return array_merge(['school'], config('masari.admission.tests', []));
+    }
+
+    /**
+     * Academic record columns shown in forms, in order.
+     *
+     * @return array<string,string> column => label
+     */
+    public static function fields(): array
+    {
+        return collect(self::collected())->mapWithKeys(fn ($key) => [self::COMPONENTS[$key] => self::componentLabel($key)])->all();
+    }
+
+    public static function componentLabel(string $key): string
+    {
+        return match ($key) {
+            'school' => __('High-school percentage'),
+            'english' => __('English aptitude test'),
+            'math' => __('Mathematics aptitude test'),
+            'chemistry' => __('Chemistry aptitude test'),
+            'arabic' => __('Arabic aptitude test'),
+            default => $key,
+        };
+    }
+
+    /** Aptitude tests are open to Grade 12 students and graduates only. */
+    public static function canSitAptitude(?string $stage): bool
+    {
+        return in_array($stage, config('masari.admission.aptitude_stages'), true);
+    }
+
+    /** Snapshot of the inputs the checks run on. Missing values stay null, never zero. */
+    public function inputsFor(User $user): array
+    {
+        $in = ['stage' => $user->profile->stage, 'stream' => $user->profile->stream];
+        foreach (self::COMPONENTS as $key => $column) {
+            $usable = in_array($key, self::collected(), true) && ($key === 'school' || self::canSitAptitude($in['stage']));
+            $in[$column] = $usable ? $user->record->{$column} : null;
+        }
+
+        return $in;
+    }
+
+    public function evaluate(array $in, Major $major): array
+    {
+        $rule = $major->rule;
+        $out = ['major' => $major, 'rule' => $rule, 'status' => self::INSUFFICIENT, 'equivalent' => null, 'checks' => [], 'missing' => [], 'formula' => null, 'note' => null];
+
+        // "Not checked" means Masari cannot run the check at all: the stage is too early, or the
+        // major has no verified rule. "Not yet determined" means the student still owes information.
+        if (! self::canSitAptitude($in['stage'] ?? null) || ! $rule) {
+            $out['status'] = self::NOT_CHECKED;
+            $out['note'] = $rule ? null : __('No verified rule yet.');
+
+            return $out;
+        }
+        // A major that counts a test Masari does not ask for cannot be judged either way.
+        $uncollected = array_diff(array_keys($rule->weights), self::collected());
+        if ($uncollected) {
+            $out['status'] = self::NOT_CHECKED;
+            $out['note'] = __('This major also counts the :tests, which Masari does not collect yet.', ['tests' => collect($uncollected)->map(fn ($key) => self::componentLabel($key))->join(__(', '))]);
+
+            return $out;
+        }
+
+        $failed = false;
+        $pct = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.').'%';
+        $school = $in['school_percentage'] ?? null;
+        $stream = $in['stream'] ?? null;
+
+        // 1. Minimum to apply, by stream
+        $min = $stream ? config("masari.admission.general_min.$stream") : null;
+        if (! $stream) {
+            $out['missing'][] = __('Academic stream');
+        }
+        if ($school === null) {
+            $out['missing'][] = self::componentLabel('school');
+        }
+        if ($min !== null && $school !== null) {
+            $ok = $school >= $min;
+            $failed = $failed || ! $ok;
+            $out['checks'][] = ['label' => __('Minimum to apply'), 'state' => $ok ? 'ok' : 'fail',
+                'detail' => __(':stream needs :min or higher. Yours: :mine', ['stream' => __(config("masari.streams.$stream")), 'min' => $pct($min), 'mine' => $pct($school)])];
+        } else {
+            $out['checks'][] = ['label' => __('Minimum to apply'), 'state' => 'unknown', 'detail' => __('Needs your stream and high-school percentage.')];
+        }
+
+        // 2. College minimum for the high-school percentage
+        if ($rule->min_school !== null) {
+            if ($school === null) {
+                $out['checks'][] = ['label' => __('College minimum'), 'state' => 'unknown', 'detail' => __(':min or higher in the high-school certificate.', ['min' => $pct($rule->min_school)])];
+            } else {
+                $ok = $school >= $rule->min_school;
+                $failed = $failed || ! $ok;
+                $out['checks'][] = ['label' => __('College minimum'), 'state' => $ok ? 'ok' : 'fail',
+                    'detail' => __(':min or higher in the high-school certificate.', ['min' => $pct($rule->min_school)])];
+            }
+        }
+
+        // 3. Aptitude tests that count toward the equivalent average
+        $sum = 0.0;
+        $complete = true;
+        foreach ($rule->weights as $key => $weight) {
+            $value = $in[self::COMPONENTS[$key] ?? ''] ?? null;
+            if ($value === null || $value === '') {
+                $complete = false;
+                if ($key !== 'school') {
+                    $out['missing'][] = self::componentLabel($key);
+                    $out['checks'][] = ['label' => self::componentLabel($key), 'state' => 'unknown', 'detail' => __('Required. No score entered.')];
+                }
+
+                continue;
+            }
+            $sum += (float) $value * (float) $weight;
+            $testMin = $rule->min_tests[$key] ?? null;
+            if ($testMin !== null) {
+                $ok = $value >= $testMin;
+                $failed = $failed || ! $ok;
+                $out['checks'][] = ['label' => self::componentLabel($key), 'state' => $ok ? 'ok' : 'fail',
+                    'detail' => __(':min or higher needed. Yours: :mine', ['min' => $pct($testMin), 'mine' => $pct($value)])];
+            }
+        }
+
+        $out['formula'] = collect($rule->weights)->map(fn ($wgt, $key) => self::componentLabel($key).' × '.$pct($wgt * 100))->join(' + ');
+        if ($complete) {
+            $out['equivalent'] = round($sum, 2);
+        }
+
+        $out['missing'] = array_values(array_unique($out['missing']));
+        $out['status'] = $failed ? self::NOT_MET : (empty($out['missing']) ? self::MEETS : self::INSUFFICIENT);
+
+        return $out;
+    }
+
+    /** @return Collection<int,array> */
+    public function evaluateAll(array $in): Collection
+    {
+        return Major::with(['college', 'rule', 'mapping'])->orderBy('name_en')->get()
+            ->map(fn (Major $m) => $this->evaluate($in, $m));
+    }
+
+    public static function statusLabel(string $status): string
+    {
+        return match ($status) {
+            self::MEETS => __('Meets checked requirements'),
+            self::NOT_MET => __('Does not meet checked requirements'),
+            self::NOT_CHECKED => __('Not checked'),
+            default => __('Eligibility not yet determined'),
+        };
+    }
+
+    /** One plain sentence saying what a status means for the student. */
+    public static function statusHelp(string $status): string
+    {
+        return match ($status) {
+            self::MEETS => __('You meet every requirement Masari can check. Seats are competitive, so this is not an admission decision.'),
+            self::NOT_MET => __('At least one checked requirement is not met. The breakdown shows which one.'),
+            self::NOT_CHECKED => __('Masari cannot check this major yet.'),
+            default => __('Masari still needs information from you to finish this check.'),
+        };
+    }
+
+    /**
+     * What a major asks for, without judging anyone: used to plan ahead before Grade 12.
+     *
+     * @return array{formula:string,minimums:array<int,string>,needs:array<int,string>}|null
+     */
+    public function requirements(Major $major, ?string $stream = null): ?array
+    {
+        $rule = $major->rule;
+        if (! $rule) {
+            return null;
+        }
+        $pct = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.').'%';
+        $general = config('masari.admission.general_min');
+        $minimums = [$stream && isset($general[$stream])
+            ? __('Minimum to apply').': '.__(':stream needs :min or higher.', ['stream' => __(config("masari.streams.$stream")), 'min' => $pct($general[$stream])])
+            : __('Minimum to apply').': '.__('Science :s% · Arts :a%', ['s' => $general['science'], 'a' => $general['arts']])];
+        if ($rule->min_school !== null) {
+            $minimums[] = __('College minimum').': '.__(':min or higher in the high-school certificate.', ['min' => $pct($rule->min_school)]);
+        }
+        foreach ($rule->min_tests ?? [] as $key => $min) {
+            $minimums[] = self::componentLabel($key).': '.__(':min or higher.', ['min' => $pct($min)]);
+        }
+
+        return [
+            'formula' => collect($rule->weights)->map(fn ($w, $key) => self::componentLabel($key).' × '.$pct($w * 100))->join(' + '),
+            'minimums' => $minimums,
+            'needs' => collect($rule->weights)->keys()->map(fn ($key) => $key === 'school' ? __('Final high-school percentage') : self::componentLabel($key))->all(),
+        ];
+    }
+}
