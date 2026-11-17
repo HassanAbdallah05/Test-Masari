@@ -2,8 +2,11 @@
 
 namespace App\Providers;
 
+use Anthropic\Client;
 use App\Services\Assistant\AssistantDriver;
 use App\Services\Assistant\CatalogAssistant;
+use App\Services\Assistant\ClaudeAssistant;
+use App\Services\Assistant\PrototypeAssistant;
 use App\Services\Ranking\DemoRanker;
 use App\Services\Ranking\MajorRanker;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -17,7 +20,13 @@ class AppServiceProvider extends ServiceProvider
     {
         // Swap this binding for the AI API client once the provider is approved.
         $this->app->bind(MajorRanker::class, DemoRanker::class);
-        $this->app->bind(AssistantDriver::class, CatalogAssistant::class);
+        // Open study questions go to Claude when it is switched on, to scripted replies in prototype mode, and nowhere otherwise.
+        $this->app->bind(AssistantDriver::class, fn ($app) => $app->make(match (true) {
+            (bool) config('masari.ai.live') => ClaudeAssistant::class,
+            config('masari.ai.mode') === 'prototype' => PrototypeAssistant::class,
+            default => CatalogAssistant::class,
+        }));
+        $this->app->singleton(Client::class, fn () => new Client(apiKey: config('services.anthropic.key'), requestOptions: ['timeout' => 45.0, 'maxRetries' => 1]));
     }
 
     public function boot(): void

@@ -5,14 +5,22 @@ namespace App\Http\Controllers;
 use App\Models\Career;
 use App\Models\College;
 use App\Models\Major;
+use App\Models\Scholarship;
 use App\Services\AdmissionEvaluator;
 use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
-    public function home()
+    public function home(Request $request)
     {
-        return view('home');
+        $user = $request->user();
+        // A student who has not given a grade level yet does that first.
+        if ($user && ! $user->isAdmin() && ! $user->profile->onboarded_at) {
+            return redirect()->route('grade');
+        }
+
+        // A visitor gets the introduction; the companion's opening is only needed for a student.
+        return view('home', ['opening' => $user && ! $user->isAdmin() ? CompanionController::opening($request) : null]);
     }
 
     public function majors(Request $request)
@@ -36,6 +44,17 @@ class CatalogController extends Controller
             'saved' => in_array($major->id, $this->savedIds($request), true),
             // Admission status appears only for a signed-in student and a published rule.
             'check' => ($user && ! $user->isAdmin() && $major->rule) ? $evaluator->evaluate($evaluator->inputsFor($user), $major) : null,
+        ]);
+    }
+
+    public function scholarships(Request $request)
+    {
+        $user = $request->user();
+
+        return view('scholarships.index', [
+            // Open scholarships first, the nearest deadline at the top; closed ones last.
+            'scholarships' => Scholarship::all()->sortBy(fn (Scholarship $s) => [$s->isClosed(), $s->deadline === null, $s->deadline?->timestamp])->values(),
+            'stage' => $user && ! $user->isAdmin() ? $user->profile->stage : null,
         ]);
     }
 

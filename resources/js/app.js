@@ -3,12 +3,17 @@ import collapse from '@alpinejs/collapse';
 
 Alpine.plugin(collapse);
 
-// Majors picked for comparison are remembered in this browser only.
+// Majors picked for comparison last for this visit only and belong to whoever is signed in, so
+// a pick never carries over to another account or shows up before anyone has chosen one.
+const compareKey = 'masari.compare.' + (document.querySelector('meta[name="masari-user"]')?.content || 'guest');
 Alpine.store('compare', {
     ids: [],
     max: 3,
     init() {
-        try { this.ids = JSON.parse(localStorage.getItem('masari.compare') || '[]').filter(Number.isInteger).slice(0, this.max); } catch { this.ids = []; }
+        try {
+            localStorage.removeItem('masari.compare');   // picks used to be kept for good
+            this.ids = JSON.parse(sessionStorage.getItem(compareKey) || '[]').filter(Number.isInteger).slice(0, this.max);
+        } catch { this.ids = []; }
     },
     has(id) { return this.ids.includes(id); },
     full() { return this.ids.length >= this.max; },
@@ -18,7 +23,7 @@ Alpine.store('compare', {
         this.save();
     },
     set(ids) { this.ids = ids.slice(0, this.max); this.save(); },
-    save() { try { localStorage.setItem('masari.compare', JSON.stringify(this.ids)); } catch { /* storage unavailable */ } },
+    save() { try { sessionStorage.setItem(compareKey, JSON.stringify(this.ids)); } catch { /* storage unavailable */ } },
     url(base) { return base + (this.ids.length ? '?ids=' + this.ids.join(',') : ''); },
 });
 
@@ -77,33 +82,103 @@ Alpine.data('sticker', ({ rotate = 0, drag = true } = {}) => ({
     bounce() { this.pop = false; requestAnimationFrame(() => { this.pop = true; setTimeout(() => { this.pop = false; }, 460); }); },
 }));
 
-// Chat with the Masari assistant. The server keeps the conversation in the session.
-// The mascot stays where it is: it does not roam, gesture or follow the pointer.
-Alpine.data('assistant', ({ url, clearUrl, csrf, history }) => ({
-    open: false, busy: false, error: false, input: '', last: '', messages: history || [],
+// The companion in the corner of every page. It does not move. A moment after the page loads it
+// asks its opening question, once per visit for each kind of opener; tapping it opens the chat page.
+Alpine.data('assistant', ({ opener }) => ({
+    opener, nudge: false,
+    init() {
+        const seen = 'masari.opener.' + opener.key;
+        try { if (sessionStorage.getItem(seen)) return; sessionStorage.setItem(seen, '1'); } catch { return; }
+        setTimeout(() => { this.nudge = true; }, 1200);
+    },
+}));
+
+// The conversation on the chat page. `q` is what Masari is asking now; `thread` is what has been
+// said. Tapped and typed answers go to the server, which replies with the next question or message.
+// Typing while it waits for a tap asks a free question. `start` is what the student tapped or typed
+// on another page to get here, and is sent as soon as the page opens.
+Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, name, renameUrl, pet, petUrl, fileUrl, skipped, none }) => ({
+    q: first, thread: history.length ? [...history] : [first], picked: [], input: '', busy: false, error: '', name, draft: name, renameUrl, naming: false, pet, choosing: !pet,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
 
-    show() { this.open = true; this.scroll(); this.$nextTick(() => this.$refs.input?.focus()); },
-    async send(text) {
-        const message = (text ?? this.input).trim();
-        if (!message || this.busy) return;
-        this.input = ''; this.error = false; this.last = message; this.busy = true;
-        this.messages.push({ role: 'user', text: message });
+    init() {
+        if (history.length && history.at(-1).text !== first.text) this.thread.push(first);
         this.scroll();
+        if (!start) return;
+        window.history.replaceState(null, '', window.location.pathname);
+        if (start.q) { this.input = start.q; this.submit(); }
+        else this.choose({ label: start.label || '', value: start.value, answer: start.answer });
+    },
+    typed() { return this.q.type === 'number' || this.q.type === 'text'; },
+    say(text) { this.thread.push({ role: 'user', text }); this.scroll(); },
+    choose(o) { if (o.label) this.say(o.label); this.post(url, o.value !== undefined ? { key: this.q.key, value: o.value, label: o.label } : { answer: o.answer, label: o.label }); },
+    toggle(value) { this.picked = this.picked.includes(value) ? this.picked.filter((v) => v !== value) : [...this.picked, value]; },
+    done() {
+        this.say(this.q.options.filter((o) => this.picked.includes(o.value)).map((o) => o.label).join(', ') || none);
+        this.post(url, { key: this.q.key, value: this.picked, label: this.thread.at(-1).text });
+    },
+    skip() { this.say(skipped); this.post(url, { key: this.q.key, value: 'skip', label: skipped }); },
+    submit() {
+        const text = String(this.input).trim();
+        if (!text) return;
+        this.input = '';
+        this.say(text);
+        if (this.typed()) this.post(url, { key: this.q.key, value: text, label: text });
+        else this.post(askUrl, { message: text }, false);
+    },
+    async post(to, body, moves = true) {
+        this.busy = true; this.error = '';
         try {
-            const res = await fetch(url, { method: 'POST', headers: this.headers, body: JSON.stringify({ message }) });
-            if (!res.ok) throw new Error(res.status);
-            this.messages.push(await res.json());
-        } catch {
-            this.messages.pop();
-            this.error = true;
+            const res = await fetch(to, { method: 'POST', headers: this.headers, body: JSON.stringify(body) });
+            const reply = await res.json();
+            if (!res.ok) throw new Error(reply.message || res.status);
+            this.thread.push(reply);
+            if (moves) { this.q = reply; this.picked = []; }
+        } catch (e) {
+            this.thread.pop();
+            this.error = e.message;
         } finally {
             this.busy = false;
             this.scroll();
         }
     },
-    retry() { this.send(this.last); },
-    reset() { this.messages = []; this.error = false; fetch(clearUrl, { method: 'DELETE', headers: this.headers }).catch(() => {}); },
+    // Choosing a companion reloads the page, so its face changes everywhere at once.
+    async pick(key) {
+        const res = await fetch(petUrl, { method: 'PUT', headers: this.headers, body: JSON.stringify({ pet: key }) });
+        if (res.ok) window.location.reload();
+    },
+    // A PDF goes to the student's own files; the reply links back to it.
+    async upload() {
+        const file = this.$refs.file.files[0];
+        if (!file) return;
+        this.$refs.file.value = '';
+        this.say(file.name);
+        const form = new FormData();
+        form.append('file', file);
+        this.busy = true; this.error = '';
+        try {
+            const res = await fetch(fileUrl, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf }, body: form });
+            const reply = await res.json();
+            if (!res.ok) throw new Error(reply.errors?.file?.[0] || reply.message || res.status);
+            this.thread.push(reply);
+        } catch (e) {
+            this.thread.pop();
+            this.error = e.message;
+        } finally {
+            this.busy = false;
+            this.scroll();
+        }
+    },
+    // The student gives the companion a name of their own.
+    async rename() {
+        const res = await fetch(renameUrl, { method: 'PUT', headers: this.headers, body: JSON.stringify({ name: this.draft }) });
+        if (res.ok) { this.name = this.draft = (await res.json()).name; this.naming = false; }
+    },
+    // A new chat forgets what was said and goes back to Masari's opening line.
+    async fresh() {
+        await fetch(clearUrl, { method: 'DELETE', headers: this.headers }).catch(() => {});
+        this.thread = [first]; this.q = first; this.picked = []; this.error = '';
+    },
     scroll() { this.$nextTick(() => { const log = this.$refs.log; if (log) log.scrollTop = log.scrollHeight; }); },
 }));
 
@@ -155,3 +230,20 @@ window.masariMatch = (haystack, needle) => {
 
 window.Alpine = Alpine;
 Alpine.start();
+
+// A thin bar across the top while the next page loads, so a tap always gets an immediate answer.
+document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div');
+    bar.className = 'page-bar';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.append(bar);
+    const start = () => bar.classList.add('is-loading');
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('a[href]');
+        if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank' || a.hasAttribute('download')) return;
+        const url = new URL(a.href, location.href);
+        if (url.origin === location.origin && (url.pathname !== location.pathname || url.search !== location.search)) start();
+    });
+    document.addEventListener('submit', (e) => { if (!e.defaultPrevented && e.target.method !== 'dialog') start(); });
+    window.addEventListener('pageshow', () => bar.classList.remove('is-loading'));
+});

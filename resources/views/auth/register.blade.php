@@ -10,7 +10,7 @@
         <x-input name="first_name" :label="__('First name')" autocomplete="given-name" maxlength="40" required autofocus />
         <x-input name="last_name" :label="__('Last name')" autocomplete="family-name" maxlength="40" required />
     </div>
-    <x-input name="username" :label="__('Username')" :hint="__('You log in with this. Letters and numbers, no spaces.')" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" minlength="3" maxlength="30" required />
+    <x-input name="username" :label="__('Username')" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" minlength="3" maxlength="30" required />
     @unless ($open)
         <x-input name="email" type="email" :label="__('Email')" autocomplete="email" required />
         <x-input name="password" type="password" :label="__('Password')" autocomplete="new-password" required />
@@ -26,5 +26,5 @@
 @endsection
 
 @section('below')
-    <a href="{{ route('login') }}" class="link font-semibold">{{ __('Log in') }}</a> · <a href="{{ route('about') }}#privacy" class="link">{{ __('Privacy') }}</a>
+    <a href="{{ route('login') }}" class="link font-semibold">{{ __('Log in') }}</a> · <a href="{{ route('data') }}" class="link">{{ __('How Masari uses your data') }}</a>
 @endsection

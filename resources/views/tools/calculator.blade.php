@@ -6,7 +6,8 @@
 $fields = collect(\App\Services\AdmissionEvaluator::fields())->map(fn ($label, $name) => [$name, $label])->values()->all();
 @endphp
 <div class="wrap">
-    <x-page-head :title="$plan->isNotEmpty() ? __('Plan ahead for admission') : __('Check my eligibility')" :lead="$canSit ? __('Enter what you have. Empty fields are never counted as zero.') : null" />
+    <x-page-head :title="$plan->isNotEmpty() ? __('Plan ahead for admission') : __('Check my eligibility')" />
+    @if ($canSit)<x-agent-ask class="mb-6">{{ __('Which scores do you have? An empty field never counts as zero.') }}</x-agent-ask>@endif
 
     @unless ($canSit)
         @php $ku = $profile->stage === 'ku'; @endphp

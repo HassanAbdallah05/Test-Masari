@@ -10,7 +10,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 // "role" is deliberately not fillable: public sign-up can only ever create students.
-#[Fillable(['name', 'first_name', 'last_name', 'username', 'email', 'password', 'locale'])]
+#[Fillable(['name', 'first_name', 'last_name', 'username', 'email', 'password', 'locale', 'companion_name', 'companion_pet'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -50,6 +50,11 @@ class User extends Authenticatable
     public function questionnaireResults()
     {
         return $this->hasMany(QuestionnaireResult::class)->latest('id');
+    }
+
+    public function documents()
+    {
+        return $this->hasMany(Document::class)->latest('id');
     }
 
     public function recommendations()

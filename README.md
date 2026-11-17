@@ -97,6 +97,8 @@ Local development uses SQLite so the project runs with no setup. The schema is p
 | Colleges, majors, careers, two-way major and career links | Working, on sample records |
 | Admission calculator and results | Working rule engine on Kuwait University's published 2026/2027 weights table (college level). Grade 12 and graduates only |
 | Admin: colleges, majors, careers, RIASEC review, data-update review | Working |
+| Scholarships | Working list with stage filter and admin editing, on placeholder records. A record can be marked as checked only with its official page |
+| Assistant guide | Working. Asks where the student is and offers the next step from their saved progress |
 | Major comparison | Navigable preview on sample data |
 | Interest questionnaire | Working flow with demonstration items, not the licensed O*NET content |
 | Recommendations | Working pipeline with a demonstration ranker, no AI API connected. Ranked from every major with an approved profile; after a completed eligibility check, only from majors whose checked requirements are met. Grade 10 and 11: interest only, with a plan-ahead view of requirements |

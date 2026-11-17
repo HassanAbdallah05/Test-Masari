@@ -5,6 +5,7 @@ $isStudent = $user && ! $user->isAdmin();
 $nav = [
     ['majors.index', 'majors.*', __('Majors'), 'book'],
     ['careers.index', 'careers.*', __('Careers'), 'briefcase'],
+    ['scholarships', 'scholarships', __('Scholarships'), 'award'],
     ['calculator', 'calculator*', __('Calculator'), 'calculator'],
     ['compare', 'compare', __('Compare'), 'columns'],
     ['recommendations', 'recommendations*', __('Recommendations'), 'sparkle'],
@@ -60,8 +61,8 @@ $account = [
 
     <main id="main" class="grow">@yield('content')</main>
 
-    {{-- Compare tray: appears once a major is picked --}}
-    @unless (request()->routeIs('compare'))
+    {{-- Compare tray: only for a signed-in student who has picked a major to compare --}}
+    @if ($isStudent && ! request()->routeIs('compare'))
         <div x-data x-cloak x-show="$store.compare.ids.length" x-transition.opacity
             class="fixed bottom-[88px] z-30 ltr:left-4 rtl:right-4 lg:bottom-6">
             <a :href="$store.compare.url('{{ route('compare') }}')" class="btn btn-primary shadow-md">
@@ -69,9 +70,10 @@ $account = [
                 <span class="rounded-full bg-white/20 px-2 text-sm" x-text="$store.compare.ids.length"></span>
             </a>
         </div>
-    @endunless
+    @endif
 
-    <x-assistant />
+    {{-- The companion belongs to signed-in students; a visitor meets it after creating an account. --}}
+    @if ($isStudent)<x-assistant />@endif
 
     <footer class="mt-16 border-t border-line bg-canvas sm:mt-20">
         <div class="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
@@ -84,6 +86,7 @@ $account = [
                 <ul class="mt-3 space-y-2 text-sm text-muted">
                     <li><a class="hover:text-iris" href="{{ route('majors.index') }}">{{ __('Majors') }}</a></li>
                     <li><a class="hover:text-iris" href="{{ route('careers.index') }}">{{ __('Careers') }}</a></li>
+                    <li><a class="hover:text-iris" href="{{ route('scholarships') }}">{{ __('Scholarships') }}</a></li>
                     <li><a class="hover:text-iris" href="{{ route('compare') }}">{{ __('Compare majors') }}</a></li>
                 </ul>
             </div>
@@ -99,7 +102,7 @@ $account = [
                 <p class="text-sm font-semibold">{{ __('About') }}</p>
                 <ul class="mt-3 space-y-2 text-sm text-muted">
                     <li><a class="hover:text-iris" href="{{ route('about') }}">{{ __('How Masari works') }}</a></li>
-                    <li><a class="hover:text-iris" href="{{ route('about') }}#privacy">{{ __('Privacy and data') }}</a></li>
+                    <li><a class="hover:text-iris" href="{{ route('data') }}">{{ __('How Masari uses your data') }}</a></li>
                     <li><a class="hover:text-iris" href="{{ route('about') }}#scope">{{ __('Available and planned features') }}</a></li>
                     <li><a class="inline-flex items-center gap-1.5 hover:text-iris" href="{{ auth()->user()?->isAdmin() ? route('admin.dashboard') : route('admin.login') }}"><x-icon name="shield" :size="14" />{{ __('Admin area') }}</a></li>
                 </ul>

@@ -125,7 +125,6 @@ $pct = fn ($v) => rtrim(rtrim(number_format($v, 1), '0'), '.').'%';
                 </tbody>
             </table>
         </div>
-        <p class="mt-3 text-sm text-muted">{{ __('The table describes differences. It does not rank one major above another.') }}</p>
     @endif
 </div>
 @endsection

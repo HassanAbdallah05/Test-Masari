@@ -45,8 +45,8 @@
         <section class="card" id="ai">
             <h2 class="text-lg font-semibold">{{ __('The four AI functions') }}</h2>
             <ul class="mt-4 space-y-2.5 text-sm">
-                @foreach (config('masari.ai.functions') as $fn)
-                    <li class="flex items-center justify-between gap-3"><span class="text-deep">{{ __($fn['label']) }}</span><span class="badge badge-warn shrink-0">{{ $fn['mode'] === 'demo' ? __('Demo, no AI connected') : __('Done by an administrator') }}</span></li>
+                @foreach (config('masari.ai.functions') as $key => $fn)
+                    <li class="flex items-center justify-between gap-3"><span class="text-deep">{{ __($fn['label']) }}</span>@if ($key === 'assistant' && config('masari.ai.live'))<span class="badge badge-ok shrink-0">{{ __('AI connected for study questions') }}</span>@else<span class="badge badge-warn shrink-0">{{ $fn['mode'] === 'demo' ? __('Demo, no AI connected') : __('Done by an administrator') }}</span>@endif</li>
                 @endforeach
             </ul>
         </section>
@@ -63,11 +63,8 @@
 
         <section class="card" id="privacy">
             <h2 class="text-lg font-semibold">{{ __('Privacy and data') }}</h2>
-            <ul class="mt-3 space-y-2 text-sm text-deep">
-                <li>{{ __('Your data stays with your account.') }}</li>
-                <li>{{ __('The questionnaire is not a diagnosis.') }}</li>
-                <li>{{ __('Graduation project. Data policy still being finalised.') }}</li>
-            </ul>
+            <p class="mt-2 text-sm text-deep">{{ __('Your data stays with your account.') }}</p>
+            <a href="{{ route('data') }}" class="link mt-3 inline-block text-sm font-semibold">{{ __('How Masari uses your data') }}</a>
         </section>
     </div>
 </div>

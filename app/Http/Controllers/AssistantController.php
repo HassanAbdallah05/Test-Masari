@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Assistant\AssistantDriver;
+use App\Services\Assistant\JourneyGuide;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -27,6 +28,22 @@ class AssistantController extends Controller
         }
 
         $history[] = ['role' => 'user', 'text' => $data['message']];
+        $history[] = $reply;
+        $request->session()->put('assistant', array_slice($history, -(int) config('masari.assistant.history_limit', self::KEEP)));
+
+        return response()->json($reply);
+    }
+
+    /** The next step of the guided journey, or the reply to one of its questions. */
+    public function guide(Request $request, JourneyGuide $guide)
+    {
+        $data = $request->validate(['answer' => ['nullable', 'string', 'max:30'], 'label' => ['nullable', 'string', 'max:80']]);
+        $reply = $guide->step($request->user(), $data['answer'] ?? null);
+
+        $history = $request->session()->get('assistant', []);
+        if (! empty($data['label'])) {
+            $history[] = ['role' => 'user', 'text' => $data['label']];
+        }
         $history[] = $reply;
         $request->session()->put('assistant', array_slice($history, -(int) config('masari.assistant.history_limit', self::KEEP)));
 

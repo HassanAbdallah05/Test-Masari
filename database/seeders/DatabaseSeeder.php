@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(ScholarshipSeeder::class);
+
         $admin = new User(['name' => 'Masari Admin', 'first_name' => 'Masari', 'last_name' => 'Admin', 'username' => 'admin', 'email' => 'admin@masari.test', 'password' => env('DEMO_ADMIN_PASSWORD', Str::random(24))]);
         $admin->role = 'admin';
         $admin->save();

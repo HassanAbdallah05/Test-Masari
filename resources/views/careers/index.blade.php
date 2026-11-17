@@ -22,9 +22,9 @@
         </div>
     @endif
 
-    <p class="mt-5 text-sm text-muted" aria-live="polite"><span x-text="shown"></span> {{ __('careers shown') }}</p>
+    <p class="sr-only" aria-live="polite"><span x-text="shown"></span> {{ __('careers shown') }}</p>
 
-    <div x-ref="list" class="mt-4 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+    <div x-ref="list" class="mt-6 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
         @foreach ($careers as $c)
             <div x-show="match($el)" data-cat="{{ $c->t('category') }}" data-text="{{ $c->title_en }} {{ $c->title_ar }} {{ $c->category_en }} {{ $c->category_ar }}">
                 <article class="card card-link group relative flex h-full flex-col">

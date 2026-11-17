@@ -29,7 +29,6 @@
                     <div class="mt-4 flex flex-wrap gap-2">@foreach ($career->t('skills') as $s)<span class="badge badge-neutral px-3 py-1.5 text-sm">{{ $s }}</span>@endforeach</div>
                 @endif
             </section>
-            <x-notice tone="plain">{{ __('Common paths, not guaranteed jobs.') }}</x-notice>
         </div>
 
         <aside class="lg:sticky lg:top-24 lg:self-start">

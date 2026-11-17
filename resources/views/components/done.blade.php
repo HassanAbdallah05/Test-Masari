@@ -1,4 +1,4 @@
-@props(['title', 'journey' => null])
+@props(['title'])
 {{-- Closure after a group of actions: what was just completed, and what comes next. --}}
 <section {{ $attributes->class('card border-ok/30 sm:p-7') }} role="status">
     <div class="flex items-start gap-4">
@@ -8,6 +8,5 @@
             @if (trim($slot))<div class="mt-1 leading-6 text-deep">{{ $slot }}</div>@endif
         </div>
     </div>
-    @if ($journey)<x-journey :at="$journey" class="mt-5 border-t border-line pt-4" />@endif
     @isset($actions)<div class="mt-5 flex flex-wrap gap-2">{{ $actions }}</div>@endisset
 </section>

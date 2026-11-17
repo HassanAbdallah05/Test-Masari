@@ -28,6 +28,23 @@ class StudentController extends Controller
         return redirect()->route('onboarding.done');
     }
 
+    /** The step right after sign-up: the student's grade level. */
+    public function grade(Request $request)
+    {
+        return $request->user()->profile->onboarded_at
+            ? redirect()->route('home')
+            : view('student.grade', ['user' => $request->user()]);
+    }
+
+    public function storeGrade(Request $request)
+    {
+        $data = $request->validate(['stage' => ['required', Rule::in(array_keys(config('masari.stages')))]], ['stage.*' => __('Choose your grade level.')]);
+        $request->user()->profile()->updateOrCreate([], ['stage' => $data['stage'], 'onboarded_at' => now()]);
+        $request->user()->unsetRelation('profile');
+
+        return redirect()->route('home');
+    }
+
     /** Closes the profile set-up: says what was saved and offers the three ways to continue. */
     public function onboardingDone(Request $request)
     {
@@ -71,7 +88,20 @@ class StudentController extends Controller
         return view('student.dashboard', [
             'user' => $user, 'profile' => $profile, 'record' => $record, 'steps' => $steps, 'canSit' => $canSit, 'isKu' => $isKu,
             'completion' => (int) round(collect($steps)->where('done', true)->count() / count($steps) * 100),
-            'next' => collect($steps)->firstWhere('done', false),
+            // What the student can open, each with where it stands. No order is implied.
+            'options' => array_values(array_filter([
+                $isKu
+                    ? ($profile->currentMajor ? ['url' => route('majors.show', $profile->currentMajor), 'icon' => 'book', 'title' => __('My major'), 'status' => $profile->currentMajor->t('name'), 'done' => true] : ['url' => route('profile'), 'icon' => 'book', 'title' => __('My major'), 'status' => __('Not set'), 'done' => false])
+                    : ($canSit
+                        ? ['url' => $result ? route('calculator.results') : route('calculator'), 'icon' => 'calculator', 'title' => __('My eligibility'), 'done' => (bool) $result,
+                            'status' => $result ? trans_choice('{0} No major met yet|{1} Meets :count major|[2,*] Meets :count majors', $result->summary['meets'] ?? 0, ['count' => $result->summary['meets'] ?? 0]) : __('Not checked yet')]
+                        : ['url' => route('calculator'), 'icon' => 'calculator', 'title' => __('Plan ahead for admission'), 'status' => __('See what each major asks for'), 'done' => false]),
+                ['url' => route('recommendations'), 'icon' => 'sparkle', 'title' => __('My matches'), 'done' => $user->recommendations()->exists(),
+                    'status' => $user->recommendations()->exists() ? __('Ranking ready') : ($assessment ? __('Questionnaire done') : __('Not started yet'))],
+                ['url' => route('saved'), 'icon' => 'bookmark', 'title' => __('Saved majors'), 'done' => $user->savedMajors->isNotEmpty(),
+                    'status' => trans_choice('{0} Nothing saved yet|{1} :count saved|[2,*] :count saved', $user->savedMajors->count(), ['count' => $user->savedMajors->count()])],
+                ['url' => route('compare'), 'icon' => 'columns', 'title' => __('Compare majors'), 'status' => __('Side by side'), 'done' => false],
+            ])),
             'result' => $result, 'assessment' => $assessment, 'activity' => $activity,
             'recommendation' => $user->recommendations()->first(),
         ]);

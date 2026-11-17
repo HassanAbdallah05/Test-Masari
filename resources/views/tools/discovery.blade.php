@@ -42,7 +42,7 @@
 
         <div class="mt-8 min-h-[320px]">
             <fieldset x-show="cur === 'interests'" x-transition:enter.opacity.duration.200ms>
-                <legend class="h-section">{{ __('What are you interested in?') }}</legend>
+                <x-agent-ask as="legend">{{ __('What are you interested in?') }}</x-agent-ask>
                 <div class="mt-6 flex flex-wrap gap-2">
                     @foreach (config('masari.interests') as $s)
                         <label class="chip"><input type="checkbox" value="{{ $s }}" x-model="interests"><span>{{ __($s) }}</span></label>
@@ -51,7 +51,7 @@
             </fieldset>
 
             <fieldset x-cloak x-show="cur === 'subjects'" x-transition:enter.opacity.duration.200ms>
-                <legend class="h-section">{{ __('Which subjects do you like most?') }}</legend>
+                <x-agent-ask as="legend">{{ __('Which subjects do you like most?') }}</x-agent-ask>
                 <div class="mt-6 flex flex-wrap gap-2">
                     @foreach (config('masari.subjects') as $s)
                         <label class="chip"><input type="checkbox" value="{{ $s }}" x-model="subjects"><span>{{ __($s) }}</span></label>
@@ -60,7 +60,7 @@
             </fieldset>
 
             <fieldset x-cloak x-show="cur === 'activities'" x-transition:enter.opacity.duration.200ms>
-                <legend class="h-section">{{ __('Which sounds most like you?') }}</legend>
+                <x-agent-ask as="legend">{{ __('Which sounds most like you?') }}</x-agent-ask>
                 <p class="hint mt-1">{{ __('Pick up to two.') }}</p>
                 <div class="mt-5 grid gap-2.5">
                     @foreach (config('masari.riasec') as $d => [$name, $desc])
@@ -73,7 +73,7 @@
 
             {{-- Follow-up chosen from the answers so far: only asked when they point to more than one field --}}
             <fieldset x-cloak x-show="cur === 'field'" x-transition:enter.opacity.duration.200ms>
-                <legend class="h-section">{{ __('Your answers point to more than one field. Which draws you more?') }}</legend>
+                <x-agent-ask as="legend">{{ __('Your answers point to more than one field. Which draws you more?') }}</x-agent-ask>
                 <div class="mt-6 grid gap-3 sm:grid-cols-2">
                     <template x-for="f in fields" :key="f.key">
                         <label class="tile"><input type="radio" :value="f.key" x-model="field"><div x-text="f.label"></div></label>
@@ -84,7 +84,6 @@
             {{-- Last question: a career in mind, if any. Kept on the profile as well. --}}
             <div x-cloak x-show="cur === 'career'" x-transition:enter.opacity.duration.200ms>
                 <label for="career" class="h-section block">{{ __('Any careers in mind?') }}</label>
-                <p class="hint mt-1">{{ __('Optional. For example: doctor, software developer, teacher.') }}</p>
                 <textarea id="career" name="career" x-ref="career" x-model="career" rows="4" maxlength="500" class="field mt-5"></textarea>
             </div>
         </div>
@@ -97,6 +96,5 @@
             <button class="btn btn-primary" x-cloak x-show="last" :disabled="busy"><x-icon name="sparkle" :size="16" />{{ __('See suggestions') }}</button>
         </div>
     </form>
-    <p class="mt-4 text-center text-sm text-muted">{{ __('No grades needed. Suggestions are preliminary.') }}</p>
 </div>
 @endsection

@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CompanionController;
+use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\ToolsController;
 use Illuminate\Support\Facades\Route;
@@ -14,9 +16,16 @@ Route::get('/majors', [CatalogController::class, 'majors'])->name('majors.index'
 Route::get('/majors/{major}', [CatalogController::class, 'major'])->name('majors.show');
 Route::get('/careers', [CatalogController::class, 'careers'])->name('careers.index');
 Route::get('/careers/{career}', [CatalogController::class, 'career'])->name('careers.show');
+Route::get('/scholarships', [CatalogController::class, 'scholarships'])->name('scholarships');
 Route::get('/compare', [CatalogController::class, 'compare'])->name('compare');
 Route::view('/about', 'about')->name('about');
+Route::view('/data', 'data')->name('data');
 Route::post('/assistant', [AssistantController::class, 'message'])->middleware('throttle:assistant')->name('assistant.message');
+Route::post('/companion', [CompanionController::class, 'answer'])->middleware('throttle:assistant')->name('companion.answer');
+Route::put('/companion/name', [CompanionController::class, 'rename'])->middleware('auth')->name('companion.rename');
+Route::put('/companion/pet', [CompanionController::class, 'pet'])->middleware('auth')->name('companion.pet');
+Route::delete('/companion', [CompanionController::class, 'restart'])->name('companion.restart');
+Route::post('/assistant/guide', [AssistantController::class, 'guide'])->middleware('throttle:assistant')->name('assistant.guide');
 Route::delete('/assistant', [AssistantController::class, 'clear'])->name('assistant.clear');
 Route::post('/locale/{locale}', [CatalogController::class, 'locale'])->whereIn('locale', ['en', 'ar'])->name('locale');
 
@@ -37,6 +46,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 
 // ── Student workspace ────────────────────────────────────────────────────
 Route::middleware(['auth', 'student'])->group(function () {
+    Route::get('/grade', [StudentController::class, 'grade'])->name('grade');
+    Route::post('/grade', [StudentController::class, 'storeGrade'])->name('grade.store');
     Route::get('/onboarding', [StudentController::class, 'onboarding'])->name('onboarding');
     Route::post('/onboarding', [StudentController::class, 'storeOnboarding'])->name('onboarding.store');
     Route::get('/onboarding/done', [StudentController::class, 'onboardingDone'])->name('onboarding.done');
@@ -48,6 +59,11 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::get('/settings', [StudentController::class, 'settings'])->name('settings');
     Route::put('/settings', [StudentController::class, 'updateSettings'])->name('settings.update');
     Route::put('/settings/password', [StudentController::class, 'updatePassword'])->name('settings.password');
+
+    Route::get('/chat', [CompanionController::class, 'chat'])->name('chat');
+    Route::post('/files', [DocumentController::class, 'store'])->name('files.store');
+    Route::get('/files/{document}', [DocumentController::class, 'show'])->name('files.show');
+    Route::delete('/files/{document}', [DocumentController::class, 'destroy'])->name('files.destroy');
 
     Route::get('/calculator', [ToolsController::class, 'calculator'])->name('calculator');
     Route::post('/calculator', [ToolsController::class, 'calculate'])->name('calculator.run');
@@ -82,6 +98,13 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::get('/careers/{career:id}/edit', [AdminController::class, 'editCareer'])->name('careers.edit');
     Route::put('/careers/{career:id}', [AdminController::class, 'saveCareer'])->name('careers.update');
     Route::delete('/careers/{career:id}', [AdminController::class, 'deleteCareer'])->name('careers.destroy');
+
+    Route::get('/scholarships', [AdminController::class, 'scholarships'])->name('scholarships');
+    Route::get('/scholarships/create', [AdminController::class, 'editScholarship'])->name('scholarships.create');
+    Route::post('/scholarships', [AdminController::class, 'saveScholarship'])->name('scholarships.store');
+    Route::get('/scholarships/{scholarship}/edit', [AdminController::class, 'editScholarship'])->name('scholarships.edit');
+    Route::put('/scholarships/{scholarship}', [AdminController::class, 'saveScholarship'])->name('scholarships.update');
+    Route::delete('/scholarships/{scholarship}', [AdminController::class, 'deleteScholarship'])->name('scholarships.destroy');
 
     Route::get('/riasec', [AdminController::class, 'riasec'])->name('riasec');
     Route::put('/riasec/{mapping}', [AdminController::class, 'reviewRiasec'])->name('riasec.review');

@@ -268,10 +268,25 @@
     .is-fly .mascot .m-arm-r { transform: rotate(calc(var(--dir, 1) * 34deg)); }
     .is-fly .mascot .m-eyes { transform: translateX(calc(var(--dir, 1) * 4px)); }
 
+    /* Moving between pages: the browser cross-fades old and new where it can, and the new page's
+       content rises into place. A thin bar shows that a link is loading. */
+    main#main > * { animation: page-in .32s cubic-bezier(.2, .8, .2, 1) both; }
+    .tab-panel { animation: page-in .24s cubic-bezier(.2, .8, .2, 1) both; }
+    .page-bar { position: fixed; inset-inline: 0; top: 0; z-index: 100; height: 3px; transform-origin: left; transform: scaleX(0); background: var(--color-iris); opacity: 0; pointer-events: none; }
+    [dir='rtl'] .page-bar { transform-origin: right; }
+    .page-bar.is-loading { opacity: 1; transform: scaleX(.85); transition: transform 2.5s cubic-bezier(.1, .7, .2, 1); }
+    .btn:active, .feature:active, .card-link:active { transform: scale(.98); }
+    @media (prefers-reduced-motion: reduce) { main#main > *, .tab-panel { animation: none; } .page-bar { display: none; } }
+
+    /* A question asked by the agent inside a page: its face, then a speech bubble. */
+    .agent-ask { @apply flex items-start gap-3 text-start; }
+    .agent-face { @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lilac; }
+    .agent-bubble { @apply min-w-0 rounded-[18px] rounded-ss-[6px] bg-lilac px-4 py-3 text-lg leading-7 font-semibold text-ink sm:text-xl; }
+
     /* The mascot is docked in the corner and never moves. */
     .mascot-dock { position: fixed; inset-inline-end: 16px; bottom: 14px; z-index: 30; display: flex; align-items: flex-end; gap: 8px; pointer-events: none; }
     .mascot-dock > * { pointer-events: auto; }
-    .mascot-dock > button:last-child { border-radius: 9999px; filter: drop-shadow(0 6px 10px rgba(12, 16, 64, .22)); }
+    .mascot-dock > a:last-child { filter: drop-shadow(0 6px 10px rgba(12, 16, 64, .22)); }
     @media (max-width: 1023px) { .mascot-dock { bottom: 90px; } }
     .mascot, .mascot * { animation: none !important; }
 
@@ -307,3 +322,11 @@
     .bar { @apply h-2 overflow-hidden rounded-full bg-lilac; }
     .bar > i { @apply block h-full rounded-full bg-teal; transition: width .5s cubic-bezier(.2, .8, .2, 1); }
 }
+
+@view-transition { navigation: auto; }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+::view-transition-old(root) { animation: .16s ease-out both vt-out; }
+::view-transition-new(root) { animation: .22s ease-out both vt-in; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }

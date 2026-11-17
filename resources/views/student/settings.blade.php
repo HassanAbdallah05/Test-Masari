@@ -37,8 +37,7 @@
 
         <section class="card">
             <h2 class="text-lg font-semibold">{{ __('Privacy') }}</h2>
-            <p class="mt-2 text-sm leading-6 text-muted">{{ __('Your data stays with your account.') }}</p>
-            <a href="{{ route('about') }}#privacy" class="link mt-3 inline-block text-sm font-semibold">{{ __('Read the privacy notice') }}</a>
+            <a href="{{ route('data') }}" class="link mt-3 inline-block text-sm font-semibold">{{ __('How Masari uses your data') }}</a>
         </section>
 
         <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-white"><x-icon name="logout" :size="16" />{{ __('Log out') }}</button></form>

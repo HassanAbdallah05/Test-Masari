@@ -103,7 +103,7 @@ class CatalogAssistant implements AssistantDriver
             return $this->answer(__('These majors mention what you asked about:'), $found->map(fn ($m) => ['label' => $m->t('name'), 'url' => route('majors.show', $m)])->all());
         }
 
-        return $this->answer(__('I can\'t answer that yet. I can tell you about majors, their courses, admission requirements and careers, or compare two majors. General study help needs the AI service, which is not connected.'));
+        return $this->answer(__('I can\'t answer that yet. I can tell you about majors, their courses, admission requirements and careers, or compare two majors. General study help needs the AI service, which is not connected.'), [], null, 'unknown');
     }
 
     // ── answers ──────────────────────────────────────────────────────────

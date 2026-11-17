@@ -12,7 +12,7 @@ $done = session('done');
     <x-page-head :title="__('Major recommendations')" :back="route('dashboard')" :backLabel="__('Dashboard')" />
 
     @if ($done && $latest)
-        <x-done class="mb-6" journey="matches" :title="$done === 'discovery' ? __('Quick Discovery complete') : __('Questionnaire complete')">
+        <x-done class="mb-6" :title="$done === 'discovery' ? __('Quick Discovery complete') : __('Questionnaire complete')">
             {{ $done === 'discovery' ? __('Your answers are saved. Your preliminary suggestions are below.') : __('All 30 answers are saved and your majors are ranked below.') }}
             <x-slot:actions>
                 <a href="#matches" class="btn btn-primary btn-sm">{{ __('See my majors') }}<x-icon name="arrow" :size="16" class="rotate-90" /></a>
@@ -37,7 +37,6 @@ $done = session('done');
             <span class="feature-icon"><x-icon name="sparkle" :size="24" /></span>
             <span class="min-w-0 grow">
                 <span class="flex flex-wrap items-center gap-2"><span class="text-base font-semibold">{{ __('Quick Discovery') }}</span><span class="badge badge-warn">{{ __('Preliminary') }}</span></span>
-                <span class="mt-0.5 block text-sm text-muted">{{ __('A few short questions. No grades needed.') }}</span>
             </span>
             <span class="feature-go" aria-hidden="true"><x-icon name="arrow" :size="16" /></span>
         </a>

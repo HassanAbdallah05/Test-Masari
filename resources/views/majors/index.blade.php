@@ -23,7 +23,7 @@
         </div>
     </div>
 
-    <p class="mt-2 text-sm text-muted" aria-live="polite"><span x-text="shown"></span> {{ __('majors shown') }}</p>
+    <p class="sr-only" aria-live="polite"><span x-text="shown"></span> {{ __('majors shown') }}</p>
 
     <div x-ref="list" class="mt-4 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
         @foreach ($majors as $m)

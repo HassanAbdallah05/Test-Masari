@@ -4,14 +4,18 @@ namespace Tests\Feature;
 
 use App\Models\Major;
 use App\Models\RiasecMapping;
+use App\Models\Scholarship;
 use App\Models\User;
 use App\Services\AdmissionEvaluator;
 use App\Services\Assistant\AssistantTools;
+use App\Services\Assistant\ClaudeChat;
 use App\Services\InterestMatcher;
 use App\Services\QuickDiscovery;
 use App\Services\Ranking\DemoRanker;
 use App\Services\RecommendationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -33,7 +37,7 @@ class MasariTest extends TestCase
 
     public function test_public_pages_render_in_both_languages(): void
     {
-        foreach (['/', '/majors', '/majors/computer-science', '/majors/law', '/careers', '/careers/software-developer', '/compare?ids=1,2,3', '/about', '/login', '/register', '/admin/login'] as $url) {
+        foreach (['/', '/majors', '/majors/computer-science', '/majors/law', '/careers', '/careers/software-developer', '/compare?ids=1,2,3', '/about', '/data', '/scholarships', '/login', '/register', '/admin/login'] as $url) {
             $this->get($url)->assertOk();
             $this->withSession(['locale' => 'ar'])->get($url)->assertOk()->assertSee('dir="rtl"', false);
         }
@@ -58,15 +62,16 @@ class MasariTest extends TestCase
     public function test_open_access_lets_a_student_in_without_email_or_password_checks(): void
     {
         $sara = ['first_name' => 'Sara', 'last_name' => 'Al-Ali', 'username' => 'Sara.A'];
-        $this->post('/register', $sara)->assertRedirect('/onboarding');
+        $this->post('/register', $sara)->assertRedirect('/grade');
         $this->assertAuthenticated();
         $this->assertSame('Sara Al-Ali', User::where('username', 'sara.a')->value('name'));
-        $this->get('/dashboard')->assertRedirect('/onboarding');
+        $this->get('/dashboard')->assertRedirect('/grade');
         $this->get('/onboarding')->assertOk();
 
         // Every onboarding question can be skipped, and finishing ends on a confirmation.
         $this->post('/onboarding', [])->assertRedirect('/onboarding/done');
-        $this->get('/onboarding/done')->assertOk()->assertSee('Your profile is ready, Sara');
+        $this->get('/onboarding/done')->assertOk()->assertSee('Your profile is ready, Sara')
+            ->assertSee('Go to the home page')->assertDontSee('aria-label="Your journey"', false);
         $this->get('/dashboard')->assertOk();
         $this->post('/logout');
 
@@ -83,10 +88,10 @@ class MasariTest extends TestCase
     {
         config(['masari.open_access' => false]);
         $this->post('/register', ['first_name' => 'Test', 'last_name' => 'User', 'username' => 'tester', 'email' => 'new@masari.test', 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password', 'privacy' => '1', 'role' => 'admin'])
-            ->assertRedirect('/onboarding');
+            ->assertRedirect('/grade');
         $this->assertSame('student', User::where('email', 'new@masari.test')->value('role'));
         $this->get('/admin')->assertForbidden();
-        $this->get('/dashboard')->assertRedirect('/onboarding');
+        $this->get('/dashboard')->assertRedirect('/grade');
     }
 
     public function test_admin_cannot_use_the_student_door_and_student_cannot_use_the_admin_door(): void
@@ -145,7 +150,7 @@ class MasariTest extends TestCase
         // Before Grade 12 the page explains each major's requirements and what will be needed later.
         $this->get('/calculator')->assertOk()->assertSee('What you will need later')->assertSee('Final high-school percentage')->assertSee('Admission: Not checked')->assertDontSee('Check requirements');
         $this->post('/calculator', ['stage' => 'grade10', 'school_percentage' => 88])->assertSessionHasErrors('stage');
-        $this->get('/dashboard')->assertOk()->assertSee('Admission: Not checked')->assertDontSee('Add aptitude test scores');
+        $this->get('/dashboard')->assertOk()->assertSee('Plan ahead for admission')->assertDontSee('My eligibility')->assertDontSee('English aptitude test');
 
         $answers = [];
         foreach (config('masari.questionnaire.items') as $item) {
@@ -244,7 +249,7 @@ class MasariTest extends TestCase
 
     public function test_current_ku_student_only_needs_a_major_and_gets_interest_recommendations(): void
     {
-        $this->post('/register', ['first_name' => 'Dana', 'last_name' => 'Al-Sabah', 'username' => 'dana'])->assertRedirect('/onboarding');
+        $this->post('/register', ['first_name' => 'Dana', 'last_name' => 'Al-Sabah', 'username' => 'dana'])->assertRedirect('/grade');
         $this->get('/onboarding')->assertOk()->assertSee('Are you in high school or at Kuwait University?')->assertSee('Which college and major are you in?')->assertSee('Choose a college');
 
         $major = Major::where('slug', 'finance')->first();
@@ -256,7 +261,7 @@ class MasariTest extends TestCase
         $this->assertNull($user->record->apt_english);
 
         $this->get('/profile')->assertOk()->assertSee('Current college and major');
-        $this->get('/dashboard')->assertOk()->assertSee('Finance')->assertSee('College of Business Administration')->assertSee('Transfer: Not checked')->assertDontSee('Enter your grades');
+        $this->get('/dashboard')->assertOk()->assertSee('Finance')->assertSee('College of Business Administration')->assertSee('My major')->assertDontSee('High-school percentage');
         $this->get('/calculator')->assertOk()->assertSee('This calculator is for high-school applicants');
         $this->get('/majors/law')->assertOk()->assertSee('Transfer requirements');
 
@@ -338,6 +343,280 @@ class MasariTest extends TestCase
         $this->get('/compare?ids=1,2')->assertOk()->assertSee('Your eligibility');
         auth()->logout();
         $this->get('/compare?ids=1,2')->assertOk()->assertDontSee('Your eligibility');
+    }
+
+    public function test_scholarships_are_listed_for_everyone_and_managed_by_admins(): void
+    {
+        $open = Scholarship::factory()->verified()->create(['title_en' => 'Open award']);
+        Scholarship::factory()->closed()->create(['title_en' => 'Past award']);
+
+        // Guests can browse; sample records are labelled and a closed one is marked.
+        $this->get('/scholarships')->assertOk()
+            ->assertSeeInOrder(['Open award', 'Past award'])->assertSee('Closed')->assertSee('Sample record')
+            ->assertSee('https://example.com/scholarship')->assertDontSee('Filter by stage');
+        $this->assertTrue($open->isOpenTo('graduate'));
+        $this->assertFalse($open->isOpenTo('grade10'));
+
+        // Students cannot manage them.
+        $this->actingAs(User::where('username', 'noura')->firstOrFail());
+        $this->post('/admin/scholarships', ['title_en' => 'X', 'title_ar' => 'X'])->assertForbidden();
+        $this->assertDatabaseMissing('scholarships', ['title_en' => 'X']);
+
+        // An admin cannot mark a record as checked without the official page it was checked against.
+        $this->actingAs(User::where('username', 'admin')->firstOrFail());
+        $fields = ['title_en' => 'Merit grant', 'title_ar' => 'منحة', 'eligibility_en' => "First rule\nSecond rule", 'verified' => '1'];
+        $this->post('/admin/scholarships', $fields)->assertSessionHasErrors('url');
+        $this->post('/admin/scholarships', $fields + ['url' => 'https://example.com/grant'])->assertRedirect('/admin/scholarships');
+
+        $saved = Scholarship::where('title_en', 'Merit grant')->firstOrFail();
+        $this->assertFalse($saved->is_sample);
+        $this->assertSame(['graduate'], $saved->stages);
+        $this->assertSame(['First rule', 'Second rule'], $saved->eligibility_en);
+        $this->delete("/admin/scholarships/{$saved->id}")->assertRedirect('/admin/scholarships');
+        $this->assertModelMissing($saved);
+    }
+
+    public function test_home_and_dashboard_offer_options_without_a_fixed_order(): void
+    {
+        // A visitor's home page introduces Masari, and its four functions. No chat, no AI, no companions.
+        $this->get('/')->assertOk()->assertSeeInOrder(['Masari is a companion for students', 'Study help', 'Interest discovery', 'KU guidance', 'Study planning'])
+            ->assertDontSee('Choose your companion')->assertDontSee('class="pet"', false)
+            ->assertDontSee('x-data="companion', false)->assertDontSee('mascot-dock', false)->assertDontSee('Prototype');
+        $this->get('/majors')->assertOk()->assertDontSee('mascot-dock', false);
+
+        // A student sees every option at once, each with where it stands, and no step numbers.
+        $this->actingAs(User::where('username', 'mariam')->firstOrFail());
+        $this->get('/onboarding')->assertOk()->assertSee('agent-bubble', false);
+        $this->get('/dashboard')->assertOk()->assertSeeInOrder(['My academic profile', 'High-school percentage', 'My eligibility', 'Not checked yet', 'My matches', 'Saved majors'])
+            ->assertDontSee('Your next step')->assertDontSee('aria-current="step"', false);
+
+        // Grade 10 plans ahead instead of checking; a KU student sees their major instead of admission.
+        $this->actingAs(User::where('username', 'yousef')->firstOrFail());
+        $this->get('/dashboard')->assertOk()->assertSee('Plan ahead for admission')->assertDontSee('My eligibility');
+        $this->actingAs(User::where('username', 'fahad')->firstOrFail());
+        $this->get('/dashboard')->assertOk()->assertSee('My major')->assertSee('Mathematics')->assertDontSee('My eligibility');
+    }
+
+    public function test_with_a_key_claude_answers_study_questions_and_masari_keeps_admission_facts(): void
+    {
+        config(['masari.ai.live' => true]);
+        $sent = [];
+        $this->mock(ClaudeChat::class, function ($mock) use (&$sent) {
+            $mock->shouldReceive('reply')->once()->andReturnUsing(function (string $system, array $messages) use (&$sent) {
+                $sent = compact('system', 'messages');
+
+                return 'Start with past papers. Which subject worries you most?';
+            });
+        });
+        $noura = User::where('username', 'noura')->firstOrFail();
+        $this->actingAs($noura);
+
+        // An admission question is answered from Masari data and never reaches Claude.
+        $this->postJson('/assistant', ['message' => 'What are the requirements for Computer Engineering?'])->assertOk()->assertJsonPath('tag', 'ku');
+
+        // An open study question goes to Claude with the student's stage, but no name or grades.
+        $this->postJson('/assistant', ['message' => 'How should I revise for my physics exam?'])->assertOk()
+            ->assertJsonPath('tag', 'ai')->assertSee('Which subject worries you most?');
+        $this->assertStringContainsString('Grade 12', $sent['system']);
+        $this->assertStringNotContainsString('Noura', $sent['system']);
+        $this->assertStringNotContainsString((string) $noura->record->school_percentage, $sent['system']);
+        $this->assertSame('user', $sent['messages'][0]['role']);
+        $this->assertSame('How should I revise for my physics exam?', end($sent['messages'])['content']);
+
+        // The data page says what is sent once a key is set.
+        $this->get('/data')->assertOk()->assertSee('What is sent to an AI service')->assertDontSee('No outside AI service is connected');
+    }
+
+    public function test_a_failed_ai_call_falls_back_to_the_honest_answer(): void
+    {
+        config(['masari.ai.live' => true]);
+        $this->mock(ClaudeChat::class, fn ($mock) => $mock->shouldReceive('reply')->once()->andThrow(new RuntimeException('down')));
+
+        $this->postJson('/assistant', ['message' => 'How should I revise for my physics exam?'])->assertOk()->assertJsonPath('tag', 'unknown')->assertSee('could not reach the study assistant');
+    }
+
+    public function test_after_sign_up_the_companion_asks_the_grade_level_and_saves_it(): void
+    {
+        // No questions before an account exists.
+        $this->get('/')->assertOk()->assertDontSee('Which grade are you in?')->assertDontSee('Masari companion')->assertDontSee('long form');
+        $this->postJson('/companion', ['key' => 'stage', 'value' => 'grade12'])->assertOk()->assertJsonPath('options.0.url', route('register'));
+
+        // After first name, last name and username, the next screen asks for the grade level, and nothing else opens first.
+        $this->post('/register', ['first_name' => 'Lulwa', 'last_name' => 'Al-Fahad', 'username' => 'lulwa'])->assertRedirect('/grade');
+        $this->get('/')->assertRedirect('/grade');
+        $this->get('/chat')->assertRedirect('/grade');
+        $this->get('/grade')->assertOk()->assertSee('Hi Lulwa. Which grade are you in?')->assertSee('Grade 12')->assertSee('Current KU student');
+        $this->post('/grade', ['stage' => 'grade13'])->assertSessionHasErrors('stage');
+        $this->post('/grade', [])->assertSessionHasErrors('stage');
+        $this->post('/grade', ['stage' => 'grade12'])->assertRedirect('/');
+        $this->get('/grade')->assertRedirect('/');
+
+        $user = User::where('username', 'lulwa')->firstOrFail();
+        $this->assertSame('grade12', $user->profile->stage);
+        $this->assertNotNull($user->profile->onboarded_at);
+
+        // Back on the home page it offers its four functions instead of asking again.
+        $this->get('/')->assertOk()->assertSee('Hi Lulwa. What can I help with?')->assertSee('KU guidance')->assertDontSee('Which grade are you in?');
+
+        // Picking a pixel companion is switched off for now: the normal robot shows and there is no picker.
+        $this->get('/chat')->assertOk()->assertSee('class="mascot"', false)->assertDontSee('Choose your companion')->assertDontSee('class="pet"', false);
+
+        // Switched on, the picker is a row of small pictures; only the listed ones are accepted.
+        config(['masari.companion.choose_pet' => true]);
+        $this->get('/chat')->assertSee('Choose your companion')->assertSee('aria-label="Mishmish"', false)->assertDontSee('A curious cat for exploring.');
+        $this->putJson('/companion/pet', ['pet' => 'dragon'])->assertStatus(422);
+        $this->putJson('/companion/pet', ['pet' => 'owl'])->assertOk();
+        $this->assertSame('owl', $user->fresh()->companion_pet);
+
+        // The student can give the companion a name of their own, and clear it again.
+        $this->putJson('/companion/name', ['name' => 'Noor'])->assertOk()->assertJsonPath('name', 'Noor');
+        $this->get('/chat')->assertOk()->assertSee('Noor');
+        $this->putJson('/companion/name', ['name' => ''])->assertOk()->assertJsonPath('name', 'Masari');
+    }
+
+    public function test_the_fuller_question_set_builds_a_profile_and_typed_questions_get_prototype_replies(): void
+    {
+        config(['masari.companion.questions' => ['who', 'stage', 'stream', 'school_percentage', 'apt_english', 'apt_math', 'subjects', 'interests', 'goal', 'challenge']]);
+        $this->post('/register', ['first_name' => 'Ali', 'last_name' => 'Saleh', 'username' => 'ali.s'])->assertRedirect('/grade');
+        $say = fn (string $key, mixed $value) => $this->postJson('/companion', ['key' => $key, 'value' => $value]);
+
+        $say('who', 'school')->assertOk()->assertJsonPath('key', 'stage')->assertJsonMissing(['value' => 'ku']);
+        $say('stage', 'graduate')->assertJsonPath('key', 'stream')->assertJsonMissing(['value' => 'undecided']);
+        $say('stream', 'science')->assertJsonPath('type', 'number');
+        $say('school_percentage', 140)->assertStatus(422);
+        $say('school_percentage', 91)->assertJsonPath('key', 'apt_english');
+        $say('apt_english', 80);
+        $say('apt_math', 'skip')->assertJsonPath('type', 'multi');
+        $say('subjects', ['Mathematics', 'Computer studies', 'Cooking']);
+        $say('interests', ['Technology']);
+        $say('goal', 'software developer')->assertJsonPath('key', 'challenge');
+        $say('challenge', 'exams')->assertOk()->assertJsonPath('type', 'done')
+            ->assertSee('From your scores')->assertSee('Computer Science')->assertSee('About exams')
+            ->assertJsonPath('options.2.answer', 'ku');
+
+        $user = User::where('username', 'ali.s')->firstOrFail();
+        $this->assertSame(['Mathematics', 'Computer studies'], $user->profile->favorite_subjects);
+        $this->assertSame('software developer', $user->profile->career_preferences);
+        $this->assertEquals(91, $user->record->school_percentage);
+        $this->assertNull($user->record->apt_math);
+        $this->assertTrue($user->admissionResults()->exists());
+        $this->assertTrue($user->recommendations()->exists());
+
+        // A typed study question gets a scripted reply that ends in a question; nothing is sent anywhere.
+        $this->postJson('/assistant', ['message' => 'I am stressed about my physics exam'])->assertOk()
+            ->assertJsonPath('tag', 'prototype')->assertSee('When is the exam?');
+    }
+
+    public function test_a_student_can_add_open_and_remove_their_own_pdf_files(): void
+    {
+        Storage::fake('local');
+        $noura = User::where('username', 'noura')->firstOrFail();
+        $pdf = fn (string $name, int $kb = 200) => UploadedFile::fake()->create($name, $kb, 'application/pdf');
+
+        // Visitors cannot upload.
+        $this->postJson('/files', ['file' => $pdf('notes.pdf')])->assertUnauthorized();
+
+        // A student adds a PDF from the companion; it is stored privately and linked in the reply.
+        $this->actingAs($noura);
+        $this->postJson('/files', ['file' => $pdf('physics-notes.pdf')])->assertCreated()->assertJsonPath('tag', 'file')->assertJsonPath('links.0.label', 'physics-notes.pdf');
+        $document = $noura->documents()->firstOrFail();
+        Storage::disk('local')->assertExists($document->path);
+        $this->get('/dashboard')->assertOk()->assertSee('My files')->assertSee('physics-notes.pdf');
+        $this->get("/files/{$document->id}")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        // Only PDFs, and only up to 10 MB.
+        $this->postJson('/files', ['file' => UploadedFile::fake()->create('photo.png', 50, 'image/png')])->assertStatus(422)->assertSee('Only PDF files can be added.');
+        $this->postJson('/files', ['file' => $pdf('huge.pdf', 11000)])->assertStatus(422);
+
+        // Another student can neither open nor remove it.
+        $this->actingAs(User::where('username', 'mariam')->firstOrFail());
+        $this->get("/files/{$document->id}")->assertForbidden();
+        $this->delete("/files/{$document->id}")->assertForbidden();
+
+        // The owner can remove it, and the stored file goes too.
+        $this->actingAs($noura);
+        $this->delete("/files/{$document->id}")->assertRedirect();
+        $this->assertModelMissing($document);
+        Storage::disk('local')->assertMissing($document->path);
+    }
+
+    public function test_chatting_with_masari_opens_a_page_of_its_own_and_keeps_the_conversation(): void
+    {
+        // Visitors have no chat page.
+        $this->get('/chat')->assertRedirect('/login');
+
+        $this->actingAs(User::where('username', 'mariam')->firstOrFail());
+
+        // The search box sits under the six cards, not between Masari and them.
+        $this->get('/')->assertSeeInOrder(['What can I help with?', 'Explore majors', 'Find scholarships', 'name="q" type="search"'], false);
+
+        // The home page shows Masari's opening line; every choice and the text field lead to the chat page.
+        $this->get('/')->assertOk()->assertSee('Hi Mariam. What can I help with?')
+            ->assertSee('/chat?answer=ku', false)->assertSee('action="'.route('chat').'"', false)->assertDontSee('x-data="companion', false);
+
+        // The corner companion on other pages links there too; it is left out on the chat page itself.
+        $this->get('/majors')->assertOk()->assertSee('mascot-dock', false)->assertSee(route('chat'), false);
+        $this->get('/chat?answer=ku&label=KU+guidance')->assertOk()->assertSee('x-data="companion', false)
+            ->assertSee('KU guidance')->assertDontSee('mascot-dock', false);
+
+        // What is said is kept, so the page shows the conversation again after a reload.
+        $this->postJson('/companion', ['answer' => 'ku', 'label' => 'KU guidance'])->assertOk()->assertSee('What do you need about Kuwait University?');
+        $this->postJson('/assistant', ['message' => 'I am stressed about my exam'])->assertOk();
+        $this->assertSame(['KU guidance', 'What do you need about Kuwait University?', 'I am stressed about my exam'], array_slice(array_column(session('assistant'), 'text'), 0, 3));
+        $this->get('/chat')->assertOk()->assertSee('What do you need about Kuwait University?');
+
+        // A new chat clears it.
+        $this->deleteJson('/assistant')->assertNoContent();
+        $this->assertEmpty(session('assistant', []));
+    }
+
+    public function test_companion_speaks_first_and_asks_about_school_and_study(): void
+    {
+        $step = fn (?string $answer = null) => $this->postJson('/assistant/guide', ['answer' => $answer, 'label' => 'x'])->assertOk();
+
+        // A student is asked how studying is going; the follow-ups are general study advice.
+        $this->actingAs(User::where('username', 'mariam')->firstOrFail());
+        $this->get('/dashboard')->assertOk()->assertSee('How is studying going this week?');
+        $step('study_stress')->assertSee('When is your next exam?')->assertJsonPath('options.0.answer', 'stress_week');
+        $step('stress_week')->assertSee('past papers')->assertJsonPath('options.0.answer', 'restart');
+        $step('good_grades')->assertJsonPath('options.0.answer', 'check');
+
+        // Study planning leads to the same advice by another door.
+        $step('planning')->assertSee('What are you planning for?')->assertJsonPath('options.0.answer', 'tip_time');
+
+        // On a major's page the opening question is about that major.
+        $this->get('/majors/law')->assertOk()->assertSee('Thinking about Law?');
+
+        // A KU student gets the same check-in, and is never pushed back to admission.
+        $this->actingAs(User::where('username', 'fahad')->firstOrFail());
+        $step('good_grades')->assertJsonPath('options.0.url', route('majors.index'));
+    }
+
+    public function test_guide_offers_options_and_asks_a_follow_up_for_the_one_chosen(): void
+    {
+        $step = fn (?string $answer = null) => $this->postJson('/assistant/guide', ['answer' => $answer, 'label' => $answer ? 'My answer' : null])->assertOk();
+
+        // A visitor is asked where they are; checking eligibility leads to an account first.
+        $step()->assertJsonPath('tag', 'guide')->assertJsonPath('options.2.answer', 'check');
+        $step('check')->assertJsonPath('options.0.url', route('register'));
+
+        // A student is offered Masari's four functions; only the one picked gets a follow-up question.
+        $this->actingAs(User::where('username', 'mariam')->firstOrFail());
+        $step()->assertJsonMissingPath('step')->assertJsonCount(4, 'options')
+            ->assertJsonPath('options.0.answer', 'checkin')->assertJsonPath('options.1.answer', 'match')
+            ->assertJsonPath('options.2.answer', 'ku')->assertJsonPath('options.3.answer', 'planning');
+        $step('match')->assertJsonPath('options.0.answer', 'long');
+        $step('ku')->assertJsonPath('options.0.answer', 'check')->assertSee('Find scholarships');
+        $step('check')->assertJsonPath('options.0.answer', 'have_scores');
+        $step('no_scores')->assertSee('never counted as zero')->assertJsonPath('options.0.url', route('calculator'));
+        $this->assertSame('My answer', session('assistant')[count(session('assistant')) - 2]['text']);
+
+        // Grade 10 cannot run the check yet; a current KU student is not offered admission at all.
+        $this->actingAs(User::where('username', 'yousef')->firstOrFail());
+        $step('ku')->assertJsonPath('options.0.url', route('calculator'))->assertSee('See what I will need later');
+        $this->actingAs(User::where('username', 'fahad')->firstOrFail());
+        $step('ku')->assertSee('Mathematics')->assertDontSee('eligibility');
+        $step('planning')->assertJsonPath('options.2.answer', 'plan');
     }
 
     public function test_assistant_guides_a_ku_student_and_asks_a_follow_up(): void
@@ -429,7 +708,7 @@ class MasariTest extends TestCase
         $ask('Who can take the aptitude tests?')->assertSee('Grade 12');
         $this->assertStringContainsString('المعدل المكافئ', $ask('ما شروط القبول في المحاسبة؟')->json('text'));
         $ask('قارن بين المحاسبة والتمويل')->assertSee('compare?ids=');
-        $ask('Can you write my essay about volcanoes?')->assertSee('not connected');
+        $ask('Can you write my essay about volcanoes?')->assertJsonPath('tag', 'prototype')->assertSee('I am a prototype');
 
         // Guests get no personal data.
         $ask('What do you recommend for me?')->assertSee('Log in');

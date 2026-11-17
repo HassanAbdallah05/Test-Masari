@@ -73,7 +73,8 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $request->session()->put('locale', $user->locale);
 
-        return redirect()->route('onboarding');
+        // The next step asks for the grade level.
+        return redirect()->route('grade');
     }
 
     public function login(Request $request)

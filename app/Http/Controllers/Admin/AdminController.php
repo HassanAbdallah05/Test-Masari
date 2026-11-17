@@ -8,6 +8,7 @@ use App\Models\College;
 use App\Models\DataUpdate;
 use App\Models\Major;
 use App\Models\RiasecMapping;
+use App\Models\Scholarship;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -22,6 +23,7 @@ class AdminController extends Controller
                 ['label' => __('Colleges'), 'value' => College::count(), 'route' => 'admin.colleges'],
                 ['label' => __('Majors'), 'value' => Major::count(), 'route' => 'admin.majors'],
                 ['label' => __('Careers'), 'value' => Career::count(), 'route' => 'admin.careers'],
+                ['label' => __('Scholarships'), 'value' => Scholarship::count(), 'route' => 'admin.scholarships'],
                 ['label' => __('Majors awaiting verification'), 'value' => Major::where('is_sample', true)->count(), 'route' => 'admin.majors'],
                 ['label' => __('Mappings awaiting review'), 'value' => RiasecMapping::where('status', 'pending')->count(), 'route' => 'admin.riasec'],
                 ['label' => __('Data updates awaiting review'), 'value' => DataUpdate::where('status', 'pending')->count(), 'route' => 'admin.updates'],
@@ -187,6 +189,49 @@ class AdminController extends Controller
         $career->delete();
 
         return $this->done('admin.careers', __('Career deleted.'));
+    }
+
+    // ── Scholarships ─────────────────────────────────────────────────────
+    public function scholarships()
+    {
+        return view('admin.scholarships', ['scholarships' => Scholarship::orderBy('title_en')->get()]);
+    }
+
+    public function editScholarship(?Scholarship $scholarship = null)
+    {
+        return view('admin.scholarship-form', ['scholarship' => $scholarship ?? new Scholarship]);
+    }
+
+    public function saveScholarship(Request $request, ?Scholarship $scholarship = null)
+    {
+        $data = $request->validate([
+            'title_en' => ['required', 'string', 'max:160'], 'title_ar' => ['required', 'string', 'max:160'],
+            'provider_en' => ['nullable', 'string', 'max:160'], 'provider_ar' => ['nullable', 'string', 'max:160'],
+            'summary_en' => ['nullable', 'string', 'max:600'], 'summary_ar' => ['nullable', 'string', 'max:600'],
+            'eligibility_en' => ['nullable', 'string', 'max:2000'], 'eligibility_ar' => ['nullable', 'string', 'max:2000'],
+            'deadline' => ['nullable', 'date'],
+            // A record can only be marked as verified when it points at the page it was checked against.
+            'url' => ['nullable', 'url:http,https', 'max:255', 'required_with:verified'],
+            'verified' => ['nullable', 'boolean'],
+        ], ['url.required_with' => __('Add the official page before marking this record as checked.')]);
+
+        foreach (['eligibility_en', 'eligibility_ar'] as $list) {
+            $data[$list] = array_values(array_filter(array_map('trim', preg_split('/\R/u', $data[$list] ?? ''))));
+        }
+        $data['stages'] = ['graduate'];   // scholarships in Masari are for high-school graduates
+        $data['is_sample'] = ! $request->boolean('verified');
+        unset($data['verified']);
+
+        $scholarship ? $scholarship->update($data) : Scholarship::create($data);
+
+        return $this->done('admin.scholarships', __('Scholarship saved.'));
+    }
+
+    public function deleteScholarship(Scholarship $scholarship)
+    {
+        $scholarship->delete();
+
+        return $this->done('admin.scholarships', __('Scholarship deleted.'));
     }
 
     // ── RIASEC mapping review ────────────────────────────────────────────

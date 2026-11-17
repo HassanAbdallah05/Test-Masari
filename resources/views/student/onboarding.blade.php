@@ -37,7 +37,7 @@ $schoolStages = collect(config('masari.stages'))->except('ku');
         <div class="mt-8 min-h-[300px]">
             {{-- First question: school or university --}}
             <fieldset x-show="cur === 'type'" x-ref="type" x-transition:enter.opacity.duration.200ms>
-                <legend class="h-section">{{ __('Are you in high school or at Kuwait University?') }}</legend>
+                <x-agent-ask as="legend">{{ __('Are you in high school or at Kuwait University?') }}</x-agent-ask>
                 <div class="mt-6 grid gap-3 sm:grid-cols-2">
                     <label class="tile"><input type="radio" name="_type" value="school" :checked="type === 'school'" @click="setType('school')">
                         <div class="!min-h-28 flex-col !items-start justify-center"><x-icon name="book" :size="26" class="text-iris" /><span class="text-base font-semibold">{{ __('High-school student') }}</span><span class="text-sm font-normal text-muted">{{ __('Grade 10 to 12, or graduate') }}</span></div></label>
@@ -47,7 +47,7 @@ $schoolStages = collect(config('masari.stages'))->except('ku');
             </fieldset>
 
             <fieldset x-cloak x-show="cur === 'stage'" x-ref="stage" x-transition:enter.opacity.duration.200ms>
-                <legend class="h-section">{{ __('What is your current academic stage?') }}</legend>
+                <x-agent-ask as="legend">{{ __('What is your current academic stage?') }}</x-agent-ask>
                 <div class="mt-6 grid gap-3 sm:grid-cols-2">
                     @foreach ($schoolStages as $key => $label)
                         <label class="tile"><input type="radio" value="{{ $key }}" x-model="stage" @click="pick()"><div>{{ __($label) }}</div></label>
@@ -56,13 +56,12 @@ $schoolStages = collect(config('masari.stages'))->except('ku');
             </fieldset>
 
             <div x-cloak x-show="cur === 'major'" x-ref="major" x-transition:enter.opacity.duration.200ms>
-                <h2 class="h-section">{{ __('Which college and major are you in?') }}</h2>
+                <x-agent-ask as="h2">{{ __('Which college and major are you in?') }}</x-agent-ask>
                 <div class="mt-6">@include('student._major-picker')</div>
-                <p class="hint">{{ __('GPA and credits are not needed.') }}</p>
             </div>
 
             <fieldset x-cloak x-show="cur === 'stream'" x-ref="stream" x-transition:enter.opacity.duration.200ms>
-                <legend class="h-section">{{ __('Which stream are you in?') }}</legend>
+                <x-agent-ask as="legend">{{ __('Which stream are you in?') }}</x-agent-ask>
                 <div class="mt-6 grid gap-3">
                     @foreach (config('masari.streams') as $key => $label)
                         <label class="tile"><input type="radio" name="stream" value="{{ $key }}" x-model="stream" @click="pick()"><div>{{ __($label) }}</div></label>
@@ -79,11 +78,10 @@ $schoolStages = collect(config('masari.stages'))->except('ku');
                     <span class="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-muted">%</span>
                 </div>
                 @error('school_percentage')<p class="field-error">{{ $message }}</p>@enderror
-                <p class="hint" x-show="!canSit">{{ __('Leave empty if you have no result yet.') }}</p>
             </div>
 
             <fieldset x-cloak x-show="cur === 'apt'" x-ref="apt" x-transition:enter.opacity.duration.200ms>
-                <legend class="h-section">{{ __('Any aptitude test scores?') }}</legend>
+                <x-agent-ask as="legend">{{ __('Any aptitude test scores?') }}</x-agent-ask>
                 <div class="mt-6 grid grid-cols-2 gap-4">
                     @foreach ($apt as [$name, $label])
                         <div><label for="{{ $name }}" class="label">{{ $label }}</label>
@@ -95,7 +93,7 @@ $schoolStages = collect(config('masari.stages'))->except('ku');
             </fieldset>
 
             <fieldset x-cloak x-show="cur === 'subjects'" x-ref="subjects" x-transition:enter.opacity.duration.200ms>
-                <legend class="h-section">{{ __('Which subjects do you like most?') }}</legend>
+                <x-agent-ask as="legend">{{ __('Which subjects do you like most?') }}</x-agent-ask>
                 <div class="mt-6 flex flex-wrap gap-2">
                     @foreach (config('masari.subjects') as $s)
                         <label class="chip"><input type="checkbox" name="favorite_subjects[]" value="{{ $s }}" @checked(in_array($s, old('favorite_subjects', $profile->favorite_subjects ?? [])))><span>{{ __($s) }}</span></label>
@@ -104,7 +102,7 @@ $schoolStages = collect(config('masari.stages'))->except('ku');
             </fieldset>
 
             <fieldset x-cloak x-show="cur === 'interests'" x-ref="interests" x-transition:enter.opacity.duration.200ms>
-                <legend class="h-section">{{ __('What are you interested in?') }}</legend>
+                <x-agent-ask as="legend">{{ __('What are you interested in?') }}</x-agent-ask>
                 <div class="mt-6 flex flex-wrap gap-2">
                     @foreach (config('masari.interests') as $s)
                         <label class="chip"><input type="checkbox" name="interests[]" value="{{ $s }}" @checked(in_array($s, old('interests', $profile->interests ?? [])))><span>{{ __($s) }}</span></label>
@@ -121,6 +119,5 @@ $schoolStages = collect(config('masari.stages'))->except('ku');
             <button class="btn btn-primary" x-cloak x-show="last"><x-icon name="check" :size="16" />{{ __('Finish') }}</button>
         </div>
     </form>
-    <p class="mt-4 text-center text-sm text-muted">{{ __('Every question is optional. Change answers any time.') }}</p>
 </div>
 @endsection

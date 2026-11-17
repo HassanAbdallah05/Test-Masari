@@ -2,33 +2,54 @@
 @section('title', $major->t('name'))
 
 @section('content')
-@php $rule = $major->rule; $na = __('Not yet available'); @endphp
-<div class="wrap">
-    <x-page-head :title="$major->t('name')" :back="route('majors.index')" :backLabel="__('All majors')">
-        <x-slot:actions>
-            <x-save-button :major="$major" :saved="$saved" />
-            <button type="button" x-data class="btn btn-white" @click="$store.compare.toggle({{ $major->id }})"
-                :aria-pressed="$store.compare.has({{ $major->id }})" :disabled="!$store.compare.has({{ $major->id }}) && $store.compare.full()">
-                <x-icon name="columns" :size="16" />
-                <span x-text="$store.compare.has({{ $major->id }}) ? @js(__('Added to compare')) : @js(__('Compare major'))">{{ __('Compare major') }}</span>
-            </button>
-        </x-slot:actions>
-    </x-page-head>
+@php
+$rule = $major->rule; $na = __('Not yet available');
+$tabs = ['overview' => [__('Overview'), 'book'], 'admission' => [__('Admission'), 'calculator'], 'careers' => [__('Careers'), 'briefcase']];
+@endphp
+<div class="wrap max-w-[920px] pb-12" x-data="{ tab: @js(array_keys($tabs)).includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview', go(t) { this.tab = t; history.replaceState(null, '', '#' + t); } }">
+    <x-page-head :title="$major->t('name')" :lead="$major->t('summary')" :back="route('majors.index')" :backLabel="__('All majors')" class="sm:pb-5" />
 
-    <div class="-mt-3 mb-8 flex flex-wrap items-center gap-2 text-sm text-muted">
+    <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
         <span lang="{{ app()->getLocale() === 'ar' ? 'en' : 'ar' }}" class="font-medium text-deep">{{ app()->getLocale() === 'ar' ? $major->name_en : $major->name_ar }}</span>
         <span aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><x-icon name="building" :size="16" />{{ $major->college->t('name') }}</span>
         @if ($major->t('field'))<span class="badge badge-iris">{{ $major->t('field') }}</span>@endif
         @if ($major->is_sample)<x-sample />@endif
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div class="space-y-6">
-            <section class="card" aria-labelledby="s-overview">
-                <h2 id="s-overview" class="text-lg font-semibold">{{ __('About this major') }}</h2>
-                <p class="mt-3 leading-7 text-deep">{{ $major->t('overview') ?: $major->t('summary') ?: $na }}</p>
-            </section>
+    {{-- What the student can do with this major: one main action, two quiet ones --}}
+    <div class="mt-6 flex flex-wrap items-center gap-2">
+        <a href="{{ route('calculator') }}" class="btn btn-primary"><x-icon name="calculator" :size="18" />{{ __('Check my eligibility') }}</a>
+        <x-save-button :major="$major" :saved="$saved" />
+        <button type="button" x-data class="btn btn-white" @click="$store.compare.toggle({{ $major->id }})"
+            :aria-pressed="$store.compare.has({{ $major->id }})" :disabled="!$store.compare.has({{ $major->id }}) && $store.compare.full()">
+            <x-icon name="columns" :size="16" />
+            <span x-text="$store.compare.has({{ $major->id }}) ? @js(__('Added to compare')) : @js(__('Compare major'))">{{ __('Compare major') }}</span>
+        </button>
+    </div>
+    @if ($check)
+        <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-line bg-surface px-4 py-3 text-sm">
+            <span class="font-semibold">{{ __('Your status with saved information') }}</span>
+            <x-status :status="$check['status']" />
+            @if ($check['missing'])<span class="text-muted">{{ __('Missing: :list', ['list' => implode(__(', '), $check['missing'])]) }}</span>@endif
+        </div>
+    @endif
 
+    {{-- One topic at a time --}}
+    <div class="sticky top-16 z-20 -mx-4 mt-8 bg-canvas/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0" role="tablist" aria-label="{{ __('Sections') }}">
+        <div class="flex gap-1 rounded-full border border-line bg-surface p-1">
+            @foreach ($tabs as $key => [$label, $icon])
+                <button type="button" role="tab" id="t-{{ $key }}" aria-controls="p-{{ $key }}" :aria-selected="tab === '{{ $key }}'" @click="go('{{ $key }}')"
+                    class="flex h-10 grow items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors"
+                    :class="tab === '{{ $key }}' ? 'bg-iris text-white' : 'text-muted hover:text-iris'"><x-icon :name="$icon" :size="16" />{{ $label }}</button>
+            @endforeach
+        </div>
+    </div>
+
+    <div id="p-overview" role="tabpanel" aria-labelledby="t-overview" x-show="tab === 'overview'" class="tab-panel mt-4 space-y-6">
+        <section class="card" aria-labelledby="s-overview">
+            <h2 id="s-overview" class="text-lg font-semibold">{{ __('About this major') }}</h2>
+            <p class="mt-3 leading-7 text-deep">{{ $major->t('overview') ?: $major->t('summary') ?: $na }}</p>
+        </section>
             <section class="card" aria-labelledby="s-study">
                 <h2 id="s-study" class="text-lg font-semibold">{{ __('What students study') }}</h2>
                 @if ($major->courses->isEmpty())
@@ -51,25 +72,9 @@
                 @endif
             </section>
 
-            <section class="card" aria-labelledby="s-careers">
-                <h2 id="s-careers" class="text-lg font-semibold">{{ __('Related careers') }}</h2>
-                @if ($major->careers->isEmpty())
-                    <p class="mt-3 text-muted">{{ $na }}</p>
-                @else
-                    <ul class="mt-4 grid gap-3 sm:grid-cols-2">
-                        @foreach ($major->careers as $c)
-                            <li><a href="{{ route('careers.show', $c) }}" class="card-link flex h-full items-center justify-between gap-3 rounded-card border border-line px-4 py-3">
-                                <span><span class="block font-medium">{{ $c->t('title') }}</span><span class="text-sm text-muted">{{ $c->t('category') }}</span></span>
-                                <x-icon name="arrow" :size="18" class="text-iris" /></a></li>
-                        @endforeach
-                    </ul>
-                    <p class="hint mt-4">{{ __('Common paths, not guaranteed jobs.') }}</p>
-                @endif
-            </section>
-        </div>
+    </div>
 
-        <aside class="space-y-6 lg:sticky lg:top-24 lg:self-start">
-
+    <div id="p-admission" role="tabpanel" aria-labelledby="t-admission" x-cloak x-show="tab === 'admission'" class="tab-panel mt-4 space-y-6">
             <section class="card" aria-labelledby="s-admission">
                 <h2 id="s-admission" class="text-lg font-semibold">{{ __('Admission requirements') }}</h2>
                 @if (! $rule)
@@ -91,19 +96,11 @@
                     </dl>
                     @if ($rule->is_demo)
                         <x-notice tone="warn" class="mt-4">{{ __('Demo rule. Not official KU criteria.') }}</x-notice>
-                    @else
-                        <x-notice tone="plain" class="mt-4">{{ $rule->t('notes') ?: __('College-level rule. Seats are competitive.') }}</x-notice>
+                    @elseif ($rule->t('notes'))
+                        <x-notice tone="plain" class="mt-4">{{ $rule->t('notes') }}</x-notice>
                     @endif
 
-                    @if ($check)
-                        <div class="mt-5 border-t border-line pt-5">
-                            <p class="text-sm font-semibold">{{ __('Your status with saved information') }}</p>
-                            <x-status :status="$check['status']" class="mt-2" />
-                            @if ($check['missing'])<p class="hint">{{ __('Missing: :list', ['list' => implode(__(', '), $check['missing'])]) }}</p>@endif
-                        </div>
-                    @endif
                 @endif
-                <a href="{{ route('calculator') }}" class="btn btn-primary mt-5 w-full"><x-icon name="calculator" :size="18" />{{ __('Check my eligibility') }}</a>
             </section>
             <section class="card" aria-labelledby="s-transfer">
                 <h2 id="s-transfer" class="text-lg font-semibold">{{ __('Transfer requirements') }}</h2>
@@ -115,7 +112,23 @@
                 @endif
                 @if (auth()->user()?->profile->stage === 'ku')<span class="badge badge-neutral mt-3">{{ __('Transfer: Not checked') }}</span>@endif
             </section>
-        </aside>
+    </div>
+
+    <div id="p-careers" role="tabpanel" aria-labelledby="t-careers" x-cloak x-show="tab === 'careers'" class="tab-panel mt-4 space-y-6">
+            <section class="card" aria-labelledby="s-careers">
+                <h2 id="s-careers" class="text-lg font-semibold">{{ __('Related careers') }}</h2>
+                @if ($major->careers->isEmpty())
+                    <p class="mt-3 text-muted">{{ $na }}</p>
+                @else
+                    <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+                        @foreach ($major->careers as $c)
+                            <li><a href="{{ route('careers.show', $c) }}" class="card-link flex h-full items-center justify-between gap-3 rounded-card border border-line px-4 py-3">
+                                <span><span class="block font-medium">{{ $c->t('title') }}</span><span class="text-sm text-muted">{{ $c->t('category') }}</span></span>
+                                <x-icon name="arrow" :size="18" class="text-iris" /></a></li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
     </div>
 </div>
 @endsection

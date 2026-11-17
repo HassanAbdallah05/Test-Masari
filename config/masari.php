@@ -46,12 +46,33 @@ return [
     // prompt, context and backend permissions. None is connected to an AI API yet: 'demo' means a
     // transparent rule-based stand-in runs, 'manual' means an administrator does the work by hand.
     'ai' => [
-        'provider' => env('MASARI_AI_PROVIDER'),   // not chosen yet
+        // How the assistant handles open questions about school and studying:
+        //   prototype  scripted replies, no key, nothing leaves Masari (the default)
+        //   claude     the Claude API, when ANTHROPIC_API_KEY is also set
+        //   off        Masari data only
+        'mode' => env('MASARI_AI_MODE', 'prototype'),
+        'live' => env('MASARI_AI_MODE') === 'claude' && filled(env('ANTHROPIC_API_KEY')),
+        'model' => env('MASARI_AI_MODEL', 'claude-opus-5-5'),
         'functions' => [
             'assistant' => ['label' => 'AI Assistant', 'mode' => 'demo'],
             'recommendations' => ['label' => 'AI Recommendations (Quick Discovery and Full RIASEC)', 'mode' => 'demo'],
             'data_update' => ['label' => 'AI Data-Update Agent', 'mode' => 'manual'],
             'riasec_mapping' => ['label' => 'AI RIASEC Major Mapping', 'mode' => 'manual'],
+        ],
+    ],
+
+    // What the companion asks after sign-up, in this order. For now it asks the grade level only.
+    // Available: who, stage, stream, school_percentage, apt_english, apt_math, subjects, interests, goal, challenge.
+    'companion' => [
+        'questions' => ['stage'],
+        // Whether students can pick a pixel companion. Off for now: everyone sees the normal Masari robot.
+        'choose_pet' => (bool) env('MASARI_CHOOSE_PET', false),
+        // The companions a student can pick from. The drawings are in resources/views/components/pet.blade.php.
+        'pets' => [
+            'robo' => ['name' => 'Robo', 'about' => 'A steady helper for every step.'],
+            'owl' => ['name' => 'Hikma', 'about' => 'A wise owl for careful choices.'],
+            'sprout' => ['name' => 'Nabta', 'about' => 'A small sprout for new beginnings.'],
+            'cat' => ['name' => 'Mishmish', 'about' => 'A curious cat for exploring.'],
         ],
     ],
 

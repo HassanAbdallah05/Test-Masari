@@ -24,7 +24,6 @@ $retake = $errors->any() || request()->boolean('retake');
     @if ($latest)
         <section x-show="step === -2" class="card sm:p-8">
             <h2 class="h-section">{{ __('Your six interest areas') }}</h2>
-            <p class="mt-2 text-sm text-muted">{{ __('Scores from 0 to :max.', ['max' => $max]) }}</p>
             <ul class="mt-6 space-y-5">
                 @foreach (collect($latest->scores)->sortDesc() as $d => $v)
                     <li>
@@ -33,7 +32,6 @@ $retake = $errors->any() || request()->boolean('retake');
                     </li>
                 @endforeach
             </ul>
-            <x-notice tone="plain" class="mt-6">{{ __('What you enjoy, not a diagnosis or a prediction.') }}</x-notice>
             <div class="mt-6 flex flex-col gap-3 sm:flex-row">
                 <a href="{{ route('recommendations') }}" class="btn btn-primary"><x-icon name="sparkle" :size="18" />{{ __('See recommendations') }}</a>
                 <button type="button" class="btn btn-white" @click="answers = {}; step = -1">{{ __('Retake the questionnaire') }}</button>
@@ -65,10 +63,9 @@ $retake = $errors->any() || request()->boolean('retake');
         </div>
 
         <div class="mt-8 min-h-[400px]">
-            <p class="text-sm font-medium text-muted">{{ __('How much would you like to…') }}</p>
             <template x-for="(q, i) in items" :key="q.id">
                 <fieldset x-show="step === i" x-transition:enter.opacity.duration.200ms>
-                    <legend class="h-section mt-1" x-text="q.text"></legend>
+                    <legend class="block w-full"><span class="agent-ask"><span class="agent-face" aria-hidden="true"><x-pet :size="28" /></span><span class="agent-bubble"><span class="block text-sm font-medium text-muted">{{ __('How much would you like to…') }}</span><span x-text="q.text"></span></span></span></legend>
                     <div class="mt-6 grid gap-2.5">
                         @foreach ($scale as $v => $label)
                             <label class="tile"><input type="radio" :name="`q${q.id}`" value="{{ $v }}" :checked="answers[q.id] === {{ $v }}" @change="choose({{ $v }})">
@@ -86,7 +83,6 @@ $retake = $errors->any() || request()->boolean('retake');
             <button type="button" class="btn btn-primary" @click="step++" x-show="answers[items[step]?.id] !== undefined"><span x-show="step < total - 1">{{ __('Next') }}</span><span x-cloak x-show="step === total - 1">{{ __('Finish') }}</span><x-icon name="arrow" :size="16" /></button>
         </div>
     </section>
-    <p class="mt-4 text-center text-sm text-muted" x-cloak x-show="step >= 0 && step < total">{{ __('Skip and come back any time. Keys 1 to 5 also answer.') }}</p>
 
     {{-- Completion --}}
     <form x-cloak x-show="step === total" method="POST" action="{{ route('questionnaire.store') }}" class="card text-center sm:p-10" @submit="busy = true">
@@ -105,7 +101,6 @@ $retake = $errors->any() || request()->boolean('retake');
             @if (config('masari.stickers'))<div class="flex justify-center"><x-sticker name="pip-detective" :size="96" :rotate="6" /></div>
             @else<span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-warn-bg text-warn"><x-icon name="help" :size="28" /></span>@endif
             <h2 class="h-section mt-4"><span x-text="total - done"></span> {{ __('skipped') }}</h2>
-            <p class="mx-auto mt-2 max-w-md text-muted">{{ __('Answer them to see your result.') }}</p>
             <button type="button" class="btn btn-primary mt-7" @click="step = firstSkipped">{{ __('Go to skipped questions') }}<x-icon name="arrow" :size="16" /></button>
         </div>
     </form>
