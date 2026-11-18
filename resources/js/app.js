@@ -174,11 +174,6 @@ Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, 
         const res = await fetch(renameUrl, { method: 'PUT', headers: this.headers, body: JSON.stringify({ name: this.draft }) });
         if (res.ok) { this.name = this.draft = (await res.json()).name; this.naming = false; }
     },
-    // A new chat forgets what was said and goes back to Masari's opening line.
-    async fresh() {
-        await fetch(clearUrl, { method: 'DELETE', headers: this.headers }).catch(() => {});
-        this.thread = [first]; this.q = first; this.picked = []; this.error = '';
-    },
     scroll() { this.$nextTick(() => { const log = this.$refs.log; if (log) log.scrollTop = log.scrollHeight; }); },
 }));
 

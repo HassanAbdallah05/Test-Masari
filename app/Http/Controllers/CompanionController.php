@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Chat;
 use App\Models\User;
 use App\Services\Assistant\CompanionInterview;
 use App\Services\Assistant\JourneyGuide;
@@ -40,7 +41,29 @@ class CompanionController extends Controller
             'opening' => self::opening($request),
             'history' => $request->session()->get('assistant', []),
             'start' => array_filter($request->only(['q', 'answer', 'key', 'value', 'label'])) ?: null,
+            'chats' => $request->user()->chats()->whereKeyNot($request->session()->get('chat_id', 0))->limit(20)->get(['id', 'title', 'updated_at']),
         ]);
+    }
+
+    /** Opens an earlier conversation so the student can read it and carry on from it. */
+    public function open(Request $request, Chat $chat)
+    {
+        abort_unless($chat->user_id === $request->user()->id, 404);
+        $request->session()->put(['assistant' => $chat->messages, 'chat_id' => $chat->id]);
+
+        return redirect()->route('chat');
+    }
+
+    /** The student removes one of their earlier conversations. */
+    public function forget(Request $request, Chat $chat)
+    {
+        abort_unless($chat->user_id === $request->user()->id, 404);
+        if ((int) $request->session()->get('chat_id') === $chat->id) {
+            $request->session()->forget(['assistant', 'chat_id']);
+        }
+        $chat->delete();
+
+        return redirect()->route('chat');
     }
 
     /** One answer from the student: to an interview question, or to one of the guide's options. */
@@ -90,6 +113,7 @@ class CompanionController extends Controller
         }
         $history[] = $reply;
         $request->session()->put('assistant', array_slice($history, -(int) config('masari.assistant.history_limit', 40)));
+        Chat::keep($request);
 
         return $reply;
     }

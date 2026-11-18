@@ -445,7 +445,14 @@ class MasariTest extends TestCase
         $this->post('/register', ['first_name' => 'Lulwa', 'last_name' => 'Al-Fahad', 'username' => 'lulwa'])->assertRedirect('/grade');
         $this->get('/')->assertRedirect('/grade');
         $this->get('/chat')->assertRedirect('/grade');
-        $this->get('/grade')->assertOk()->assertSee('Hi Lulwa. Which grade are you in?')->assertSee('Grade 12')->assertSee('Current KU student');
+        $this->get('/grade')->assertOk()->assertSee('Hi Lulwa. Are you in high school or at Kuwait University?')->assertDontSee('Grade 12');
+        $this->get('/grade?level=school')->assertOk()->assertSee('Hi Lulwa. Which grade are you in?')->assertSee('Grade 12')->assertDontSee('Current KU student');
+        // A university student picks the college first, then one of its majors.
+        $major = Major::firstOrFail();
+        $this->get('/grade?level=university')->assertOk()->assertSee('Which college and major are you in?')->assertSee($major->college->name_en)->assertSee($major->name_en)->assertDontSee('Grade 12');
+        $this->get('/grade?level=university')->assertDontSee('Not decided yet');
+        $this->post('/grade', ['stage' => 'ku', 'current_major_id' => 999999])->assertSessionHasErrors('current_major_id');
+        $this->post('/grade', ['stage' => 'ku'])->assertSessionHasErrors('current_major_id');
         $this->post('/grade', ['stage' => 'grade13'])->assertSessionHasErrors('stage');
         $this->post('/grade', [])->assertSessionHasErrors('stage');
         $this->post('/grade', ['stage' => 'grade12'])->assertRedirect('/');
@@ -772,5 +779,55 @@ class MasariTest extends TestCase
     public function test_students_cannot_open_the_admin_area(): void
     {
         $this->actingAs($this->student())->get('/admin')->assertForbidden();
+    }
+
+    public function test_a_student_can_reopen_and_delete_previous_chats(): void
+    {
+        $student = User::where('username', 'noura')->firstOrFail();
+        $this->actingAs($student);
+
+        // Nothing is kept until the student says something; then the chat is saved under their first message.
+        $this->get('/chat')->assertOk()->assertSee('Nothing yet.')->assertSee(route('preferences'))->assertDontSee('Prototype');
+        $this->postJson('/companion', ['answer' => 'checkin', 'label' => 'Study help'])->assertOk();
+        $this->postJson('/companion', ['answer' => 'study_good', 'label' => 'Going well'])->assertOk();
+        $chat = $student->chats()->sole();
+        $this->assertSame('Study help', $chat->title);
+        $this->assertCount(4, $chat->messages);
+
+        // A new chat moves the finished one to the list, and opening it brings the conversation back.
+        $this->delete('/assistant')->assertRedirect('/chat');
+        $this->get('/chat')->assertOk()->assertSee('Previous chats')->assertSee('Study help');
+        $this->get('/chat/'.$chat->id)->assertRedirect('/chat');
+        $this->get('/chat')->assertOk()->assertSee('Going well')->assertSee('Nothing yet.');
+
+        // Another student cannot open or delete it; the owner can delete it.
+        $this->actingAs(User::where('username', 'yousef')->firstOrFail());
+        $this->get('/chat/'.$chat->id)->assertNotFound();
+        $this->delete('/chat/'.$chat->id)->assertNotFound();
+        $this->actingAs($student)->delete('/chat/'.$chat->id)->assertRedirect('/chat');
+        $this->assertSame(0, $student->chats()->count());
+    }
+
+    public function test_a_student_controls_what_masari_remembers_about_their_interests(): void
+    {
+        $student = User::where('username', 'noura')->firstOrFail();
+        $this->actingAs($student);
+
+        $this->get('/preferences')->assertOk()->assertSee('My interests and preferences')->assertSee('Mathematics');
+        $this->put('/preferences', ['favorite_subjects' => ['Physics'], 'interests' => ['Health'], 'career_preferences' => 'Doctor'])->assertRedirect();
+        $profile = $student->profile()->first();
+        $this->assertSame(['Physics'], $profile->favorite_subjects);
+        $this->assertSame(['Health'], $profile->interests);
+        $this->assertSame('Doctor', $profile->career_preferences);
+        // The grade level is not part of this screen and stays as it was.
+        $this->assertSame($student->profile->stage, $profile->stage);
+
+        $this->put('/preferences', ['interests' => ['Not an interest']])->assertSessionHasErrors('interests.0');
+
+        $this->delete('/preferences')->assertRedirect();
+        $profile->refresh();
+        $this->assertSame([], $profile->favorite_subjects);
+        $this->assertSame([], $profile->interests);
+        $this->assertNull($profile->career_preferences);
     }
 }

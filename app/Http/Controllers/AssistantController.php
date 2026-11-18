@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Chat;
 use App\Services\Assistant\AssistantDriver;
 use App\Services\Assistant\JourneyGuide;
 use Illuminate\Http\Request;
@@ -30,6 +31,7 @@ class AssistantController extends Controller
         $history[] = ['role' => 'user', 'text' => $data['message']];
         $history[] = $reply;
         $request->session()->put('assistant', array_slice($history, -(int) config('masari.assistant.history_limit', self::KEEP)));
+        Chat::keep($request);
 
         return response()->json($reply);
     }
@@ -46,14 +48,15 @@ class AssistantController extends Controller
         }
         $history[] = $reply;
         $request->session()->put('assistant', array_slice($history, -(int) config('masari.assistant.history_limit', self::KEEP)));
+        Chat::keep($request);
 
         return response()->json($reply);
     }
 
     public function clear(Request $request)
     {
-        $request->session()->forget('assistant');
+        $request->session()->forget(['assistant', 'chat_id']);
 
-        return response()->noContent();
+        return $request->expectsJson() ? response()->noContent() : redirect()->route('chat');
     }
 }

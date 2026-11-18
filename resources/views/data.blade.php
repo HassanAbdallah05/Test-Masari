@@ -10,7 +10,7 @@ $kept = [
     ['sparkle', __('Favourite subjects, interests and a career you name'), __('To give quick, preliminary major suggestions.')],
     ['help', __('Your questionnaire answers'), __('To work out six interest scores and match them to major profiles.')],
     ['bookmark', __('Saved majors and past results'), __('So you can reopen them later without starting again.')],
-    ['clock', __('Your chat with the assistant'), __('Kept for your current visit only, so the conversation can continue. It is not added to your profile.')],
+    ['clock', __('Your chat with the assistant'), __('Saved to your account so you can reopen earlier chats. You can delete any of them.')],
 ];
 $made = [
     [__('Eligibility'), __('Fixed rules'), __('Masari applies Kuwait University\'s published weights and minimums to your scores. No AI is involved.')],

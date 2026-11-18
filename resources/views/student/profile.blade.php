@@ -13,6 +13,12 @@
         </div>
     </form>
 
+    <a href="{{ route('preferences') }}" class="card card-link mt-6 flex items-center gap-4">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lilac text-iris"><x-icon name="sliders" /></span>
+        <h2 class="grow font-semibold">{{ __('My interests and preferences') }}</h2>
+        <x-icon name="arrow" :size="18" class="text-muted" />
+    </a>
+
     <section class="card mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex gap-4">
             <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-canvas text-muted"><x-icon name="upload" /></span>

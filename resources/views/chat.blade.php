@@ -3,8 +3,8 @@
 
 @section('content')
 {{-- The conversation with Masari on a page of its own: what was said, the choices for the current question, and one field to type in. --}}
-<div class="wrap max-w-3xl pt-6 pb-10 sm:pt-8">
-    <div class="card p-0 sm:p-0" x-data="companion({ history: @js($history), start: @js($start), clearUrl: '{{ route('assistant.clear') }}', url: '{{ route('companion.answer') }}', askUrl: '{{ route('assistant.message') }}', csrf: '{{ csrf_token() }}', first: @js($opening), pet: @js(auth()->user()?->companion_pet), petUrl: '{{ route('companion.pet') }}', fileUrl: '{{ route('files.store') }}', name: @js(\App\Http\Controllers\CompanionController::name(auth()->user())), renameUrl: @js(auth()->check() && ! auth()->user()->isAdmin() ? route('companion.rename') : null), skipped: @js(__('Skip')), none: @js(__('None of these')) })">
+<div class="wrap flex max-w-5xl flex-col gap-4 pt-6 pb-10 sm:pt-8 lg:flex-row lg:items-start">
+    <div class="card min-w-0 grow p-0 sm:p-0" x-data="companion({ history: @js($history), start: @js($start), clearUrl: '{{ route('assistant.clear') }}', url: '{{ route('companion.answer') }}', askUrl: '{{ route('assistant.message') }}', csrf: '{{ csrf_token() }}', first: @js($opening), pet: @js(auth()->user()?->companion_pet), petUrl: '{{ route('companion.pet') }}', fileUrl: '{{ route('files.store') }}', name: @js(\App\Http\Controllers\CompanionController::name(auth()->user())), renameUrl: @js(auth()->check() && ! auth()->user()->isAdmin() ? route('companion.rename') : null), skipped: @js(__('Skip')), none: @js(__('None of these')) })">
         <header class="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
             @if (config('masari.companion.choose_pet'))<button type="button" class="agent-face transition hover:scale-105" @click="choosing = !choosing" :aria-expanded="choosing" aria-label="{{ __('Choose your companion') }}"><x-pet :size="30" /></button>@else<span class="agent-face" aria-hidden="true"><x-pet :size="30" /></span>@endif
             <div class="min-w-0 grow">
@@ -17,9 +17,9 @@
                     <input id="companion-name" x-ref="name" x-model="draft" maxlength="20" class="field h-9 max-w-40 px-3 text-sm" dir="auto" @keydown.escape="naming = false">
                     <button class="btn btn-primary btn-sm px-3">{{ __('Save') }}</button>
                 </form>
-                <p class="text-xs text-muted" x-show="!naming">{{ config('masari.ai.live') ? __('Study help by AI') : __('Prototype') }}<span x-cloak x-show="q.at && q.of > 1"> · <span x-text="q.at"></span> / <span x-text="q.of"></span></span></p>
+                @if (config('masari.ai.live'))<p class="text-xs text-muted" x-show="!naming">{{ __('Study help by AI') }}</p>@endif
             </div>
-            <button type="button" x-cloak x-show="thread.length > 1" @click="fresh()" class="btn btn-white btn-sm px-3">{{ __('New chat') }}</button>
+            <a href="{{ route('preferences') }}" class="btn btn-white h-10 w-10 shrink-0 px-0" aria-label="{{ __('My interests and preferences') }}" title="{{ __('My interests and preferences') }}"><x-icon name="sliders" /></a>
         </header>
 
         @if (config('masari.companion.choose_pet'))
@@ -76,5 +76,30 @@
             <p x-cloak x-show="error" class="mt-2 text-sm text-bad" role="alert" x-text="error"></p>
         </div>
     </div>
+
+    {{-- Earlier conversations, beside the chat on the left. Opening one brings it back into the chat. --}}
+    <aside class="card shrink-0 p-3 sm:p-3 lg:order-first lg:w-64 rtl:lg:order-last" aria-labelledby="previous-chats">
+        <form method="POST" action="{{ route('assistant.clear') }}">
+            @csrf @method('DELETE')
+            <button class="btn btn-white btn-sm w-full justify-start gap-2"><x-icon name="plus" :size="16" />{{ __('New chat') }}</button>
+        </form>
+        <h2 id="previous-chats" class="mt-4 px-2 text-xs font-semibold text-muted">{{ __('Previous chats') }}</h2>
+        <ul class="mt-1 max-h-[calc(100dvh-20rem)] overflow-y-auto">
+            @forelse ($chats as $chat)
+                <li class="group flex items-center rounded-[10px] hover:bg-canvas">
+                    <a href="{{ route('chat.open', $chat) }}" class="min-w-0 grow px-2 py-2">
+                        <span class="block truncate text-sm font-medium" dir="auto">{{ $chat->title }}</span>
+                        <span class="block text-xs text-muted">{{ $chat->updated_at->diffForHumans() }}</span>
+                    </a>
+                    <form method="POST" action="{{ route('chat.forget', $chat) }}">
+                        @csrf @method('DELETE')
+                        <button class="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-bad" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><x-icon name="x" :size="14" /></button>
+                    </form>
+                </li>
+            @empty
+                <li class="px-2 py-2 text-sm text-muted">{{ __('Nothing yet.') }}</li>
+            @endforelse
+        </ul>
+    </aside>
 </div>
 @endsection

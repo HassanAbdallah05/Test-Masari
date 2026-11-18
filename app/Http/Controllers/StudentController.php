@@ -29,17 +29,28 @@ class StudentController extends Controller
     }
 
     /** The step right after sign-up: the student's grade level. */
+    /** After sign-up: high school or university first, then the grade, or the college and then the major. */
     public function grade(Request $request)
     {
-        return $request->user()->profile->onboarded_at
-            ? redirect()->route('home')
-            : view('student.grade', ['user' => $request->user()]);
+        if ($request->user()->profile->onboarded_at) {
+            return redirect()->route('home');
+        }
+        $level = in_array($request->query('level'), ['school', 'university'], true) ? $request->query('level') : null;
+
+        return view('student.grade', [
+            'user' => $request->user(),
+            'level' => $level,
+            'colleges' => $level === 'university' ? College::has('majors')->with(['majors' => fn ($q) => $q->orderBy('name_en')])->orderBy('name_en')->get() : collect(),
+        ]);
     }
 
     public function storeGrade(Request $request)
     {
-        $data = $request->validate(['stage' => ['required', Rule::in(array_keys(config('masari.stages')))]], ['stage.*' => __('Choose your grade level.')]);
-        $request->user()->profile()->updateOrCreate([], ['stage' => $data['stage'], 'onboarded_at' => now()]);
+        $data = $request->validate([
+            'stage' => ['required', Rule::in(array_keys(config('masari.stages')))],
+            'current_major_id' => ['exclude_unless:stage,ku', 'required', 'exists:majors,id'],
+        ], ['stage.*' => __('Choose your grade level.'), 'current_major_id.*' => __('Choose your college and major.')]);
+        $request->user()->profile()->updateOrCreate([], ['stage' => $data['stage'], 'current_major_id' => $data['current_major_id'] ?? null, 'onboarded_at' => now()]);
         $request->user()->unsetRelation('profile');
 
         return redirect()->route('home');
@@ -117,6 +128,35 @@ class StudentController extends Controller
         $this->saveAcademic($request);
 
         return back()->with('status', __('Academic profile saved.'));
+    }
+
+    /** What Masari remembers about the student's likes: subjects, interests and careers in mind. */
+    public function preferences(Request $request)
+    {
+        return view('student.preferences', ['profile' => $request->user()->profile]);
+    }
+
+    public function updatePreferences(Request $request)
+    {
+        $data = $request->validate([
+            'favorite_subjects' => ['nullable', 'array'], 'favorite_subjects.*' => [Rule::in(config('masari.subjects'))],
+            'interests' => ['nullable', 'array'], 'interests.*' => [Rule::in(config('masari.interests'))],
+            'career_preferences' => ['nullable', 'string', 'max:500'],
+        ]);
+        $request->user()->profile()->update([
+            'favorite_subjects' => $data['favorite_subjects'] ?? [], 'interests' => $data['interests'] ?? [],
+            'career_preferences' => $data['career_preferences'] ?? null,
+        ]);
+
+        return back()->with('status', __('Preferences saved.'));
+    }
+
+    /** The student removes everything Masari remembers about their likes. */
+    public function clearPreferences(Request $request)
+    {
+        $request->user()->profile()->update(['favorite_subjects' => [], 'interests' => [], 'career_preferences' => null]);
+
+        return back()->with('status', __('Everything was removed.'));
     }
 
     private function saveAcademic(Request $request): void

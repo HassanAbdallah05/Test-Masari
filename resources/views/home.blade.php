@@ -12,7 +12,7 @@ $does = [
 @if (auth()->check() && ! auth()->user()->isAdmin())
 {{-- A signed-in student: the companion first, then search and the six places to go. --}}
 <section class="wrap max-w-2xl pt-12 pb-12 sm:pt-20">
-    <h1 class="h-display text-center">{{ __('Find Your Path, Discover Your Future') }}</h1>
+    <h1 class="h-display text-center">{{ __('Your path starts here') }}</h1>
 
     {{-- Masari's opening line and its choices. Any tap or typed message opens the chat page with it. --}}
     <div class="card mt-10">
@@ -37,16 +37,19 @@ $does = [
 <section class="wrap max-w-5xl pb-20" aria-label="{{ __('What Masari does') }}">
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
         @foreach ([
-            ['majors.index', 'book', __('Explore majors'), 'feature-cyan'],
-            ['calculator', 'calculator', __('Check my eligibility'), 'feature-orange'],
-            ['recommendations', 'sparkle', __('Find majors that match me'), 'feature-green'],
-            ['careers.index', 'briefcase', __('Explore careers'), 'feature-pink'],
-            ['compare', 'columns', __('Compare majors'), 'feature-violet'],
-            ['scholarships', 'award', __('Find scholarships'), 'feature-cyan'],
-        ] as [$route, $icon, $title, $tone])
+            ['majors.index', 'book', __('Explore majors'), __('What each major teaches and requires.'), 'feature-cyan'],
+            ['calculator', 'calculator', __('Check my eligibility'), __('See which majors your grades open.'), 'feature-orange'],
+            ['recommendations', 'sparkle', __('Find majors that match me'), __('Answer a few questions about what you enjoy.'), 'feature-green'],
+            ['careers.index', 'briefcase', __('Explore careers'), __('The jobs each major leads to.'), 'feature-pink'],
+            ['compare', 'columns', __('Compare majors'), __('Put majors side by side.'), 'feature-violet'],
+            ['scholarships', 'award', __('Find scholarships'), __('Browse scholarships for graduates.'), 'feature-cyan'],
+        ] as [$route, $icon, $title, $line, $tone])
             <a href="{{ route($route) }}" class="feature {{ $tone }} group">
                 <span class="feature-icon"><x-icon :name="$icon" :size="24" /></span>
-                <h2 class="grow text-lg leading-6 font-semibold">{{ $title }}</h2>
+                <span class="min-w-0 grow">
+                    <h2 class="text-lg leading-6 font-semibold">{{ $title }}</h2>
+                    <p class="mt-1 text-sm leading-5 text-muted">{{ $line }}</p>
+                </span>
                 <span class="feature-go" aria-hidden="true"><x-icon name="arrow" :size="16" /></span>
             </a>
         @endforeach
@@ -61,7 +64,7 @@ $does = [
 @else
 {{-- A visitor: what Masari is and what it does. The companion starts after sign-up. --}}
 <section class="wrap max-w-3xl pt-14 pb-10 text-center sm:pt-24">
-    <h1 class="h-display">{{ __('Find Your Path, Discover Your Future') }}</h1>
+    <h1 class="h-display">{{ __('Your path starts here') }}</h1>
     <p class="lead mx-auto mt-5 max-w-xl">{{ __('Masari is a companion for students choosing a major at Kuwait University.') }}</p>
     <div class="mt-8 flex flex-wrap justify-center gap-3">
         <a href="{{ route('register') }}" class="btn btn-primary min-w-44">{{ __('Get started') }}<x-icon name="arrow" :size="18" /></a>

@@ -54,6 +54,9 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::get('/dashboard', [StudentController::class, 'dashboard'])->name('dashboard');
     Route::get('/profile', [StudentController::class, 'profile'])->name('profile');
     Route::put('/profile', [StudentController::class, 'updateProfile'])->name('profile.update');
+    Route::get('/preferences', [StudentController::class, 'preferences'])->name('preferences');
+    Route::put('/preferences', [StudentController::class, 'updatePreferences'])->name('preferences.update');
+    Route::delete('/preferences', [StudentController::class, 'clearPreferences'])->name('preferences.clear');
     Route::get('/saved', [StudentController::class, 'saved'])->name('saved');
     Route::post('/majors/{major}/save', [StudentController::class, 'toggleSave'])->name('majors.save');
     Route::get('/settings', [StudentController::class, 'settings'])->name('settings');
@@ -61,6 +64,8 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::put('/settings/password', [StudentController::class, 'updatePassword'])->name('settings.password');
 
     Route::get('/chat', [CompanionController::class, 'chat'])->name('chat');
+    Route::get('/chat/{chat}', [CompanionController::class, 'open'])->name('chat.open');
+    Route::delete('/chat/{chat}', [CompanionController::class, 'forget'])->name('chat.forget');
     Route::post('/files', [DocumentController::class, 'store'])->name('files.store');
     Route::get('/files/{document}', [DocumentController::class, 'show'])->name('files.show');
     Route::delete('/files/{document}', [DocumentController::class, 'destroy'])->name('files.destroy');

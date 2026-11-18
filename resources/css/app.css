@@ -84,7 +84,6 @@
 @layer base {
     html { scroll-behavior: smooth; }
     body { background-image: var(--page-glow); background-repeat: no-repeat; background-attachment: fixed; }
-    html[lang='ar'] { --font-sans: 'IBM Plex Sans Arabic', 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif; }
     body { @apply bg-canvas text-ink antialiased; font-size: 16px; line-height: 24px; }
     h1, h2, h3 { @apply font-semibold text-ink; text-wrap: balance; }
     p { text-wrap: pretty; }

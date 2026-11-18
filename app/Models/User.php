@@ -52,6 +52,11 @@ class User extends Authenticatable
         return $this->hasMany(QuestionnaireResult::class)->latest('id');
     }
 
+    public function chats()
+    {
+        return $this->hasMany(Chat::class)->latest('updated_at');
+    }
+
     public function documents()
     {
         return $this->hasMany(Document::class)->latest('id');
