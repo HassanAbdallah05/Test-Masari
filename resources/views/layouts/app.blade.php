@@ -5,10 +5,8 @@ $isStudent = $user && ! $user->isAdmin();
 $nav = [
     ['majors.index', 'majors.*', __('Majors'), 'book'],
     ['careers.index', 'careers.*', __('Careers'), 'briefcase'],
-    ['scholarships', 'scholarships', __('Scholarships'), 'award'],
-    ['calculator', 'calculator*', __('Calculator'), 'calculator'],
-    ['compare', 'compare', __('Compare'), 'columns'],
-    ['recommendations', 'recommendations*', __('Recommendations'), 'sparkle'],
+    ['calculator', 'calculator*', __('Eligibility'), 'calculator'],
+    ['recommendations', 'recommendations*', __('Recommendations'), 'compass'],
 ];
 $account = [
     ['dashboard', __('Dashboard'), 'grid'],
@@ -22,7 +20,7 @@ $account = [
 @section('body')
 <div x-data="{ sheet: false }" @keydown.escape.window="sheet = false" class="flex min-h-dvh flex-col pb-[76px] lg:pb-0">
     {{-- Top bar --}}
-    <header class="sticky top-0 z-40 bg-surface shadow-md">
+    <header class="sticky top-0 z-40 border-b border-line bg-surface">
         <div class="wrap flex h-14 items-center gap-2 lg:h-16">
             <x-logo class="me-2 lg:me-6" />
             <nav class="hidden items-center gap-0.5 lg:flex" aria-label="{{ __('Main') }}">
@@ -37,15 +35,15 @@ $account = [
                     <a href="{{ route('dashboard') }}" class="btn btn-white btn-sm hidden lg:inline-flex" @if (request()->routeIs('dashboard')) aria-current="page" @endif><x-icon name="grid" :size="16" />{{ __('Dashboard') }}</a>
                     <div class="relative hidden lg:block" x-data="{ open: false }" @click.outside="open = false">
                         <button type="button" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" aria-label="{{ __('Account menu') }}"
-                            class="flex h-9 w-9 items-center justify-center rounded-full bg-lilac text-sm font-bold text-iris-deep transition hover:bg-line">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</button>
-                        <div x-cloak x-show="open" x-transition.origin.top.duration.150ms role="menu" class="absolute end-0 mt-2 w-60 rounded-card border border-line bg-surface p-1.5 shadow-md">
+                            class="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-sm font-semibold text-surface">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</button>
+                        <div x-cloak x-show="open" x-transition.origin.top.duration.150ms role="menu" class="absolute end-0 mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-card border border-line bg-surface p-1.5 shadow-md">
                             <p class="truncate px-3 pt-2 text-sm font-semibold">{{ $user->name }}</p>
                             <p class="truncate px-3 pb-2 text-xs text-muted">{{ $user->email }}</p>
                             @foreach (array_slice($account, 1) as [$route, $label, $icon])
-                                <a role="menuitem" href="{{ route($route) }}" class="flex items-center gap-2.5 rounded-control px-3 py-2 text-sm hover:bg-canvas hover:text-iris"><x-icon :name="$icon" :size="18" />{{ $label }}</a>
+                                <a role="menuitem" href="{{ route($route) }}" class="flex items-center gap-2.5 rounded-control px-3 py-2 text-sm hover:bg-canvas"><x-icon :name="$icon" :size="18" />{{ $label }}</a>
                             @endforeach
                             <form method="POST" action="{{ route('logout') }}" class="mt-1 border-t border-line pt-1">@csrf
-                                <button role="menuitem" class="flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-sm hover:bg-canvas hover:text-iris"><x-icon name="logout" :size="18" />{{ __('Log out') }}</button>
+                                <button role="menuitem" class="flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-sm hover:bg-canvas"><x-icon name="logout" :size="18" />{{ __('Log out') }}</button>
                             </form>
                         </div>
                     </div>
@@ -61,21 +59,10 @@ $account = [
 
     <main id="main" class="grow">@yield('content')</main>
 
-    {{-- Compare tray: only for a signed-in student who has picked a major to compare --}}
-    @if ($isStudent && ! request()->routeIs('compare'))
-        <div x-data x-cloak x-show="$store.compare.ids.length" x-transition.opacity
-            class="fixed bottom-[88px] z-30 ltr:left-4 rtl:right-4 lg:bottom-6">
-            <a :href="$store.compare.url('{{ route('compare') }}')" class="btn btn-primary shadow-md">
-                <x-icon name="columns" :size="18" />{{ __('Compare') }}
-                <span class="rounded-full bg-white/20 px-2 text-sm" x-text="$store.compare.ids.length"></span>
-            </a>
-        </div>
-    @endif
-
     {{-- The companion belongs to signed-in students; a visitor meets it after creating an account. --}}
     @if ($isStudent)<x-assistant />@endif
 
-    <footer class="mt-16 border-t border-line bg-canvas sm:mt-20">
+    <footer class="mt-16 border-t border-line sm:mt-20">
         <div class="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div class="max-w-xs">
                 <x-logo />
@@ -86,8 +73,6 @@ $account = [
                 <ul class="mt-3 space-y-2 text-sm text-muted">
                     <li><a class="hover:text-iris" href="{{ route('majors.index') }}">{{ __('Majors') }}</a></li>
                     <li><a class="hover:text-iris" href="{{ route('careers.index') }}">{{ __('Careers') }}</a></li>
-                    <li><a class="hover:text-iris" href="{{ route('scholarships') }}">{{ __('Scholarships') }}</a></li>
-                    <li><a class="hover:text-iris" href="{{ route('compare') }}">{{ __('Compare majors') }}</a></li>
                 </ul>
             </div>
             <div>
@@ -141,23 +126,23 @@ $account = [
     <div x-cloak x-show="sheet" class="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="{{ __('More') }}" id="more-sheet">
         <div x-show="sheet" x-transition.opacity @click="sheet = false" class="absolute inset-0 bg-black/50"></div>
         <div x-show="sheet" x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="translate-y-full" x-transition:leave="transition duration-150 ease-in" x-transition:leave-end="translate-y-full"
-            class="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[24px] bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            class="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-card bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <div class="mb-2 flex items-center justify-between">
                 <p class="px-2 font-semibold">{{ __('More') }}</p>
                 <button type="button" @click="sheet = false" class="flex h-11 w-11 items-center justify-center rounded-full hover:bg-canvas" aria-label="{{ __('Close') }}"><x-icon name="x" /></button>
             </div>
             <ul class="grid grid-cols-2 gap-2">
                 @foreach (array_slice($nav, 2) as [$route, $match, $label, $icon])
-                    <li><a href="{{ route($route) }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium"><x-icon :name="$icon" class="text-iris" />{{ $label }}</a></li>
+                    <li><a href="{{ route($route) }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium"><x-icon :name="$icon" class="text-muted" />{{ $label }}</a></li>
                 @endforeach
                 @if ($isStudent)
                     @foreach (array_slice($account, 1) as [$route, $label, $icon])
-                        <li><a href="{{ route($route) }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium"><x-icon :name="$icon" class="text-iris" />{{ $label }}</a></li>
+                        <li><a href="{{ route($route) }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium"><x-icon :name="$icon" class="text-muted" />{{ $label }}</a></li>
                     @endforeach
                 @endif
-                <li><a href="{{ route('about') }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium"><x-icon name="info" class="text-iris" />{{ __('How Masari works') }}</a></li>
+                <li><a href="{{ route('about') }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium"><x-icon name="info" class="text-muted" />{{ __('How Masari works') }}</a></li>
                 @unless ($isStudent)
-                    <li><a href="{{ $user ? route('admin.dashboard') : route('admin.login') }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium"><x-icon name="shield" class="text-iris" />{{ __('Admin area') }}</a></li>
+                    <li><a href="{{ $user ? route('admin.dashboard') : route('admin.login') }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium"><x-icon name="shield" class="text-muted" />{{ __('Admin area') }}</a></li>
                 @endunless
             </ul>
             <div class="mt-4 flex items-center justify-between gap-2 border-t border-line pt-4">

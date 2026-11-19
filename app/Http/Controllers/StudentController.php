@@ -107,11 +107,10 @@ class StudentController extends Controller
                         ? ['url' => $result ? route('calculator.results') : route('calculator'), 'icon' => 'calculator', 'title' => __('My eligibility'), 'done' => (bool) $result,
                             'status' => $result ? trans_choice('{0} No major met yet|{1} Meets :count major|[2,*] Meets :count majors', $result->summary['meets'] ?? 0, ['count' => $result->summary['meets'] ?? 0]) : __('Not checked yet')]
                         : ['url' => route('calculator'), 'icon' => 'calculator', 'title' => __('Plan ahead for admission'), 'status' => __('See what each major asks for'), 'done' => false]),
-                ['url' => route('recommendations'), 'icon' => 'sparkle', 'title' => __('My matches'), 'done' => $user->recommendations()->exists(),
+                ['url' => route('recommendations'), 'icon' => 'list', 'title' => __('My matches'), 'done' => $user->recommendations()->exists(),
                     'status' => $user->recommendations()->exists() ? __('Ranking ready') : ($assessment ? __('Questionnaire done') : __('Not started yet'))],
                 ['url' => route('saved'), 'icon' => 'bookmark', 'title' => __('Saved majors'), 'done' => $user->savedMajors->isNotEmpty(),
                     'status' => trans_choice('{0} Nothing saved yet|{1} :count saved|[2,*] :count saved', $user->savedMajors->count(), ['count' => $user->savedMajors->count()])],
-                ['url' => route('compare'), 'icon' => 'columns', 'title' => __('Compare majors'), 'status' => __('Side by side'), 'done' => false],
             ])),
             'result' => $result, 'assessment' => $assessment, 'activity' => $activity,
             'recommendation' => $user->recommendations()->first(),

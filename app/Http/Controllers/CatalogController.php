@@ -31,6 +31,8 @@ class CatalogController extends Controller
             'q' => (string) $request->query('q', ''),
             'college' => (string) $request->query('college', ''),
             'savedIds' => $this->savedIds($request),
+            // The major already picked for a comparison; choosing a second one opens the comparison.
+            'comparing' => ctype_digit((string) $request->query('compare')) ? Major::find((int) $request->query('compare')) : null,
         ]);
     }
 
@@ -73,17 +75,20 @@ class CatalogController extends Controller
 
     public function compare(Request $request)
     {
-        $ids = collect(explode(',', (string) $request->query('ids')))->filter(fn ($v) => ctype_digit($v))->map(fn ($v) => (int) $v)->unique()->take(3);
+        $ids = collect(explode(',', (string) $request->query('ids')))->filter(fn ($v) => ctype_digit($v))->map(fn ($v) => (int) $v)->unique()->take(2);
 
         $selected = Major::with(['college', 'courses', 'skills', 'careers', 'rule'])->whereIn('id', $ids)->get()
             ->sortBy(fn ($m) => $ids->search($m->id))->values();
+        // A comparison needs two majors; with fewer, the student picks from the majors list.
+        if ($selected->count() < 2) {
+            return redirect()->route('majors.index', array_filter(['compare' => $selected->first()?->id]));
+        }
         // A signed-in student also sees their own eligibility status for each major (journey 17).
         $student = $request->user()?->isAdmin() === false ? $request->user() : null;
         $evaluator = app(AdmissionEvaluator::class);
 
         return view('tools.compare', [
             'statuses' => $student ? $selected->mapWithKeys(fn ($m) => [$m->id => $evaluator->evaluate($evaluator->inputsFor($student), $m)['status']]) : null,
-            'all' => Major::with('college')->orderBy('name_en')->get(),
             'selected' => $selected,
         ]);
     }

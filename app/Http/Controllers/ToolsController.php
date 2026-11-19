@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\AdmissionResult;
 use App\Models\Major;
 use App\Services\AdmissionEvaluator;
-use App\Services\QuickDiscovery;
 use App\Services\RecommendationService;
 use App\Services\RiasecScorer;
 use Illuminate\Http\Request;
@@ -84,6 +83,12 @@ class ToolsController extends Controller
 
     public function questionnaire(Request $request, RiasecScorer $scorer)
     {
+        // The questions are asked by the companion in the chat. This page only shows a saved result.
+        $latest = $request->user()->questionnaireResults()->first();
+        if (! $latest || $request->boolean('retake')) {
+            return redirect()->route('chat', ['answer' => $latest ? 'interest_again' : 'interest_start', 'label' => __('Find majors that match me')]);
+        }
+
         return view('tools.questionnaire', [
             'items' => config('masari.questionnaire.items'),
             'latest' => $request->user()->questionnaireResults()->first(),
@@ -111,38 +116,6 @@ class ToolsController extends Controller
         }
 
         return redirect()->route('questionnaire')->with('status', __('Questionnaire saved.'));
-    }
-
-    public function discovery(Request $request, QuickDiscovery $quick)
-    {
-        return view('tools.discovery', ['profile' => $request->user()->profile, 'catalogue' => $quick->catalogue()]);
-    }
-
-    public function discover(Request $request, QuickDiscovery $quick)
-    {
-        $data = $request->validate([
-            'interests' => ['nullable', 'array'], 'interests.*' => [Rule::in(config('masari.interests'))],
-            'subjects' => ['nullable', 'array'], 'subjects.*' => [Rule::in(config('masari.subjects'))],
-            'activities' => ['nullable', 'array', 'max:2'], 'activities.*' => [Rule::in(RiasecScorer::DIMS)],
-            'field' => ['nullable', 'string', 'max:120'],
-            'career' => ['nullable', 'string', 'max:500'],
-        ]);
-        $answers = ['interests' => $data['interests'] ?? [], 'subjects' => $data['subjects'] ?? [], 'activities' => $data['activities'] ?? [], 'field' => $data['field'] ?? null, 'career' => $data['career'] ?? null];
-
-        $items = $quick->suggest($answers);
-        if (! $items) {
-            return back()->withInput()->withErrors(['discovery' => __('Pick at least one interest, subject or activity so there is something to match.')]);
-        }
-
-        $request->user()->recommendations()->create([
-            'items' => $items, 'inputs' => $answers, 'basis' => 'quick', 'ranker' => QuickDiscovery::VERSION, 'is_demo' => true,
-        ]);
-        // The career the student has in mind belongs to the profile too.
-        if (filled($answers['career'])) {
-            $request->user()->profile()->update(['career_preferences' => $answers['career']]);
-        }
-
-        return redirect()->route('recommendations')->with('done', 'discovery');
     }
 
     public function recommendations(Request $request, RecommendationService $service, AdmissionEvaluator $evaluator)

@@ -77,27 +77,6 @@ $val = fn ($v) => $v !== null ? rtrim(rtrim(number_format($v, 2), '0'), '.').'%'
         </section>
         @endif
 
-        {{-- The student's own PDF files --}}
-        <section class="card lg:col-span-3" aria-labelledby="d-files">
-            <div class="flex items-center justify-between gap-3">
-                <h2 id="d-files" class="font-semibold">{{ __('My files') }}</h2>
-                <form method="POST" action="{{ route('files.store') }}" enctype="multipart/form-data" x-data>
-                    @csrf
-                    <input type="file" name="file" accept="application/pdf" class="sr-only" x-ref="file" @change="$el.form.submit()">
-                    <button type="button" @click="$refs.file.click()" class="btn btn-white btn-sm"><x-icon name="plus" :size="16" />{{ __('Add a PDF') }}</button>
-                </form>
-            </div>
-            @error('file')<p class="field-error mt-2">{{ $message }}</p>@enderror
-            @foreach ($user->documents as $doc)
-                <div class="mt-3 flex items-center gap-3 rounded-control bg-canvas px-3 py-2.5 text-sm first:mt-4">
-                    <x-icon name="file" :size="18" class="shrink-0 text-iris" />
-                    <a href="{{ route('files.show', $doc) }}" target="_blank" rel="noopener" class="min-w-0 grow truncate font-medium hover:text-iris">{{ $doc->name }}</a>
-                    <span class="shrink-0 text-muted">{{ number_format($doc->size / 1048576, 1) }} MB</span>
-                    <x-delete-button :action="route('files.destroy', $doc)" :name="$doc->name" />
-                </div>
-            @endforeach
-        </section>
-
         @if ($activity->isNotEmpty())
         {{-- Recent activity --}}
         <section class="card lg:col-span-2" aria-labelledby="d-activity">

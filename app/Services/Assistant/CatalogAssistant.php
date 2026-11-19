@@ -228,7 +228,7 @@ class CatalogAssistant implements AssistantDriver
         }
         $majors = $this->tools->recommendedMajors($user);
         if ($majors->isEmpty()) {
-            return $this->answer(__('You have no saved recommendations yet. Try Quick Discovery or the full questionnaire.'), [['label' => __('Start Quick Discovery'), 'url' => route('discovery')], ['label' => __('Interest questionnaire'), 'url' => route('questionnaire')]]);
+            return $this->answer(__('You have no saved recommendations yet. Take the interest questionnaire first.'), [['label' => __('Interest questionnaire'), 'url' => route('questionnaire')]]);
         }
 
         return $this->answer(

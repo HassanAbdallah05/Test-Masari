@@ -9,7 +9,7 @@
 
 /* Tokens from DESIGN.md. Hurme Geometric Sans is substituted with DM Sans; Arabic uses IBM Plex Sans Arabic. */
 @theme {
-    --font-sans: 'DM Sans Variable', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-sans: 'DM Sans Variable', 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans Arabic', Tahoma, sans-serif;
 
     /* Masari brand: blue for primary actions, teal for progress, navy for headings and the logo tile.
        The token is still called iris so existing classes keep working; its value is the brand blue. */
@@ -39,8 +39,8 @@
     --shadow-sm: 0 2px 4px 0 rgba(40, 46, 62, 0.1);
     --shadow-md: 0 4px 16px 0 rgba(40, 46, 62, 0.1);
 
-    --radius-control: 4px;
-    --radius-card: 8px;
+    --radius-control: 10px;
+    --radius-card: 16px;
     --radius-feature: 24px;
 }
 
@@ -82,7 +82,11 @@
 [data-theme='night'] .field:focus { box-shadow: 0 0 0 3px rgba(106, 165, 255, .3); }
 
 @layer base {
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    /* Thin, quiet scrollbars where a row or table scrolls sideways (Windows shows them by default). */
+    * { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+    img, svg, video { max-width: 100%; }
+    input, select, textarea, button { font: inherit; }
     body { background-image: var(--page-glow); background-repeat: no-repeat; background-attachment: fixed; }
     body { @apply bg-canvas text-ink antialiased; font-size: 16px; line-height: 24px; }
     h1, h2, h3 { @apply font-semibold text-ink; text-wrap: balance; }
@@ -128,23 +132,26 @@
     .lead { @apply text-muted sm:text-lg sm:leading-7; }
 
     .btn {
-        @apply inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap select-none;
-        transition: background-color .15s, color .15s, box-shadow .15s, transform .12s, border-color .15s;
+        @apply inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-control px-4 text-[15px] font-semibold whitespace-nowrap select-none;
+        transition: background-color .15s, color .15s, box-shadow .15s, transform .15s, border-color .15s;
     }
-    .btn:active { transform: translateY(1px) scale(.98); }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: translateY(1px) scale(.98); }
     .btn:disabled { @apply cursor-not-allowed opacity-50; }
     .btn-primary { @apply bg-iris text-white shadow-sm hover:bg-iris-deep hover:shadow-md; }
     .btn-outline { @apply border border-iris bg-transparent text-iris hover:bg-lilac; }
     .btn-quiet { @apply text-ink hover:bg-lilac hover:text-iris; }
     .btn-white { @apply border border-line bg-surface text-ink hover:border-iris hover:text-iris; }
     .btn-danger { @apply border border-bad/40 bg-surface text-bad hover:bg-bad-bg; }
-    .btn-sm { @apply h-9 px-4 text-sm; }
+    .btn-sm { @apply h-9 px-3 text-sm; }
 
     .link { @apply text-iris underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current; }
 
     .card { @apply rounded-card border border-line bg-surface p-5 sm:p-6; }
     .card-link { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
-    .card-link:hover { @apply shadow-md; transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-iris) 45%, var(--color-line)); }
+    .card-link:hover { @apply shadow-md; transform: translateY(-3px); border-color: color-mix(in srgb, var(--color-iris) 45%, var(--color-line)); }
+    /* The major already chosen while a comparison is being set up. */
+    .card-picked { border-color: var(--color-iris); box-shadow: inset 0 0 0 1px var(--color-iris); background: color-mix(in srgb, var(--color-iris) 6%, var(--color-surface)); }
 
     .label { @apply mb-1.5 block text-sm font-semibold text-ink; }
     .hint { @apply mt-1.5 text-sm text-muted; }
@@ -153,13 +160,13 @@
         transition: border-color .15s, box-shadow .15s;
     }
     textarea.field { @apply h-auto py-2.5; }
-    .field:focus { @apply border-iris outline-none; box-shadow: 0 0 0 3px rgba(29, 78, 216, .18); }
+    .field:focus { @apply border-iris outline-none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-iris) 22%, transparent); }
     .field-error { @apply mt-1.5 text-sm font-medium text-bad; }
-    .field-pill { @apply rounded-full bg-canvas ps-11 border-transparent; }
+    .field-pill { @apply ps-11; }
 
-    .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-4 font-semibold; }
+    .badge { @apply inline-flex items-center gap-1.5 rounded-[6px] px-2 py-1 text-xs leading-4 font-medium; }
     .badge-neutral { @apply bg-canvas text-muted; }
-    .badge-iris { @apply bg-lilac text-iris-deep; }
+    .badge-iris { @apply text-iris-deep; background: color-mix(in srgb, var(--color-iris) 12%, var(--color-surface)); }
     .badge-ok { @apply bg-ok-bg text-ok; }
     .badge-bad { @apply bg-bad-bg text-bad; }
     .badge-warn { @apply bg-warn-bg text-warn; }
@@ -168,8 +175,8 @@
     .chip { @apply relative inline-flex cursor-pointer; }
     .chip input { @apply sr-only; }
     .chip span {
-        @apply inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-medium text-deep select-none;
-        transition: background-color .15s, border-color .15s, color .15s, transform .12s;
+        @apply inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3.5 text-sm font-medium text-deep select-none;
+        transition: background-color .15s, border-color .15s, color .15s;
     }
     .chip:hover span { @apply border-iris text-iris; }
     .chip:active span { transform: scale(.97); }
@@ -181,14 +188,13 @@
     .tile input { @apply sr-only; }
     .tile > div {
         @apply flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 font-medium text-deep;
-        transition: background-color .15s, border-color .15s, box-shadow .15s, transform .12s;
+        transition: background-color .15s, border-color .15s, box-shadow .15s;
     }
     .tile:hover > div { @apply border-iris; }
-    .tile:active > div { transform: scale(.985); }
     .tile input:checked + div { @apply border-iris bg-lilac text-iris-deep; box-shadow: inset 0 0 0 1px var(--color-iris); }
     .tile input:focus-visible + div { outline: 2px solid var(--color-iris); outline-offset: 2px; }
 
-    .nav-link { @apply relative inline-flex h-10 items-center rounded-full px-3 text-sm text-ink transition-colors hover:bg-canvas hover:text-iris; }
+    .nav-link { @apply relative inline-flex h-10 items-center rounded-control px-3 text-sm text-ink transition-colors hover:bg-canvas hover:text-iris; }
     .nav-link[aria-current='page'] { @apply font-semibold text-iris; }
 
     .table-wrap { @apply overflow-hidden rounded-card border border-line bg-surface; }
@@ -217,12 +223,10 @@
     /* Comparison table: sticky criterion column, striped rows, one column per major. */
     .cmp td, .cmp tbody th { @apply border-t border-line; }
     .cmp td { @apply border-s border-line p-5 align-top; }
-    .cmp tbody tr:nth-child(odd) td { background: color-mix(in srgb, var(--color-canvas) 55%, var(--color-surface)); }
-    .cmp tbody tr:hover td { @apply bg-lilac/50; }
-    .cmp-label { @apply sticky start-0 z-10 bg-canvas p-4 text-start align-top text-xs font-semibold tracking-wide text-muted; }
-    .cmp-label svg { @apply mb-1.5 block text-iris; }
+    .cmp-label { @apply sticky start-0 z-10 bg-surface p-4 text-start align-top text-sm font-semibold text-ink; }
+    .cmp-label svg { display: none; }
     .cmp-item { @apply flex items-baseline gap-2 py-0.5 text-deep; }
-    .cmp-dot { @apply h-1.5 w-1.5 shrink-0 -translate-y-0.5 rounded-full bg-iris; }
+    .cmp-dot { @apply h-1 w-1 shrink-0 -translate-y-1 rounded-full bg-fog; }
 
     /* ── Mascot ──────────────────────────────────────────────────────────
        Drawn in the site's accent colour, so it follows every theme. The wrapper carries a
@@ -269,18 +273,16 @@
 
     /* Moving between pages: the browser cross-fades old and new where it can, and the new page's
        content rises into place. A thin bar shows that a link is loading. */
-    main#main > * { animation: page-in .32s cubic-bezier(.2, .8, .2, 1) both; }
-    .tab-panel { animation: page-in .24s cubic-bezier(.2, .8, .2, 1) both; }
     .page-bar { position: fixed; inset-inline: 0; top: 0; z-index: 100; height: 3px; transform-origin: left; transform: scaleX(0); background: var(--color-iris); opacity: 0; pointer-events: none; }
     [dir='rtl'] .page-bar { transform-origin: right; }
     .page-bar.is-loading { opacity: 1; transform: scaleX(.85); transition: transform 2.5s cubic-bezier(.1, .7, .2, 1); }
-    .btn:active, .feature:active, .card-link:active { transform: scale(.98); }
-    @media (prefers-reduced-motion: reduce) { main#main > *, .tab-panel { animation: none; } .page-bar { display: none; } }
+    main#main > * { animation: page-in .32s cubic-bezier(.2, .8, .2, 1) both; }
+    @media (prefers-reduced-motion: reduce) { main#main > * { animation: none; } .page-bar { display: none; } }
 
     /* A question asked by the agent inside a page: its face, then a speech bubble. */
     .agent-ask { @apply flex items-start gap-3 text-start; }
     .agent-face { @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lilac; }
-    .agent-bubble { @apply min-w-0 rounded-[18px] rounded-ss-[6px] bg-lilac px-4 py-3 text-lg leading-7 font-semibold text-ink sm:text-xl; }
+    .agent-bubble { @apply min-w-0 rounded-card rounded-ss-[4px] bg-lilac px-4 py-3 text-lg leading-7 font-semibold text-ink sm:text-xl; }
 
     /* The mascot is docked in the corner and never moves. */
     .mascot-dock { position: fixed; inset-inline-end: 16px; bottom: 14px; z-index: 30; display: flex; align-items: flex-end; gap: 8px; pointer-events: none; }
@@ -289,12 +291,11 @@
     @media (max-width: 1023px) { .mascot-dock { bottom: 90px; } }
     .mascot, .mascot * { animation: none !important; }
 
-    /* Homepage feature cards: one neutral surface, with a single accent per card used for the
-       top edge, the icon and the link. The same card works in every theme. */
-    /* Home entry cards: icon, title, arrow. A row on phones, a small tile on wide screens. */
+    /* Entry cards on the home page and dashboard: a plain icon, a title, one line, an arrow.
+       A row on phones, a small tile on wide screens. One accent, no tinted tiles. */
     .feature {
         --a: var(--color-iris);
-        @apply flex items-center gap-3.5 rounded-[18px] border border-line bg-surface p-4 text-start lg:flex-col lg:items-start lg:gap-4 lg:p-5;
+        @apply flex items-center gap-3.5 rounded-card border border-line bg-surface p-4 text-start lg:flex-col lg:items-start lg:gap-4 lg:p-5;
         box-shadow: var(--shadow-sm);
         transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
     }
@@ -307,7 +308,7 @@
     :is([data-theme='night'], [data-theme='dusk']) .feature-violet { --a: #a9c9ff; }
     :is([data-theme='night'], [data-theme='dusk']) .feature-green { --a: #22d3ee; }
     .feature-row { @apply lg:flex-row lg:items-center lg:gap-3.5 lg:p-4; }
-    .feature-icon { @apply flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px]; color: var(--a); background: color-mix(in srgb, var(--a) 14%, var(--color-surface)); transition: transform .2s cubic-bezier(.2, .9, .3, 1.3), background-color .18s, color .18s; }
+    .feature-icon { @apply flex h-12 w-12 shrink-0 items-center justify-center rounded-control; color: var(--a); background: color-mix(in srgb, var(--a) 14%, var(--color-surface)); transition: transform .2s cubic-bezier(.2, .9, .3, 1.3), background-color .18s, color .18s; }
     .feature-go { @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-full; color: var(--a); background: color-mix(in srgb, var(--a) 10%, var(--color-surface)); transition: transform .18s ease, background-color .18s, color .18s; }
     .feature:hover { @apply shadow-md; transform: translateY(-3px); border-color: color-mix(in srgb, var(--a) 55%, var(--color-line)); }
     .feature:hover .feature-icon { transform: scale(1.08) rotate(-5deg); background: var(--a); color: #fff; }
@@ -318,14 +319,20 @@
     :is([data-theme='night'], [data-theme='dusk']) .feature:hover :is(.feature-icon, .feature-go) { color: #0f172a; }
     @media (prefers-reduced-motion: reduce) { .feature, .feature-icon, .feature-go { transition: none; } .feature:hover, .feature:hover .feature-icon, .feature:hover .feature-go { transform: none; } }
 
+
+    /* Tabs inside a page: text with a line under the open one. */
+    .tabs { @apply flex gap-6 border-b border-line; }
+    .tab { @apply -mb-px inline-flex h-11 items-center border-b-2 border-transparent text-sm font-semibold text-muted transition-colors hover:text-ink; }
+    .tab[aria-selected='true'] { @apply border-iris text-ink; }
+
     .bar { @apply h-2 overflow-hidden rounded-full bg-lilac; }
     .bar > i { @apply block h-full rounded-full bg-teal; transition: width .5s cubic-bezier(.2, .8, .2, 1); }
 }
 
 @view-transition { navigation: auto; }
-@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 ::view-transition-old(root) { animation: .16s ease-out both vt-out; }
 ::view-transition-new(root) { animation: .22s ease-out both vt-in; }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

@@ -33,9 +33,8 @@ $retake = $errors->any() || request()->boolean('retake');
                 @endforeach
             </ul>
             <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-                <a href="{{ route('recommendations') }}" class="btn btn-primary"><x-icon name="sparkle" :size="18" />{{ __('See recommendations') }}</a>
-                <button type="button" class="btn btn-white" @click="answers = {}; step = -1">{{ __('Retake the questionnaire') }}</button>
-                <button type="button" class="btn btn-quiet" x-cloak x-show="done" @click="step = Math.max(0, firstSkipped)">{{ __('Continue where I stopped') }}</button>
+                <a href="{{ route('recommendations') }}" class="btn btn-primary"><x-icon name="compass" :size="18" />{{ __('See recommendations') }}</a>
+                <a href="{{ route('questionnaire', ['retake' => 1]) }}" class="btn btn-white">{{ __('Answer again with Masari') }}</a>
             </div>
         </section>
     @endif

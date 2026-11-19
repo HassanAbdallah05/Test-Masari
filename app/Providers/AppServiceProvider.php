@@ -33,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('auth', fn (Request $r) => Limit::perMinute(6)->by($r->ip().'|'.$r->input('email')));
         RateLimiter::for('assistant', fn (Request $r) => Limit::perMinute(20)->by($r->user()?->id ?: $r->ip()));
+        // Tapped answers in the chat: 30 interview questions can be answered well inside a minute.
+        RateLimiter::for('companion', fn (Request $r) => Limit::perMinute(90)->by($r->user()?->id ?: $r->ip()));
         RateLimiter::for('generate', fn (Request $r) => Limit::perMinute(4)->by($r->user()?->id ?: $r->ip()));
     }
 }

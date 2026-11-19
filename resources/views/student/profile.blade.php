@@ -14,7 +14,7 @@
     </form>
 
     <a href="{{ route('preferences') }}" class="card card-link mt-6 flex items-center gap-4">
-        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lilac text-iris"><x-icon name="sliders" /></span>
+        <span class="flex shrink-0 text-iris"><x-icon name="sliders" :size="24" /></span>
         <h2 class="grow font-semibold">{{ __('My interests and preferences') }}</h2>
         <x-icon name="arrow" :size="18" class="text-muted" />
     </a>

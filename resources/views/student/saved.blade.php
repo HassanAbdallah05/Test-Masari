@@ -4,9 +4,6 @@
 @section('content')
 <div class="wrap">
     <x-page-head :title="__('Saved majors')" :back="route('dashboard')" :backLabel="__('Dashboard')">
-        @if ($majors->count() > 1)
-            <x-slot:actions><a href="{{ route('compare', ['ids' => $majors->take(3)->pluck('id')->join(',')]) }}" class="btn btn-white"><x-icon name="columns" :size="16" />{{ __('Compare saved majors') }}</a></x-slot:actions>
-        @endif
     </x-page-head>
 
     @if ($majors->isEmpty())

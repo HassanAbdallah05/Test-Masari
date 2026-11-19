@@ -4,7 +4,7 @@
 @section('content')
 {{-- The conversation with Masari on a page of its own: what was said, the choices for the current question, and one field to type in. --}}
 <div class="wrap flex max-w-5xl flex-col gap-4 pt-6 pb-10 sm:pt-8 lg:flex-row lg:items-start">
-    <div class="card min-w-0 grow p-0 sm:p-0" x-data="companion({ history: @js($history), start: @js($start), clearUrl: '{{ route('assistant.clear') }}', url: '{{ route('companion.answer') }}', askUrl: '{{ route('assistant.message') }}', csrf: '{{ csrf_token() }}', first: @js($opening), pet: @js(auth()->user()?->companion_pet), petUrl: '{{ route('companion.pet') }}', fileUrl: '{{ route('files.store') }}', name: @js(\App\Http\Controllers\CompanionController::name(auth()->user())), renameUrl: @js(auth()->check() && ! auth()->user()->isAdmin() ? route('companion.rename') : null), skipped: @js(__('Skip')), none: @js(__('None of these')) })">
+    <div class="card min-w-0 grow p-0 sm:p-0" x-data="companion({ history: @js($history), start: @js($start), clearUrl: '{{ route('assistant.clear') }}', url: '{{ route('companion.answer') }}', askUrl: '{{ route('assistant.message') }}', csrf: '{{ csrf_token() }}', first: @js($opening), pet: @js(auth()->user()?->companion_pet), petUrl: '{{ route('companion.pet') }}', name: @js(\App\Http\Controllers\CompanionController::name(auth()->user())), renameUrl: @js(auth()->check() && ! auth()->user()->isAdmin() ? route('companion.rename') : null), skipped: @js(__('Skip')), none: @js(__('None of these')) })">
         <header class="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
             @if (config('masari.companion.choose_pet'))<button type="button" class="agent-face transition hover:scale-105" @click="choosing = !choosing" :aria-expanded="choosing" aria-label="{{ __('Choose your companion') }}"><x-pet :size="30" /></button>@else<span class="agent-face" aria-hidden="true"><x-pet :size="30" /></span>@endif
             <div class="min-w-0 grow">
@@ -38,7 +38,7 @@
         <div x-ref="log" class="h-[calc(100dvh-27rem)] min-h-[280px] space-y-3 overflow-y-auto px-4 py-5 sm:px-6" aria-live="polite">
             <template x-for="(m, n) in thread" :key="n">
                 <div class="flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
-                    <div class="max-w-[80%] rounded-[16px] px-4 py-2.5 leading-7" dir="auto" :class="m.role === 'user' ? 'bg-iris text-white' : 'bg-lilac text-ink'">
+                    <div class="max-w-[80%] rounded-card px-4 py-2.5 leading-7" dir="auto" :class="m.role === 'user' ? 'bg-iris text-white' : 'bg-lilac text-ink'">
                         <p class="whitespace-pre-line" x-text="m.text"></p>
                         <div class="mt-2 flex flex-wrap gap-1.5" x-show="m.links && m.links.length">
                             <template x-for="l in (m.links || [])" :key="l.url"><a :href="l.url" class="badge badge-iris" x-text="l.label"></a></template>
@@ -46,7 +46,7 @@
                     </div>
                 </div>
             </template>
-            <div x-cloak x-show="busy" class="flex justify-start"><div class="flex gap-1 rounded-[16px] bg-lilac px-4 py-3.5" aria-label="{{ __('Working…') }}">
+            <div x-cloak x-show="busy" class="flex justify-start"><div class="flex gap-1 rounded-card bg-lilac px-4 py-3.5" aria-label="{{ __('Working…') }}">
                 <span class="h-2 w-2 animate-bounce rounded-full bg-fog"></span><span class="h-2 w-2 animate-bounce rounded-full bg-fog [animation-delay:.15s]"></span><span class="h-2 w-2 animate-bounce rounded-full bg-fog [animation-delay:.3s]"></span></div></div>
         </div>
 
@@ -67,9 +67,7 @@
             <form @submit.prevent="submit()" class="flex items-center gap-2" :class="q.options && q.options.length && 'mt-4'">
                 <label for="companion-input" class="sr-only">{{ __('Message') }}</label>
                 <input id="companion-input" x-model="input" :type="q.type === 'number' ? 'number' : 'text'" :inputmode="q.type === 'number' ? 'decimal' : 'text'" min="0" max="100" step="0.01" maxlength="500" autocomplete="off" dir="auto"
-                    class="field h-12 rounded-full bg-canvas px-4" :placeholder="q.type === 'number' ? @js(__('Type a percentage, 0 to 100')) : (q.type === 'text' ? @js(__('Type your answer')) : @js(__('Or ask me anything')))">
-                <input type="file" x-ref="file" accept="application/pdf" class="sr-only" tabindex="-1" @change="upload()">
-                <button type="button" @click="$refs.file.click()" class="btn btn-white h-12 w-12 shrink-0 px-0" aria-label="{{ __('Add a PDF') }}" title="{{ __('Add a PDF') }}"><x-icon name="file" /></button>
+                    class="field h-12 px-4" :placeholder="q.type === 'number' ? @js(__('Type a percentage, 0 to 100')) : (q.type === 'text' ? @js(__('Type your answer')) : (q.type === 'scale' ? @js(__('Or tell me in your own words')) : @js(__('Or ask me anything'))))">
                 <button type="button" x-cloak x-show="q.skip" @click="skip()" class="btn btn-white h-12 shrink-0">{{ __('Skip') }}</button>
                 <button class="btn btn-primary h-12 w-12 shrink-0 px-0" :disabled="!String(input).trim()" aria-label="{{ __('Send') }}"><x-icon name="arrow" /></button>
             </form>
@@ -86,7 +84,7 @@
         <h2 id="previous-chats" class="mt-4 px-2 text-xs font-semibold text-muted">{{ __('Previous chats') }}</h2>
         <ul class="mt-1 max-h-[calc(100dvh-20rem)] overflow-y-auto">
             @forelse ($chats as $chat)
-                <li class="group flex items-center rounded-[10px] hover:bg-canvas">
+                <li class="group flex items-center rounded-control hover:bg-canvas">
                     <a href="{{ route('chat.open', $chat) }}" class="min-w-0 grow px-2 py-2">
                         <span class="block truncate text-sm font-medium" dir="auto">{{ $chat->title }}</span>
                         <span class="block text-xs text-muted">{{ $chat->updated_at->diffForHumans() }}</span>

@@ -20,11 +20,7 @@ $tabs = ['overview' => [__('Overview'), 'book'], 'admission' => [__('Admission')
     <div class="mt-6 flex flex-wrap items-center gap-2">
         <a href="{{ route('calculator') }}" class="btn btn-primary"><x-icon name="calculator" :size="18" />{{ __('Check my eligibility') }}</a>
         <x-save-button :major="$major" :saved="$saved" />
-        <button type="button" x-data class="btn btn-white" @click="$store.compare.toggle({{ $major->id }})"
-            :aria-pressed="$store.compare.has({{ $major->id }})" :disabled="!$store.compare.has({{ $major->id }}) && $store.compare.full()">
-            <x-icon name="columns" :size="16" />
-            <span x-text="$store.compare.has({{ $major->id }}) ? @js(__('Added to compare')) : @js(__('Compare major'))">{{ __('Compare major') }}</span>
-        </button>
+        <a href="{{ route('majors.index', ['compare' => $major->id]) }}" class="btn btn-white"><x-icon name="columns" :size="16" />{{ __('Compare with another major') }}</a>
     </div>
     @if ($check)
         <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-line bg-surface px-4 py-3 text-sm">
@@ -35,17 +31,13 @@ $tabs = ['overview' => [__('Overview'), 'book'], 'admission' => [__('Admission')
     @endif
 
     {{-- One topic at a time --}}
-    <div class="sticky top-16 z-20 -mx-4 mt-8 bg-canvas/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0" role="tablist" aria-label="{{ __('Sections') }}">
-        <div class="flex gap-1 rounded-full border border-line bg-surface p-1">
-            @foreach ($tabs as $key => [$label, $icon])
-                <button type="button" role="tab" id="t-{{ $key }}" aria-controls="p-{{ $key }}" :aria-selected="tab === '{{ $key }}'" @click="go('{{ $key }}')"
-                    class="flex h-10 grow items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors"
-                    :class="tab === '{{ $key }}' ? 'bg-iris text-white' : 'text-muted hover:text-iris'"><x-icon :name="$icon" :size="16" />{{ $label }}</button>
-            @endforeach
-        </div>
+    <div class="tabs mt-8" role="tablist" aria-label="{{ __('Sections') }}">
+        @foreach ($tabs as $key => [$label, $icon])
+            <button type="button" role="tab" id="t-{{ $key }}" aria-controls="p-{{ $key }}" :aria-selected="tab === '{{ $key }}'" aria-selected="{{ $key === 'overview' ? 'true' : 'false' }}" @click="go('{{ $key }}')" class="tab">{{ $label }}</button>
+        @endforeach
     </div>
 
-    <div id="p-overview" role="tabpanel" aria-labelledby="t-overview" x-show="tab === 'overview'" class="tab-panel mt-4 space-y-6">
+    <div id="p-overview" role="tabpanel" aria-labelledby="t-overview" x-show="tab === 'overview'" class="mt-6 space-y-4">
         <section class="card" aria-labelledby="s-overview">
             <h2 id="s-overview" class="text-lg font-semibold">{{ __('About this major') }}</h2>
             <p class="mt-3 leading-7 text-deep">{{ $major->t('overview') ?: $major->t('summary') ?: $na }}</p>
@@ -74,7 +66,7 @@ $tabs = ['overview' => [__('Overview'), 'book'], 'admission' => [__('Admission')
 
     </div>
 
-    <div id="p-admission" role="tabpanel" aria-labelledby="t-admission" x-cloak x-show="tab === 'admission'" class="tab-panel mt-4 space-y-6">
+    <div id="p-admission" role="tabpanel" aria-labelledby="t-admission" x-cloak x-show="tab === 'admission'" class="mt-6 space-y-4">
             <section class="card" aria-labelledby="s-admission">
                 <h2 id="s-admission" class="text-lg font-semibold">{{ __('Admission requirements') }}</h2>
                 @if (! $rule)
@@ -114,7 +106,7 @@ $tabs = ['overview' => [__('Overview'), 'book'], 'admission' => [__('Admission')
             </section>
     </div>
 
-    <div id="p-careers" role="tabpanel" aria-labelledby="t-careers" x-cloak x-show="tab === 'careers'" class="tab-panel mt-4 space-y-6">
+    <div id="p-careers" role="tabpanel" aria-labelledby="t-careers" x-cloak x-show="tab === 'careers'" class="mt-6 space-y-4">
             <section class="card" aria-labelledby="s-careers">
                 <h2 id="s-careers" class="text-lg font-semibold">{{ __('Related careers') }}</h2>
                 @if ($major->careers->isEmpty())

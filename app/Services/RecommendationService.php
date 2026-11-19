@@ -22,7 +22,7 @@ class RecommendationService
             return [__('Complete the interest questionnaire.')];
         }
         if ($this->matcher->isConstant($assessment->scores)) {
-            return [__('Your six interest scores are all equal, so there is no pattern to compare with majors. Retake the questionnaire, or use Quick Discovery.')];
+            return [__('Your six interest scores are all equal, so there is no pattern to compare with majors. Retake the questionnaire.')];
         }
         if ($this->candidates()->isEmpty()) {
             return [__('No major has an approved interest mapping yet.')];

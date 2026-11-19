@@ -3,7 +3,7 @@
     @if ($sticker && config('masari.stickers'))
         <div class="mb-3 flex justify-center"><x-sticker :name="$sticker" :size="80" :rotate="-6" /></div>
     @else
-        <span class="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-lilac text-iris"><x-icon :name="$icon" /></span>
+        <span class="mx-auto mb-3 flex justify-center text-fog"><x-icon :name="$icon" :size="28" /></span>
     @endif
     <p class="font-semibold">{{ $title }}</p>
     @if (trim($slot))<div class="mx-auto mt-1 max-w-md text-sm text-muted">{{ $slot }}</div>@endif

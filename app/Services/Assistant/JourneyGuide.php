@@ -40,7 +40,7 @@ class JourneyGuide
         if ($route === 'majors.show' && $major) {
             return ['key' => 'major'] + $this->say(__('Thinking about :major? I can check it against your grades, or put it next to another major.', ['major' => $major->t('name')]), array_values(array_filter([
                 AdmissionEvaluator::canSitAptitude($user->profile->stage) ? $this->go(__('Check my eligibility'), route('calculator')) : null,
-                $this->go(__('Compare majors'), route('compare', ['ids' => $major->id])),
+                $this->go(__('Compare majors'), route('majors.index', ['compare' => $major->id])),
                 $studies,
             ])));
         }
@@ -141,18 +141,11 @@ class JourneyGuide
             // Interest discovery
             'match' => $user->recommendations()->exists()
                 ? $this->say(__('You already have matches. Open them, or answer again for a fresh look?'), [
-                    $this->go(__('See my matches'), route('recommendations')), $this->ask(__('Answer again'), 'rematch'), $back,
+                    $this->go(__('See my matches'), route('recommendations')), $this->ask(__('Answer again'), 'interest_again'), $back,
                 ])
-                : $this->student($user, 'rematch'),
-            'rematch' => $this->say(__('How much time do you have?'), [
-                $this->ask(__('About 10 minutes'), 'long'), $this->ask(__('Just 2 minutes'), 'short'), $back,
-            ]),
-            'long' => $this->say(__('The full questionnaire has 30 short questions about activities you might enjoy. You can stop at any point and continue later.'), [
-                $this->go(__('Start the questionnaire'), route('questionnaire')), $back,
-            ]),
-            'short' => $this->say(__('Quick Discovery asks about the subjects and activities you like and gives preliminary suggestions. You can take the full questionnaire later for a ranking.'), [
-                $this->go(__('Start Quick Discovery'), route('discovery')), $back,
-            ]),
+                : $this->say(__('I will ask you 30 short questions about activities you might enjoy, then match your interests to KU majors. You can stop at any point and continue later.'), [
+                    $this->ask(__('Start'), 'interest_start'), $back,
+                ]),
 
             // KU guidance
             'ku' => $this->say(__('What do you need about Kuwait University?'), array_values(array_filter([
@@ -163,8 +156,6 @@ class JourneyGuide
                     default => $this->ask(__('Check my eligibility'), 'check'),
                 },
                 $this->go(__('Explore KU majors'), route('majors.index')),
-                $this->go(__('Compare majors'), route('compare')),
-                $this->go(__('Find scholarships'), route('scholarships')),
                 $back,
             ]))),
             'check' => $this->say(__('Do you have your aptitude test scores yet?'), [

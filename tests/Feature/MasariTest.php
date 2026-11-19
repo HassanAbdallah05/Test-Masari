@@ -13,9 +13,8 @@ use App\Services\InterestMatcher;
 use App\Services\QuickDiscovery;
 use App\Services\Ranking\DemoRanker;
 use App\Services\RecommendationService;
+use App\Services\RiasecScorer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -37,7 +36,7 @@ class MasariTest extends TestCase
 
     public function test_public_pages_render_in_both_languages(): void
     {
-        foreach (['/', '/majors', '/majors/computer-science', '/majors/law', '/careers', '/careers/software-developer', '/compare?ids=1,2,3', '/about', '/data', '/scholarships', '/login', '/register', '/admin/login'] as $url) {
+        foreach (['/', '/majors', '/majors/computer-science', '/majors/law', '/careers', '/careers/software-developer', '/compare?ids=1,2', '/about', '/data', '/scholarships', '/login', '/register', '/admin/login'] as $url) {
             $this->get($url)->assertOk();
             $this->withSession(['locale' => 'ar'])->get($url)->assertOk()->assertSee('dir="rtl"', false);
         }
@@ -51,7 +50,7 @@ class MasariTest extends TestCase
 
     public function test_guests_are_sent_to_log_in_for_personal_features(): void
     {
-        foreach (['/dashboard', '/calculator', '/recommendations', '/questionnaire', '/saved', '/profile'] as $url) {
+        foreach (['/dashboard', '/calculator', '/recommendations', '/saved', '/profile'] as $url) {
             $this->get($url)->assertRedirect('/login');
         }
         $this->post('/majors/computer-science/save')->assertRedirect('/login');
@@ -170,7 +169,7 @@ class MasariTest extends TestCase
     {
         $this->actingAs($this->student());
 
-        foreach (['/dashboard', '/profile', '/saved', '/settings', '/calculator', '/questionnaire', '/recommendations'] as $url) {
+        foreach (['/dashboard', '/profile', '/saved', '/settings', '/calculator', '/recommendations'] as $url) {
             $this->get($url)->assertOk();
         }
 
@@ -309,24 +308,8 @@ class MasariTest extends TestCase
 
         $rec = $user->recommendations()->first();
         $this->assertNotEmpty($rec->items);
-        $this->get('/recommendations')->assertOk()->assertSee('Full RIASEC recommendations')
+        $this->get('/recommendations')->assertOk()->assertSee('Your recommended majors')
             ->assertSee('Does not meet checked requirements')->assertSee('Eligibility: Checked separately');
-    }
-
-    public function test_a_named_career_breaks_ties_in_quick_discovery_and_is_kept_on_the_profile(): void
-    {
-        $student = User::where('username', 'mariam')->firstOrFail();
-        $this->actingAs($student);
-
-        // Accounting and Finance carry the same tags, so the career decides which comes first.
-        $career = Major::where('slug', 'finance')->first()->careers->first();
-        $this->post('/discovery', ['interests' => ['Business'], 'subjects' => ['Economics'], 'career' => 'I want to be a '.$career->title_en])->assertRedirect('/recommendations');
-
-        $rec = $student->recommendations()->first();
-        $this->assertSame($career->id, $rec->items[0]['reasons']['career']);
-        $this->assertTrue(Major::find($rec->items[0]['major_id'])->careers->contains($career));
-        $this->assertStringContainsString($career->title_en, $student->profile()->first()->career_preferences);
-        $this->get('/recommendations')->assertOk()->assertSee('Quick Discovery complete')->assertSee('Leads to a career you mentioned');
     }
 
     public function test_eligibility_results_explain_statuses_and_comparison_shows_the_students_own_status(): void
@@ -341,6 +324,14 @@ class MasariTest extends TestCase
             ->assertSee('Eligibility not yet determined')->assertSee('Masari still needs information from you to finish this check.');
         $this->get('/calculator')->assertOk()->assertSee('name="apt_math"', false)->assertDontSee('name="apt_arabic"', false)->assertDontSee('name="apt_chemistry"', false);
         $this->get('/compare?ids=1,2')->assertOk()->assertSee('Your eligibility');
+
+        // A comparison is set up from a major: the list marks the picked major and every other card opens the comparison.
+        $this->get('/majors/law')->assertOk()->assertSee('/majors?compare='.Major::where('slug', 'law')->value('id'), false);
+        $this->get('/majors?compare=1')->assertOk()->assertSee('Selected')->assertSee('compare?ids=1%2C2', false);
+        $this->get('/compare?ids=1')->assertRedirect('/majors?compare=1');
+        $this->get('/compare')->assertRedirect('/majors');
+        // Two majors at most.
+        $this->get('/compare?ids=1,2,3')->assertOk()->assertDontSee(Major::find(3)->name_en);
         auth()->logout();
         $this->get('/compare?ids=1,2')->assertOk()->assertDontSee('Your eligibility');
     }
@@ -514,39 +505,6 @@ class MasariTest extends TestCase
             ->assertJsonPath('tag', 'prototype')->assertSee('When is the exam?');
     }
 
-    public function test_a_student_can_add_open_and_remove_their_own_pdf_files(): void
-    {
-        Storage::fake('local');
-        $noura = User::where('username', 'noura')->firstOrFail();
-        $pdf = fn (string $name, int $kb = 200) => UploadedFile::fake()->create($name, $kb, 'application/pdf');
-
-        // Visitors cannot upload.
-        $this->postJson('/files', ['file' => $pdf('notes.pdf')])->assertUnauthorized();
-
-        // A student adds a PDF from the companion; it is stored privately and linked in the reply.
-        $this->actingAs($noura);
-        $this->postJson('/files', ['file' => $pdf('physics-notes.pdf')])->assertCreated()->assertJsonPath('tag', 'file')->assertJsonPath('links.0.label', 'physics-notes.pdf');
-        $document = $noura->documents()->firstOrFail();
-        Storage::disk('local')->assertExists($document->path);
-        $this->get('/dashboard')->assertOk()->assertSee('My files')->assertSee('physics-notes.pdf');
-        $this->get("/files/{$document->id}")->assertOk()->assertHeader('Content-Type', 'application/pdf');
-
-        // Only PDFs, and only up to 10 MB.
-        $this->postJson('/files', ['file' => UploadedFile::fake()->create('photo.png', 50, 'image/png')])->assertStatus(422)->assertSee('Only PDF files can be added.');
-        $this->postJson('/files', ['file' => $pdf('huge.pdf', 11000)])->assertStatus(422);
-
-        // Another student can neither open nor remove it.
-        $this->actingAs(User::where('username', 'mariam')->firstOrFail());
-        $this->get("/files/{$document->id}")->assertForbidden();
-        $this->delete("/files/{$document->id}")->assertForbidden();
-
-        // The owner can remove it, and the stored file goes too.
-        $this->actingAs($noura);
-        $this->delete("/files/{$document->id}")->assertRedirect();
-        $this->assertModelMissing($document);
-        Storage::disk('local')->assertMissing($document->path);
-    }
-
     public function test_chatting_with_masari_opens_a_page_of_its_own_and_keeps_the_conversation(): void
     {
         // Visitors have no chat page.
@@ -554,8 +512,11 @@ class MasariTest extends TestCase
 
         $this->actingAs(User::where('username', 'mariam')->firstOrFail());
 
-        // The search box sits under the six cards, not between Masari and them.
-        $this->get('/')->assertSeeInOrder(['What can I help with?', 'Explore majors', 'Find scholarships', 'name="q" type="search"'], false);
+        // The search box sits under the four cards, not between Masari and them. Comparing, scholarships and files are not offered.
+        $this->get('/')->assertSeeInOrder(['What can I help with?', 'Explore majors', 'Explore careers', 'name="q" type="search"'], false)
+            ->assertDontSee('Find scholarships')->assertDontSee('Compare majors');
+        $this->get('/dashboard')->assertOk()->assertDontSee('My files');
+        $this->get('/discovery')->assertNotFound();
 
         // The home page shows Masari's opening line; every choice and the text field lead to the chat page.
         $this->get('/')->assertOk()->assertSee('Hi Mariam. What can I help with?')
@@ -612,8 +573,8 @@ class MasariTest extends TestCase
         $step()->assertJsonMissingPath('step')->assertJsonCount(4, 'options')
             ->assertJsonPath('options.0.answer', 'checkin')->assertJsonPath('options.1.answer', 'match')
             ->assertJsonPath('options.2.answer', 'ku')->assertJsonPath('options.3.answer', 'planning');
-        $step('match')->assertJsonPath('options.0.answer', 'long');
-        $step('ku')->assertJsonPath('options.0.answer', 'check')->assertSee('Find scholarships');
+        $step('match')->assertDontSee('Quick Discovery');
+        $step('ku')->assertJsonPath('options.0.answer', 'check')->assertDontSee('Find scholarships');
         $step('check')->assertJsonPath('options.0.answer', 'have_scores');
         $step('no_scores')->assertSee('never counted as zero')->assertJsonPath('options.0.url', route('calculator'));
         $this->assertSame('My answer', session('assistant')[count(session('assistant')) - 2]['text']);
@@ -729,34 +690,41 @@ class MasariTest extends TestCase
         $this->postJson('/assistant', ['message' => ''])->assertStatus(422);
     }
 
-    public function test_quick_discovery_suggests_majors_without_grades_or_scores(): void
+    public function test_masari_asks_the_30_questions_in_the_chat_and_works_out_the_interests(): void
     {
         $student = User::where('email', 'grade10@masari.test')->firstOrFail();
         $this->actingAs($student);
-        $this->get('/discovery')->assertOk()->assertSee('Preliminary');
+        $say = fn (array $body) => $this->postJson('/companion', $body);
 
-        // Nothing chosen: nothing to match, nothing saved.
-        $this->post('/discovery', [])->assertSessionHasErrors('discovery');
-        $this->assertSame(0, $student->recommendations()->count());
+        // With no saved answers the questionnaire page hands over to the chat.
+        $this->get('/questionnaire')->assertRedirect();
+        $say(['answer' => 'interest_start', 'label' => 'Start'])->assertOk()
+            ->assertJsonPath('key', 'i1')->assertJsonPath('type', 'scale')->assertJsonPath('of', 30)->assertJsonCount(6, 'options');
 
-        $this->post('/discovery', ['interests' => ['Business'], 'subjects' => ['Economics'], 'activities' => ['C']])->assertRedirect('/recommendations');
-        $rec = $student->recommendations()->first();
-        $this->assertSame('quick', $rec->basis);
-        $this->assertSame(['Business'], $rec->inputs['interests']);
-        $this->assertLessThanOrEqual(5, count($rec->items));
-        $top = Major::find($rec->items[0]['major_id']);
-        $this->assertContains($top->slug, ['accounting', 'finance']);
-        $this->assertSame(['Business'], $rec->items[0]['reasons']['interests']);
+        // A typed answer is read into the scale; one that says nothing about liking is asked again.
+        $say(['key' => 'i1', 'value' => 'the weather is nice'])->assertStatus(422);
+        $say(['key' => 'i1', 'value' => 'I really love this'])->assertOk()->assertJsonPath('key', 'i2');
+        $say(['key' => 'i2', 'value' => "I don't like it"])->assertOk()->assertJsonPath('key', 'i3');
+        $say(['key' => 'i3', 'value' => 'لست متأكدا'])->assertOk()->assertJsonPath('key', 'i4');
+        $this->assertSame([1 => 4, 2 => 1, 3 => 2], session('interest'));
 
-        // The follow-up answer decides between tied fields.
-        $this->post('/discovery', ['subjects' => ['Mathematics'], 'field' => 'Engineering'])->assertRedirect('/recommendations');
-        $first = Major::find($student->recommendations()->first()->items[0]['major_id']);
-        $this->assertSame('Engineering', $first->field_en);
+        // Stopping keeps the answers; starting again carries on from the next question.
+        $say(['answer' => 'interest_stop'])->assertOk()->assertSee('kept');
+        $say(['answer' => 'interest_start'])->assertOk()->assertJsonPath('key', 'i4');
 
-        $this->get('/recommendations')->assertOk()
-            ->assertSee('Quick Discovery suggestions')->assertSee('Preliminary')
-            ->assertDontSee('%  match')->assertSee('Admission: Not checked');
-        $this->post('/discovery', ['activities' => ['R', 'I', 'A']])->assertSessionHasErrors('activities');
+        // Tapped answers finish it: investigative items are liked most, so that area comes out on top.
+        foreach (config('masari.questionnaire.items') as $item) {
+            if ($item['id'] > 3) {
+                $last = $say(['key' => 'i'.$item['id'], 'value' => $item['dim'] === 'I' ? 4 : 1])->assertOk();
+            }
+        }
+        $last->assertJsonPath('type', 'done')->assertSee('Investigative')->assertJsonPath('options.0.url', route('recommendations'));
+        $result = $student->questionnaireResults()->firstOrFail();
+        $this->assertSame(30, count($result->answers));
+        $this->assertSame('I', RiasecScorer::top($result->scores, 1)[0]);
+        $this->assertSame('full', $student->recommendations()->firstOrFail()->basis);
+        $this->assertNull(session('interest'));
+        $this->get('/questionnaire')->assertOk()->assertSee('Your six interest areas');
     }
 
     public function test_open_access_opens_the_admin_area_without_credentials(): void

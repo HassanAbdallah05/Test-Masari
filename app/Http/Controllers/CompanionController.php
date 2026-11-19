@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Chat;
 use App\Models\User;
 use App\Services\Assistant\CompanionInterview;
+use App\Services\Assistant\InterestInterview;
 use App\Services\Assistant\JourneyGuide;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,7 +28,11 @@ class CompanionController extends Controller
                 'options' => [['label' => __('Get started'), 'url' => route('register')], ['label' => __('Log in'), 'url' => route('login')]]];
         }
         if ($user->profile->onboarded_at !== null) {
-            return app(JourneyGuide::class)->step($user);
+            // An interest interview that was started and not stopped carries on where it was.
+            $interest = $request->session()->get('interest');
+
+            return (is_array($interest) && ! $request->session()->get('interest_paused') ? app(InterestInterview::class)->current($interest) : null)
+                ?? app(JourneyGuide::class)->step($user);
         }
 
         return app(CompanionInterview::class)->current($request->session()->get('interview', []), $user);
@@ -67,10 +72,42 @@ class CompanionController extends Controller
     }
 
     /** One answer from the student: to an interview question, or to one of the guide's options. */
-    public function answer(Request $request, CompanionInterview $interview, JourneyGuide $guide)
+    public function answer(Request $request, CompanionInterview $interview, JourneyGuide $guide, InterestInterview $interest)
     {
         $data = $request->validate(['key' => ['nullable', 'string', 'max:30'], 'value' => ['nullable'], 'answer' => ['nullable', 'string', 'max:30'], 'label' => ['nullable', 'string', 'max:200']]);
         $user = $request->user();
+        $student = $user && ! $user->isAdmin();
+
+        // The interest interview: starting it, starting it again, stopping, and each of its 30 answers.
+        if ($student && in_array($data['answer'] ?? null, ['interest_start', 'interest_again'], true)) {
+            $kept = $data['answer'] === 'interest_start' ? (array) $request->session()->get('interest', []) : [];
+            $request->session()->put('interest', $kept);
+            $request->session()->forget('interest_paused');
+
+            return response()->json($this->remember($request, $data['label'] ?? null, $interest->current($kept) ?? $interest->finish($user, $kept)));
+        }
+        if ($student && ($data['answer'] ?? null) === 'interest_stop') {
+            $request->session()->put('interest_paused', true);
+
+            return response()->json($this->remember($request, $data['label'] ?? null,
+                ['text' => __('No problem. Your answers so far are kept, and you can continue whenever you like.')] + $guide->step($user)));
+        }
+        if ($student && ($item = $interest->item((string) ($data['key'] ?? '')))) {
+            $level = $interest->read($data['value'] ?? null);
+            if ($level === null) {
+                return response()->json(['message' => __('I could not tell how much you would enjoy that. Tap one of the answers, or say it another way.')], 422);
+            }
+            $answers = (array) $request->session()->get('interest', []);
+            $answers[$item] = $level;
+            $request->session()->put('interest', $answers);
+            $next = $interest->current($answers);
+            if (! $next) {
+                $next = $interest->finish($user, $answers);
+                $request->session()->forget(['interest', 'interest_paused']);
+            }
+
+            return response()->json($this->remember($request, $data['label'] ?? null, $next));
+        }
 
         if (empty($data['key'])) {
             return response()->json($this->remember($request, $data['label'] ?? null, $guide->step($user, $data['answer'] ?? null)));

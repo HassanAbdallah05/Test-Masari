@@ -6,7 +6,7 @@ $links = [
     ['admin.majors', 'admin.majors*', __('Majors'), 'book'],
     ['admin.careers', 'admin.careers*', __('Careers'), 'briefcase'],
     ['admin.scholarships', 'admin.scholarships*', __('Scholarships'), 'award'],
-    ['admin.riasec', 'admin.riasec*', __('RIASEC mappings'), 'sparkle'],
+    ['admin.riasec', 'admin.riasec*', __('RIASEC mappings'), 'compass'],
     ['admin.updates', 'admin.updates*', __('Data updates'), 'upload'],
 ];
 @endphp

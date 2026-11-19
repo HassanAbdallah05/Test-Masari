@@ -50,7 +50,7 @@ $fields = collect(\App\Services\AdmissionEvaluator::fields())->map(fn ($label, $
                 @endforeach
             </div>
             <div class="mt-8 flex flex-wrap gap-2">
-                <a href="{{ route('recommendations') }}" class="btn btn-primary"><x-icon name="sparkle" :size="18" />{{ __('Find majors that match me') }}</a>
+                <a href="{{ route('recommendations') }}" class="btn btn-primary"><x-icon name="compass" :size="18" />{{ __('Find majors that match me') }}</a>
                 <a href="{{ route('profile') }}" class="btn btn-white">{{ __('Update my profile') }}</a>
             </div>
         @else

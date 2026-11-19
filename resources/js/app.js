@@ -3,30 +3,6 @@ import collapse from '@alpinejs/collapse';
 
 Alpine.plugin(collapse);
 
-// Majors picked for comparison last for this visit only and belong to whoever is signed in, so
-// a pick never carries over to another account or shows up before anyone has chosen one.
-const compareKey = 'masari.compare.' + (document.querySelector('meta[name="masari-user"]')?.content || 'guest');
-Alpine.store('compare', {
-    ids: [],
-    max: 3,
-    init() {
-        try {
-            localStorage.removeItem('masari.compare');   // picks used to be kept for good
-            this.ids = JSON.parse(sessionStorage.getItem(compareKey) || '[]').filter(Number.isInteger).slice(0, this.max);
-        } catch { this.ids = []; }
-    },
-    has(id) { return this.ids.includes(id); },
-    full() { return this.ids.length >= this.max; },
-    toggle(id) {
-        if (this.has(id)) this.ids = this.ids.filter((x) => x !== id);
-        else if (!this.full()) this.ids = [...this.ids, id];
-        this.save();
-    },
-    set(ids) { this.ids = ids.slice(0, this.max); this.save(); },
-    save() { try { sessionStorage.setItem(compareKey, JSON.stringify(this.ids)); } catch { /* storage unavailable */ } },
-    url(base) { return base + (this.ids.length ? '?ids=' + this.ids.join(',') : ''); },
-});
-
 // Background theme, remembered in this browser. The <head> script applies it before first paint.
 Alpine.store('theme', {
     list: ['masari', 'chalk', 'sand', 'mint', 'sky', 'rose', 'night', 'dusk'],
@@ -97,7 +73,7 @@ Alpine.data('assistant', ({ opener }) => ({
 // said. Tapped and typed answers go to the server, which replies with the next question or message.
 // Typing while it waits for a tap asks a free question. `start` is what the student tapped or typed
 // on another page to get here, and is sent as soon as the page opens.
-Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, name, renameUrl, pet, petUrl, fileUrl, skipped, none }) => ({
+Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, name, renameUrl, pet, petUrl, skipped, none }) => ({
     q: first, thread: history.length ? [...history] : [first], picked: [], input: '', busy: false, error: '', name, draft: name, renameUrl, naming: false, pet, choosing: !pet,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
 
@@ -109,7 +85,7 @@ Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, 
         if (start.q) { this.input = start.q; this.submit(); }
         else this.choose({ label: start.label || '', value: start.value, answer: start.answer });
     },
-    typed() { return this.q.type === 'number' || this.q.type === 'text'; },
+    typed() { return ['number', 'text', 'scale'].includes(this.q.type); },
     say(text) { this.thread.push({ role: 'user', text }); this.scroll(); },
     choose(o) { if (o.label) this.say(o.label); this.post(url, o.value !== undefined ? { key: this.q.key, value: o.value, label: o.label } : { answer: o.answer, label: o.label }); },
     toggle(value) { this.picked = this.picked.includes(value) ? this.picked.filter((v) => v !== value) : [...this.picked, value]; },
@@ -146,28 +122,6 @@ Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, 
     async pick(key) {
         const res = await fetch(petUrl, { method: 'PUT', headers: this.headers, body: JSON.stringify({ pet: key }) });
         if (res.ok) window.location.reload();
-    },
-    // A PDF goes to the student's own files; the reply links back to it.
-    async upload() {
-        const file = this.$refs.file.files[0];
-        if (!file) return;
-        this.$refs.file.value = '';
-        this.say(file.name);
-        const form = new FormData();
-        form.append('file', file);
-        this.busy = true; this.error = '';
-        try {
-            const res = await fetch(fileUrl, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf }, body: form });
-            const reply = await res.json();
-            if (!res.ok) throw new Error(reply.errors?.file?.[0] || reply.message || res.status);
-            this.thread.push(reply);
-        } catch (e) {
-            this.thread.pop();
-            this.error = e.message;
-        } finally {
-            this.busy = false;
-            this.scroll();
-        }
     },
     // The student gives the companion a name of their own.
     async rename() {

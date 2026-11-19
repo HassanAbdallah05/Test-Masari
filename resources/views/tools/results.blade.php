@@ -22,7 +22,7 @@ $stateIcon = ['ok' => ['check', 'bg-ok-bg text-ok'], 'fail' => ['x', 'bg-bad-bg 
             @if ($count('insufficient')){{ trans_choice('{1} :count check is waiting for information.|[2,*] :count checks are waiting for information.', $count('insufficient'), ['count' => $count('insufficient')]) }}@endif
             @if (session('recommendations_updated')){{ __('Your recommendations were updated to match.') }}@endif
             <x-slot:actions>
-                <a href="{{ route($hasAssessment ? 'recommendations' : 'questionnaire') }}" class="btn btn-primary btn-sm"><x-icon name="sparkle" :size="16" />{{ $hasAssessment ? __('See my recommendations') : __('Find majors that match me') }}</a>
+                <a href="{{ route($hasAssessment ? 'recommendations' : 'questionnaire') }}" class="btn btn-primary btn-sm"><x-icon name="compass" :size="16" />{{ $hasAssessment ? __('See my recommendations') : __('Find majors that match me') }}</a>
             </x-slot:actions>
         </x-done>
     @endif
@@ -92,8 +92,7 @@ $stateIcon = ['ok' => ['check', 'bg-ok-bg text-ok'], 'fail' => ['x', 'bg-bad-bg 
                         @endif
                         <div class="mt-4 flex flex-wrap gap-2">
                             <a href="{{ route('majors.show', $m) }}" class="btn btn-white btn-sm">{{ __('View details') }}</a>
-                            <button type="button" class="btn btn-white btn-sm" @click="$store.compare.toggle({{ $m->id }})" :aria-pressed="$store.compare.has({{ $m->id }})" :disabled="!$store.compare.has({{ $m->id }}) && $store.compare.full()">
-                                <x-icon name="columns" :size="16" /><span x-text="$store.compare.has({{ $m->id }}) ? @js(__('Added to compare')) : @js(__('Compare major'))">{{ __('Compare major') }}</span></button>
+                            <a href="{{ route('majors.index', ['compare' => $m->id]) }}" class="btn btn-white btn-sm">{{ __('Compare') }}</a>
                             <x-save-button :major="$m" :saved="in_array($m->id, $savedIds)" :small="true" />
                             @if ($s === 'not_met')<a href="{{ route('majors.index') }}" class="btn btn-quiet btn-sm">{{ __('Explore other majors') }}</a>@endif
                         </div>
@@ -107,7 +106,7 @@ $stateIcon = ['ok' => ['check', 'bg-ok-bg text-ok'], 'fail' => ['x', 'bg-bad-bg 
 
     {{-- Ways to continue --}}
     <div class="mt-5 flex flex-wrap gap-2">
-        <a href="{{ route($hasAssessment ? 'recommendations' : 'questionnaire') }}" class="btn btn-primary"><x-icon name="sparkle" :size="18" />{{ $hasAssessment ? __('See my recommendations') : __('Find majors that match me') }}</a>
+        <a href="{{ route($hasAssessment ? 'recommendations' : 'questionnaire') }}" class="btn btn-primary"><x-icon name="compass" :size="18" />{{ $hasAssessment ? __('See my recommendations') : __('Find majors that match me') }}</a>
         <a href="{{ route('majors.index') }}" class="btn btn-white">{{ __('Explore other majors') }}</a>
     </div>
 </div>

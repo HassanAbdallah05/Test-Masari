@@ -12,12 +12,11 @@ $done = session('done');
     <x-page-head :title="__('Major recommendations')" :back="route('dashboard')" :backLabel="__('Dashboard')" />
 
     @if ($done && $latest)
-        <x-done class="mb-6" :title="$done === 'discovery' ? __('Quick Discovery complete') : __('Questionnaire complete')">
-            {{ $done === 'discovery' ? __('Your answers are saved. Your preliminary suggestions are below.') : __('All 30 answers are saved and your majors are ranked below.') }}
+        <x-done class="mb-6" :title="__('Questionnaire complete')">
+            {{ __('All 30 answers are saved and your majors are ranked below.') }}
             <x-slot:actions>
                 <a href="#matches" class="btn btn-primary btn-sm">{{ __('See my majors') }}<x-icon name="arrow" :size="16" class="rotate-90" /></a>
-                @if ($done === 'discovery')<a href="{{ route('questionnaire') }}" class="btn btn-white btn-sm">{{ __('Take the full questionnaire') }}</a>
-                @else<a href="{{ route('questionnaire') }}" class="btn btn-white btn-sm">{{ __('See my six interest scores') }}</a>@endif
+                <a href="{{ route('questionnaire') }}" class="btn btn-white btn-sm">{{ __('See my six interest scores') }}</a>
             </x-slot:actions>
         </x-done>
     @endif
@@ -31,23 +30,15 @@ $done = session('done');
 
     @error('generate')<p class="mt-4 rounded-card bg-bad-bg px-4 py-3 text-sm font-medium text-bad" role="alert">{{ $message }}</p>@enderror
 
-    {{-- Two ways to get suggestions. Each card is one press. --}}
-    <div class="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4">
-        <a href="{{ route('discovery') }}" class="feature feature-row feature-green group">
-            <span class="feature-icon"><x-icon name="sparkle" :size="24" /></span>
-            <span class="min-w-0 grow">
-                <span class="flex flex-wrap items-center gap-2"><span class="text-base font-semibold">{{ __('Quick Discovery') }}</span><span class="badge badge-warn">{{ __('Preliminary') }}</span></span>
-            </span>
-            <span class="feature-go" aria-hidden="true"><x-icon name="arrow" :size="16" /></span>
-        </a>
-
+    {{-- One way to get a ranking: the questionnaire. --}}
+    <div class="mt-6">
         @php $ready = $assessment && ! $blockers; @endphp
         @if ($ready)<form method="POST" action="{{ route('recommendations.generate') }}" x-data="{ busy: false }" @submit="busy = true" class="contents">@csrf @endif
-        <{{ $ready ? 'button' : 'a' }} @if ($ready) :disabled="busy" @else href="{{ route('questionnaire', $assessment ? ['retake' => 1] : []) }}" @endif class="feature feature-row feature-orange group w-full">
+        <{{ $ready ? 'button' : 'a' }} @if ($ready) :disabled="busy" @else href="{{ route('questionnaire', $assessment ? ['retake' => 1] : []) }}" @endif class="feature feature-row group w-full">
             <span class="feature-icon"><x-icon name="grid" :size="24" /></span>
             <span class="min-w-0 grow">
-                <span class="block text-base font-semibold">{{ $ready ? __('Rank from my questionnaire') : __('Full interest assessment') }}</span>
-                <span class="mt-0.5 block text-sm text-muted">{{ $assessment && $blockers ? implode(' ', $blockers) : ($ready ? __('Uses your saved answers.') : __('30 questions, 5 minutes')) }}</span>
+                <span class="block text-base font-semibold">{{ $ready ? __('Rank from my questionnaire') : __('Answer 30 questions with Masari') }}</span>
+                <span class="mt-0.5 block text-sm text-muted">{{ $assessment && $blockers ? implode(' ', $blockers) : ($ready ? __('Uses your saved answers.') : __('Masari asks, you answer, and it works out your interests.')) }}</span>
             </span>
             <span class="feature-go" aria-hidden="true"><x-icon name="arrow" :size="16" /></span>
         </{{ $ready ? 'button' : 'a' }}>
@@ -57,7 +48,7 @@ $done = session('done');
     @if ($latest)
         @php $quick = $latest->basis === 'quick'; @endphp
         <div id="matches" class="mt-8 flex scroll-mt-24 flex-wrap items-center gap-2">
-            <h2 class="h-section">{{ $quick ? __('Quick Discovery suggestions') : __('Full RIASEC recommendations') }}</h2>
+            <h2 class="h-section">{{ $quick ? __('Preliminary suggestions') : __('Your recommended majors') }}</h2>
             @if ($quick)<span class="badge badge-warn">{{ __('Preliminary') }}</span>@endif
         </div>
         @unless ($quick)
@@ -79,8 +70,7 @@ $done = session('done');
                             <h2 class="text-xl font-semibold"><a href="{{ route('majors.show', $m) }}" class="hover:text-iris">{{ $m->t('name') }}</a></h2>
                             <p class="text-sm text-muted">{{ $m->college->t('name') }}</p>
                         </div>
-                        <button type="button" x-data class="btn btn-white btn-sm" @click="$store.compare.toggle({{ $m->id }})" :aria-pressed="$store.compare.has({{ $m->id }})" :disabled="!$store.compare.has({{ $m->id }}) && $store.compare.full()">
-                            <x-icon name="columns" :size="16" /><span x-text="$store.compare.has({{ $m->id }}) ? @js(__('Added to compare')) : @js(__('Compare major'))">{{ __('Compare major') }}</span></button>
+                        <a href="{{ route('majors.index', ['compare' => $m->id]) }}" class="btn btn-white btn-sm">{{ __('Compare') }}</a>
                         <x-save-button :major="$m" :saved="in_array($m->id, $savedIds)" :small="true" />
                     </div>
 
