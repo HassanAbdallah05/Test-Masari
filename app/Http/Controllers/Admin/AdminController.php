@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityTag;
 use App\Models\Career;
 use App\Models\College;
 use App\Models\DataUpdate;
 use App\Models\Major;
+use App\Models\MajorTagLink;
 use App\Models\RiasecMapping;
 use App\Models\Scholarship;
 use Illuminate\Http\Request;
@@ -235,6 +237,36 @@ class AdminController extends Controller
     }
 
     // ── RIASEC mapping review ────────────────────────────────────────────
+    /** Interest tags and the major links proposed for them, waiting ones first. */
+    public function tags()
+    {
+        $order = "case status when 'pending' then 0 else 1 end";
+
+        return view('admin.tags', [
+            'tags' => ActivityTag::withCount('links')->orderByRaw($order)->orderBy('name_en')->get(),
+            'links' => MajorTagLink::with(['major', 'tag', 'course', 'approver'])->orderByRaw($order)->orderBy('major_id')->get(),
+        ]);
+    }
+
+    /** Activates or retires a tag. Retiring needs a written reason; a retired tag leaves the ranking at once. */
+    public function reviewTag(Request $request, ActivityTag $tag)
+    {
+        $data = $request->validate(['decision' => ['required', Rule::in(['active', 'retired'])], 'reason' => ['required_if:decision,retired', 'nullable', 'string', 'max:500']]);
+        $tag->update(['status' => $data['decision'], 'retired_reason' => $data['decision'] === 'retired' ? $data['reason'] : null]);
+
+        return $this->done('admin.tags', $data['decision'] === 'active' ? __('Tag activated.') : __('Tag retired.'));
+    }
+
+    /** Approves or rejects one major-tag link. Only approved links of active tags count in the ranking. */
+    public function reviewLink(Request $request, MajorTagLink $link)
+    {
+        $data = $request->validate(['decision' => ['required', Rule::in(['approved', 'rejected'])], 'course_category' => ['required', Rule::in(['required', 'elective'])]]);
+        $approved = $data['decision'] === 'approved';
+        $link->update(['status' => $data['decision'], 'course_category' => $data['course_category'], 'approved_at' => $approved ? now() : null, 'approved_by' => $approved ? $request->user()->id : null]);
+
+        return $this->done('admin.tags', $approved ? __('Link approved.') : __('Link rejected. It is not used in the ranking.'));
+    }
+
     public function riasec()
     {
         return view('admin.riasec', ['mappings' => RiasecMapping::with(['major.college', 'reviewer'])

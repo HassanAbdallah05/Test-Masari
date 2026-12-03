@@ -3,150 +3,111 @@
 
 @section('content')
 @php
-$dim = fn ($d) => __(config("masari.riasec.$d.0"));
-$interestOnly = ! \App\Services\AdmissionEvaluator::canSitAptitude($in['stage'] ?? null);
 $loc = app()->getLocale() === 'ar' ? 'ar' : 'en';
-$done = session('done');
+$tagged = $latest?->basis === 'tags';
+$start = route('chat', ['answer' => $latest ? 'discover_again' : 'discover_start', 'label' => __('Find majors that match me')]);
 @endphp
 <div class="wrap max-w-[920px]">
     <x-page-head :title="__('Major recommendations')" :back="route('dashboard')" :backLabel="__('Dashboard')" />
 
-    @if ($done && $latest)
-        <x-done class="mb-6" :title="__('Questionnaire complete')">
-            {{ __('All 30 answers are saved and your majors are ranked below.') }}
-            <x-slot:actions>
-                <a href="#matches" class="btn btn-primary btn-sm">{{ __('See my majors') }}<x-icon name="arrow" :size="16" class="rotate-90" /></a>
-                <a href="{{ route('questionnaire') }}" class="btn btn-white btn-sm">{{ __('See my six interest scores') }}</a>
-            </x-slot:actions>
-        </x-done>
-    @endif
+    <x-notice tone="warn">{{ __('Preliminary suggestions. The interest tags and their course links are sample records, not Kuwait University data.') }}</x-notice>
 
-    <x-notice tone="warn">{{ __('Demo ranking. AI not connected yet.') }}</x-notice>
-
-    <div class="mt-4 flex flex-wrap gap-2">
-        <span class="badge badge-ok">{{ __('Interest suitability: Available') }}</span>
-        <span class="badge badge-neutral">{{ ($in['stage'] ?? null) === 'ku' ? __('Transfer: Not checked') : ($interestOnly ? __('Admission: Not checked') : __('Eligibility: Checked separately')) }}</span>
-    </div>
-
-    @error('generate')<p class="mt-4 rounded-card bg-bad-bg px-4 py-3 text-sm font-medium text-bad" role="alert">{{ $message }}</p>@enderror
-
-    {{-- One way to get a ranking: the questionnaire. --}}
-    <div class="mt-6">
-        @php $ready = $assessment && ! $blockers; @endphp
-        @if ($ready)<form method="POST" action="{{ route('recommendations.generate') }}" x-data="{ busy: false }" @submit="busy = true" class="contents">@csrf @endif
-        <{{ $ready ? 'button' : 'a' }} @if ($ready) :disabled="busy" @else href="{{ route('questionnaire', $assessment ? ['retake' => 1] : []) }}" @endif class="feature feature-row group w-full">
-            <span class="feature-icon"><x-icon name="grid" :size="24" /></span>
-            <span class="min-w-0 grow">
-                <span class="block text-base font-semibold">{{ $ready ? __('Rank from my questionnaire') : __('Answer 30 questions with Masari') }}</span>
-                <span class="mt-0.5 block text-sm text-muted">{{ $assessment && $blockers ? implode(' ', $blockers) : ($ready ? __('Uses your saved answers.') : __('Masari asks, you answer, and it works out your interests.')) }}</span>
-            </span>
-            <span class="feature-go" aria-hidden="true"><x-icon name="arrow" :size="16" /></span>
-        </{{ $ready ? 'button' : 'a' }}>
-        @if ($ready)</form>@endif
-    </div>
+    <a href="{{ $start }}" class="feature feature-row group mt-6 w-full">
+        <span class="feature-icon"><x-icon name="compass" :size="24" /></span>
+        <span class="min-w-0 grow">
+            <span class="block text-base font-semibold">{{ $latest ? __('Tell Masari about your interests again') : __('Tell Masari what you enjoy') }}</span>
+            <span class="mt-0.5 block text-sm text-muted">{{ __('Up to five short questions in the chat. You can skip them.') }}</span>
+        </span>
+        <span class="feature-go" aria-hidden="true"><x-icon name="arrow" :size="16" /></span>
+    </a>
 
     @if ($latest)
-        @php $quick = $latest->basis === 'quick'; @endphp
         <div id="matches" class="mt-8 flex scroll-mt-24 flex-wrap items-center gap-2">
-            <h2 class="h-section">{{ $quick ? __('Preliminary suggestions') : __('Your recommended majors') }}</h2>
-            @if ($quick)<span class="badge badge-warn">{{ __('Preliminary') }}</span>@endif
+            <h2 class="h-section">{{ __('Your suggested majors') }}</h2>
+            <span class="badge badge-warn">{{ __('Preliminary') }}</span>
         </div>
-        @unless ($quick)
-            <p class="mt-2 text-sm text-muted">
-                @if ($eligibleOnly){{ __('Chosen from the majors whose checked requirements you meet.') }} <a href="{{ route('calculator.results') }}" class="link font-semibold">{{ __('See every eligible major') }}</a>
-                @elseif (! $interestOnly && ! $hasCheck){{ __('Chosen from every major. Run the eligibility check to narrow the list to majors you qualify for.') }} <a href="{{ route('calculator') }}" class="link font-semibold">{{ __('Check my eligibility') }}</a>
-                @else{{ __('Chosen from every major with an approved interest profile.') }}@endif
-            </p>
-        @endunless
+        <p class="mt-2 text-sm text-muted">{{ __('Suggested :date from your interests only. Grades and eligibility did not affect the order.', ['date' => $latest->created_at->translatedFormat('j M Y, H:i')]) }}</p>
+
+        @if ($tagged && ($latest->inputs['interests'] ?? []))
+            <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
+                <span class="text-muted">{{ __('What Masari understood') }}</span>
+                @foreach ($latest->inputs['interests'] as $i)
+                    <span class="badge {{ $i['stance'] === 'avoid' ? 'badge-neutral' : 'badge-iris' }}">{{ $i["tag_$loc"] ?: $i['tag_en'] }} · {{ $i['stance'] === 'avoid' ? __('Wants to avoid') : __(ucfirst($i['strength']).' interest') }}</span>
+                @endforeach
+            </div>
+        @endif
+
         <ol class="mt-4 space-y-4">
             @foreach ($latest->items as $item)
                 @php $m = $majors[$item['major_id']] ?? null; @endphp
                 @continue(! $m)
-                @php $check = $evaluator->evaluate($in, $m); @endphp
-                <li class="card card-link">
+                <li class="card">
                     <div class="flex flex-wrap items-start gap-4">
-                        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-iris text-lg font-bold text-white" aria-label="{{ __('Rank :n', ['n' => $item['rank']]) }}">{{ $item['rank'] }}</span>
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-iris font-semibold text-white" aria-label="{{ __('Rank :n', ['n' => $item['rank']]) }}">{{ $item['rank'] }}</span>
                         <div class="min-w-0 grow basis-60">
-                            <h2 class="text-xl font-semibold"><a href="{{ route('majors.show', $m) }}" class="hover:text-iris">{{ $m->t('name') }}</a></h2>
+                            <h3 class="text-xl font-semibold"><a href="{{ route('majors.show', $m) }}" class="hover:text-iris">{{ $m->t('name') }}</a></h3>
                             <p class="text-sm text-muted">{{ $m->college->t('name') }}</p>
                         </div>
                         <a href="{{ route('majors.index', ['compare' => $m->id]) }}" class="btn btn-white btn-sm">{{ __('Compare') }}</a>
                         <x-save-button :major="$m" :saved="in_array($m->id, $savedIds)" :small="true" />
                     </div>
 
-                    <div class="mt-5 grid gap-4 sm:grid-cols-2">
-                        <div class="rounded-card bg-canvas p-4">
-                            <p class="text-sm font-semibold">{{ __('Interest alignment') }}</p>
-                            <p class="mt-1.5 text-sm leading-5 text-deep">
-                                @if ($quick)
-                                    @php
-                                    $why = array_filter([
-                                        ($item['reasons']['interests'] ?? []) ? __('Your interests: :list', ['list' => collect($item['reasons']['interests'])->map(fn ($v) => __($v))->join(__(', '))]) : null,
-                                        ($item['reasons']['subjects'] ?? []) ? __('Your subjects: :list', ['list' => collect($item['reasons']['subjects'])->map(fn ($v) => __($v))->join(__(', '))]) : null,
-                                        ($item['reasons']['activities'] ?? []) ? __('Activities you chose fit this major.') : null,
-                                        ($item['reasons']['field'] ?? false) ? __('The field you preferred.') : null,
-                                        ($item['reasons']['career'] ?? null) && ($named = $m->careers->firstWhere('id', $item['reasons']['career'])) ? __('Leads to a career you mentioned: :career.', ['career' => $named->t('title')]) : null,
-                                    ]);
-                                    @endphp
-                                    {{ implode(' ', $why) }}
-                                @elseif (count($item['shared']))
-                                    {{ __('Shared with your top interests.') }}
-                                @else
-                                    {{ __('Closest overall interest pattern among the remaining majors.') }}
-                                @endif
-                            </p>
-                            <div class="mt-3 flex flex-wrap gap-1.5">@foreach ($item['shared'] as $d)<span class="badge badge-iris">{{ $dim($d) }}</span>@endforeach</div>
+                    @if ($tagged)
+                        <div class="mt-5">
+                            <p class="text-sm font-semibold">{{ __('Why this major') }}</p>
+                            <ul class="mt-2 space-y-2 text-sm">
+                                @foreach ($item['evidence'] as $e)
+                                    <li class="rounded-control bg-canvas px-3 py-2.5">
+                                        <p class="text-deep">{{ __('You mentioned :tag.', ['tag' => $e["tag_$loc"]]) }}
+                                            <span class="font-semibold">{{ $e["course_$loc"] }}</span>
+                                            <span class="badge badge-neutral ms-1">{{ __(ucfirst($e['category'])) }}</span>
+                                            <span class="badge badge-iris">{{ __(ucfirst($e['strength']).' interest') }}</span></p>
+                                        <p class="mt-1 text-xs text-muted">{{ __('Source') }}: {{ $e['is_sample'] ? __('Sample record') : $e['source'] }}</p>
+                                    </li>
+                                @endforeach
+                            </ul>
                         </div>
-                        <div class="rounded-card bg-canvas p-4">
-                            <p class="text-sm font-semibold">{{ ($in['stage'] ?? null) === 'ku' ? __('Transfer') : __('Academic eligibility') }}</p>
-                            <div class="mt-2"><x-status :status="$check['status']" /></div>
-                            <p class="mt-2 text-sm leading-5 text-deep">
-                                @if ($check['status'] === 'not_checked'){{ ($in['stage'] ?? null) === 'ku' ? __('Transfer rules are not in Masari yet.') : __('Admission is checked from Grade 12') }}
-                                @elseif ($check['equivalent'] !== null){{ __('Equivalent :value', ['value' => number_format($check['equivalent'], 2).'%']) }}@endif
-
-                            </p>
-                        </div>
-                    </div>
-
-                    {{-- Why this major: something the student enjoys, next to what they would study --}}
-                    @php $liked = collect($item['activities'] ?? [])->map(fn ($id) => $questions[$id][$loc] ?? null)->filter(); @endphp
-                    <div x-data="{ why: false }" class="mt-4">
-                        <button type="button" @click="why = !why" :aria-expanded="why" class="link inline-flex items-center gap-1.5 text-sm font-semibold"><x-icon name="help" :size="16" />{{ __('Why this major?') }}</button>
-                        <div x-cloak x-show="why" x-collapse.duration.200ms>
-                            <div class="mt-3 grid gap-4 rounded-card border border-line p-4 text-sm sm:grid-cols-2">
-                                <div>
-                                    <p class="font-semibold">{{ __('What you enjoy') }}</p>
-                                    <ul class="mt-2 space-y-1.5 text-deep">
-                                        @foreach ($liked as $text)<li class="cmp-item"><span class="cmp-dot"></span>{{ $text }}</li>@endforeach
-                                        @foreach ($item['reasons']['interests'] ?? [] as $v)<li class="cmp-item"><span class="cmp-dot"></span>{{ __($v) }}</li>@endforeach
-                                        @foreach ($item['reasons']['subjects'] ?? [] as $v)<li class="cmp-item"><span class="cmp-dot"></span>{{ __($v) }}</li>@endforeach
-                                        @foreach ($item['shared'] as $d)<li class="cmp-item"><span class="cmp-dot"></span>{{ __(config("masari.riasec.$d.1")) }}</li>@endforeach
-                                        @if ($liked->isEmpty() && empty($item['shared']) && empty($item['reasons']['interests'] ?? []) && empty($item['reasons']['subjects'] ?? []))<li class="text-muted">{{ __('Your overall pattern of answers, rather than one activity.') }}</li>@endif
-                                    </ul>
-                                </div>
-                                <div>
-                                    <p class="font-semibold">{{ __('What you would study') }}</p>
-                                    <ul class="mt-2 space-y-1.5 text-deep">
-                                        @forelse ($m->courses->take(4) as $c)<li class="cmp-item"><span class="cmp-dot"></span>{{ $c->t('name') }}</li>@empty<li class="text-muted">{{ __('Not yet available') }}</li>@endforelse
-                                    </ul>
-                                </div>
-                                @if (! $quick && $m->mapping?->t('evidence'))<p class="text-muted sm:col-span-2">{{ $m->mapping->t('evidence') }}</p>@endif
-                            </div>
-                        </div>
-                    </div>
-
-                    @if ($m->careers->isNotEmpty())
-                        <div class="mt-4 flex flex-wrap items-center gap-2 text-sm"><span class="text-muted">{{ __('Related careers') }}</span>
-                            @foreach ($m->careers as $c)<a href="{{ route('careers.show', $c) }}" class="badge badge-neutral transition-colors hover:bg-lilac hover:text-iris">{{ $c->t('title') }}</a>@endforeach</div>
+                    @else
+                        <p class="mt-4 text-sm text-muted">{{ __('This list was made with an earlier method and has no course evidence.') }}</p>
                     @endif
-                    <a href="{{ route('majors.show', $m) }}" class="link mt-4 inline-flex items-center gap-1 text-sm font-semibold">{{ __('View details') }}<x-icon name="arrow" :size="16" /></a>
+
+                    {{-- Suitability and admission are different questions: the status is shown, never used for the order. --}}
+                    <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-4 text-sm">
+                        @if ($stage === 'ku')
+                            <span class="text-muted">{{ __('Internal transfer') }}</span><span class="badge badge-neutral">{{ __('Transfer: Not checked') }}</span>
+                            <a href="{{ route('majors.show', $m) }}#admission" class="link font-semibold">{{ __('View transfer requirements') }}</a>
+                        @elseif (\App\Services\AdmissionEvaluator::canSitAptitude($stage))
+                            <span class="text-muted">{{ __('Admission, checked separately') }}</span><x-status :status="$evaluator->evaluate($in, $m)['status']" />
+                            <a href="{{ route('calculator') }}" class="link font-semibold">{{ __('Check my eligibility') }}</a>
+                        @else
+                            <span class="text-muted">{{ __('Admission') }}</span><span class="badge badge-neutral">{{ __('Admission: Not checked') }}</span>
+                            <a href="{{ route('majors.show', $m) }}#admission" class="link font-semibold">{{ __('Explore admission requirements') }}</a>
+                        @endif
+                    </div>
                 </li>
             @endforeach
         </ol>
 
-        <section class="mt-6 rounded-card border border-line bg-surface p-4 text-xs leading-5 text-muted">
-            <p><span class="font-semibold text-deep">{{ __('How this list was produced') }}</span> · {{ __('Generated :date', ['date' => $latest->created_at->translatedFormat('j M Y, H:i')]) }} · {{ __('Ranker') }}: {{ $latest->ranker }} · {{ __('Questionnaire') }}: {{ $latest->assessment_version ?? '—' }} · {{ __('Rules') }}: {{ $latest->rule_cycle ?? __('Not used') }}</p>
-            <p class="mt-1">{{ $quick ? __('Preliminary. Based on a few answers, not on an assessment. The choice is yours.') : __('Ordered by how closely your six interest scores follow each major\'s approved profile (Pearson correlation). It is not a percentage, a prediction or an eligibility result.') }} @unless ($quick){{ __('The same answers and scores give the same ranking.') }}@endunless</p>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs leading-5 text-muted">
+            <p>{{ __('Ranked by fixed rules, not by AI: a required course for a strong interest counts first, then a required course for a possible interest, then electives.') }}</p>
+            <x-delete-button :action="route('recommendations.forget', $latest)" :name="__('these suggestions')" />
+        </div>
+    @else
+        <x-empty icon="compass" :title="__('No suggestions yet')" class="mt-6">{{ __('Masari suggests up to five majors once it knows what you enjoy.') }}</x-empty>
+    @endif
+
+    @if ($history->isNotEmpty())
+        <section class="mt-10" aria-labelledby="rec-history">
+            <h2 id="rec-history" class="h-section">{{ __('Earlier suggestions') }}</h2>
+            <ul class="mt-4 divide-y divide-line rounded-card border border-line bg-surface">
+                @foreach ($history as $run)
+                    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                        <span class="min-w-0"><span class="block font-medium">{{ $run->created_at->translatedFormat('j M Y, H:i') }}</span>
+                            <span class="text-muted">{{ collect($run->items)->map(fn ($i) => ($majors[$i['major_id']] ?? null)?->t('name'))->filter()->join(__(', ')) }}</span></span>
+                        <x-delete-button :action="route('recommendations.forget', $run)" :name="$run->created_at->translatedFormat('j M Y')" />
+                    </li>
+                @endforeach
+            </ul>
         </section>
     @endif
 </div>

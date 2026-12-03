@@ -86,7 +86,7 @@ $made = [
         @if (config('masari.open_access'))
             <x-notice tone="warn" :title="__('Demo sign-in')">{{ __('During the demonstration there is no password, so anyone who knows a username can open that account. Enter sample grades if you prefer.') }}</x-notice>
         @endif
-        <p class="text-sm text-muted">{{ __('Masari is a graduation project. This page describes how it works today and will change as the project grows.') }}</p>
+        <p class="text-sm text-muted">{{ __('Masari is a graduation project.') }}</p>
     </div>
 </div>
 @endsection

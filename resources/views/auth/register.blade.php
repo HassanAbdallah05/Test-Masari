@@ -15,12 +15,12 @@
         <x-input name="email" type="email" :label="__('Email')" autocomplete="email" required />
         <x-input name="password" type="password" :label="__('Password')" autocomplete="new-password" required />
         <x-input name="password_confirmation" type="password" :label="__('Repeat password')" autocomplete="new-password" required />
-        <div>
-            <label class="flex items-start gap-2.5 text-sm leading-5"><input type="checkbox" name="privacy" value="1" class="mt-0.5 h-4 w-4 accent-iris" required @checked(old('privacy'))>
-                <span>{{ __('I understand Masari stores the academic information I enter and gives guidance only.') }}</span></label>
-            @error('privacy')<p class="field-error">{{ $message }}</p>@enderror
-        </div>
     @endunless
+    <div>
+        <label class="flex items-start gap-2.5 text-sm leading-5"><input type="checkbox" name="terms" value="1" class="mt-0.5 h-4 w-4 shrink-0 accent-iris" required @checked(old('terms'))>
+            <span>{{ __('I accept the') }} <a href="{{ route('data') }}" target="_blank" rel="noopener" class="link font-semibold">{{ __('Terms and Privacy Policy') }}</a></span></label>
+        @error('terms')<p class="field-error">{{ $message }}</p>@enderror
+    </div>
     <div class="flex justify-center pt-1"><button class="btn btn-primary min-w-48" :disabled="busy">{{ __('Get started') }}</button></div>
 </form>
 @endsection

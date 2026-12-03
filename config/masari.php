@@ -55,7 +55,7 @@ return [
         'model' => env('MASARI_AI_MODEL', 'claude-opus-5-5'),
         'functions' => [
             'assistant' => ['label' => 'AI Assistant', 'mode' => 'demo'],
-            'recommendations' => ['label' => 'AI Recommendations (Quick Discovery and Full RIASEC)', 'mode' => 'demo'],
+            'recommendations' => ['label' => 'Interest discovery in the chat (rule-based ranking)', 'mode' => 'demo'],
             'data_update' => ['label' => 'AI Data-Update Agent', 'mode' => 'manual'],
             'riasec_mapping' => ['label' => 'AI RIASEC Major Mapping', 'mode' => 'manual'],
         ],
@@ -73,6 +73,18 @@ return [
             'owl' => ['name' => 'Hikma', 'about' => 'A wise owl for careful choices.'],
             'sprout' => ['name' => 'Nabta', 'about' => 'A small sprout for new beginnings.'],
             'cat' => ['name' => 'Mishmish', 'about' => 'A curious cat for exploring.'],
+        ],
+    ],
+
+    // Interest discovery: broad topics the companion asks the student to narrow down, with the words that point to them.
+    'discovery' => [
+        'broad' => [
+            'technology' => ['technology', 'tech', 'computers', 'computer', 'it', 'تكنولوجيا', 'التكنولوجيا', 'تقنية', 'التقنية', 'حاسوب', 'كمبيوتر'],
+            'science' => ['science', 'sciences', 'علوم', 'العلوم'],
+            'engineering' => ['engineering', 'engineer', 'هندسة', 'الهندسة'],
+            'business' => ['commerce', 'economy', 'economics', 'اقتصاد', 'الاقتصاد'],
+            'the humanities' => ['humanities', 'arts', 'art', 'history', 'culture', 'آداب', 'فن', 'الفن', 'تاريخ', 'ثقافة'],
+            'health' => ['health', 'medicine', 'medical', 'صحة', 'الصحة', 'طب', 'الطب'],
         ],
     ],
 

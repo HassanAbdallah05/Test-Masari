@@ -40,10 +40,10 @@ $account = [
                             <p class="truncate px-3 pt-2 text-sm font-semibold">{{ $user->name }}</p>
                             <p class="truncate px-3 pb-2 text-xs text-muted">{{ $user->email }}</p>
                             @foreach (array_slice($account, 1) as [$route, $label, $icon])
-                                <a role="menuitem" href="{{ route($route) }}" class="flex items-center gap-2.5 rounded-control px-3 py-2 text-sm hover:bg-canvas"><x-icon :name="$icon" :size="18" />{{ $label }}</a>
+                                <a role="menuitem" href="{{ route($route) }}" class="block rounded-control px-3 py-2 text-sm hover:bg-canvas">{{ $label }}</a>
                             @endforeach
                             <form method="POST" action="{{ route('logout') }}" class="mt-1 border-t border-line pt-1">@csrf
-                                <button role="menuitem" class="flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-sm hover:bg-canvas"><x-icon name="logout" :size="18" />{{ __('Log out') }}</button>
+                                <button role="menuitem" class="block w-full rounded-control px-3 py-2 text-start text-sm hover:bg-canvas">{{ __('Log out') }}</button>
                             </form>
                         </div>
                     </div>
@@ -89,7 +89,7 @@ $account = [
                     <li><a class="hover:text-iris" href="{{ route('about') }}">{{ __('How Masari works') }}</a></li>
                     <li><a class="hover:text-iris" href="{{ route('data') }}">{{ __('How Masari uses your data') }}</a></li>
                     <li><a class="hover:text-iris" href="{{ route('about') }}#scope">{{ __('Available and planned features') }}</a></li>
-                    <li><a class="inline-flex items-center gap-1.5 hover:text-iris" href="{{ auth()->user()?->isAdmin() ? route('admin.dashboard') : route('admin.login') }}"><x-icon name="shield" :size="14" />{{ __('Admin area') }}</a></li>
+                    <li><a class="hover:text-iris" href="{{ auth()->user()?->isAdmin() ? route('admin.dashboard') : route('admin.login') }}">{{ __('Admin area') }}</a></li>
                 </ul>
             </div>
         </div>
@@ -133,16 +133,16 @@ $account = [
             </div>
             <ul class="grid grid-cols-2 gap-2">
                 @foreach (array_slice($nav, 2) as [$route, $match, $label, $icon])
-                    <li><a href="{{ route($route) }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium"><x-icon :name="$icon" class="text-muted" />{{ $label }}</a></li>
+                    <li><a href="{{ route($route) }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium">{{ $label }}</a></li>
                 @endforeach
                 @if ($isStudent)
                     @foreach (array_slice($account, 1) as [$route, $label, $icon])
-                        <li><a href="{{ route($route) }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium"><x-icon :name="$icon" class="text-muted" />{{ $label }}</a></li>
+                        <li><a href="{{ route($route) }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium">{{ $label }}</a></li>
                     @endforeach
                 @endif
-                <li><a href="{{ route('about') }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium"><x-icon name="info" class="text-muted" />{{ __('How Masari works') }}</a></li>
+                <li><a href="{{ route('about') }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium">{{ __('How Masari works') }}</a></li>
                 @unless ($isStudent)
-                    <li><a href="{{ $user ? route('admin.dashboard') : route('admin.login') }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium"><x-icon name="shield" class="text-muted" />{{ __('Admin area') }}</a></li>
+                    <li><a href="{{ $user ? route('admin.dashboard') : route('admin.login') }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium">{{ __('Admin area') }}</a></li>
                 @endunless
             </ul>
             <div class="mt-4 flex items-center justify-between gap-2 border-t border-line pt-4">

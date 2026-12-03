@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Chat;
 use App\Models\User;
 use App\Services\Assistant\CompanionInterview;
+use App\Services\Assistant\InterestDiscovery;
 use App\Services\Assistant\InterestInterview;
 use App\Services\Assistant\JourneyGuide;
 use Illuminate\Http\Request;
@@ -28,6 +29,10 @@ class CompanionController extends Controller
                 'options' => [['label' => __('Get started'), 'url' => route('register')], ['label' => __('Log in'), 'url' => route('login')]]];
         }
         if ($user->profile->onboarded_at !== null) {
+            // Interest discovery in progress carries on with its next question.
+            if (is_array($state = $request->session()->get('discovery')) && ($question = app(InterestDiscovery::class)->current($state))) {
+                return $question;
+            }
             // An interest interview that was started and not stopped carries on where it was.
             $interest = $request->session()->get('interest');
 
@@ -72,21 +77,45 @@ class CompanionController extends Controller
     }
 
     /** One answer from the student: to an interview question, or to one of the guide's options. */
-    public function answer(Request $request, CompanionInterview $interview, JourneyGuide $guide, InterestInterview $interest)
+    public function answer(Request $request, CompanionInterview $interview, JourneyGuide $guide, InterestInterview $interest, InterestDiscovery $discovery)
     {
         $data = $request->validate(['key' => ['nullable', 'string', 'max:30'], 'value' => ['nullable'], 'answer' => ['nullable', 'string', 'max:30'], 'label' => ['nullable', 'string', 'max:200']]);
         $user = $request->user();
         $student = $user && ! $user->isAdmin();
 
-        // The interest interview: starting it, starting it again, stopping, and each of its 30 answers.
-        if ($student && in_array($data['answer'] ?? null, ['interest_start', 'interest_again'], true)) {
-            $kept = $data['answer'] === 'interest_start' ? (array) $request->session()->get('interest', []) : [];
+        // Interest discovery: up to five short questions, then majors ranked from what the student said.
+        if ($student && in_array($data['answer'] ?? null, ['discover_start', 'discover_again'], true)) {
+            $state = $discovery->start();
+            $next = $discovery->current($state);
+            $request->session()->put('discovery', $state);
+
+            return response()->json($this->remember($request, $data['label'] ?? null, $next));
+        }
+        if ($student && ($data['key'] ?? null) === 'discover' && is_array($state = $request->session()->get('discovery'))) {
+            $value = $data['value'] ?? null;
+            if ($value !== 'skip' && (! is_string($value) || trim($value) === '')) {
+                return response()->json(['message' => __('That answer does not fit the question. Try again.')], 422);
+            }
+            $state = $value === 'skip' ? ['skipped' => true] + $state : $discovery->accept($state, $value);
+            $next = $value === 'skip' ? null : $discovery->current($state);
+            $request->session()->put('discovery', $state);
+            if (! $next) {
+                $next = $discovery->finish($user, $state);
+                $request->session()->forget('discovery');
+            }
+
+            return response()->json($this->remember($request, $data['label'] ?? null, $next));
+        }
+
+        // The optional 30-question interest profiler: starting it, starting it again, stopping, and each of its 30 answers.
+        if ($student && in_array($data['answer'] ?? null, ['profiler_start', 'profiler_again'], true)) {
+            $kept = $data['answer'] === 'profiler_start' ? (array) $request->session()->get('interest', []) : [];
             $request->session()->put('interest', $kept);
             $request->session()->forget('interest_paused');
 
             return response()->json($this->remember($request, $data['label'] ?? null, $interest->current($kept) ?? $interest->finish($user, $kept)));
         }
-        if ($student && ($data['answer'] ?? null) === 'interest_stop') {
+        if ($student && ($data['answer'] ?? null) === 'profiler_stop') {
             $request->session()->put('interest_paused', true);
 
             return response()->json($this->remember($request, $data['label'] ?? null,

@@ -7,14 +7,13 @@ $fields = collect(\App\Services\AdmissionEvaluator::fields())->map(fn ($label, $
 @endphp
 <div class="wrap">
     <x-page-head :title="$plan->isNotEmpty() ? __('Plan ahead for admission') : __('Check my eligibility')" />
-    @if ($canSit)<x-agent-ask class="mb-6">{{ __('Which scores do you have? An empty field never counts as zero.') }}</x-agent-ask>@endif
 
     @unless ($canSit)
         @php $ku = $profile->stage === 'ku'; @endphp
         @if ($plan->isNotEmpty())
             {{-- Grade 10 and 11: nothing can be checked yet, so show what each major will ask for --}}
             <x-notice>{{ __('The eligibility check opens in Grade 12, when aptitude tests can be taken. Until then, this is what each major asks for and what you will need to have ready.') }}</x-notice>
-            <div class="mt-4 flex flex-wrap gap-2"><span class="badge badge-ok">{{ __('Interest suitability: Available') }}</span><span class="badge badge-neutral">{{ __('Admission: Not checked') }}</span></div>
+            <div class="mt-4 flex flex-wrap gap-2"><span class="badge badge-neutral">{{ __('Admission: Not checked') }}</span></div>
 
             <div class="mt-6 space-y-3">
                 @foreach ($plan as $row)
@@ -56,7 +55,7 @@ $fields = collect(\App\Services\AdmissionEvaluator::fields())->map(fn ($label, $
         @else
         <x-empty sticker="pip-thinking" :title="$ku ? __('This calculator is for high-school applicants') : __('Admission is checked from Grade 12')">
             {{ $ku ? __('Transfer rules are not in Masari yet.') : __('Aptitude tests open in Grade 12. Until then, explore by interest.') }}
-            <div class="mt-3 flex flex-wrap justify-center gap-2"><span class="badge badge-ok">{{ __('Interest suitability: Available') }}</span><span class="badge badge-neutral">{{ $ku ? __('Transfer: Not checked') : __('Admission: Not checked') }}</span></div>
+            <div class="mt-3 flex flex-wrap justify-center gap-2"><span class="badge badge-neutral">{{ $ku ? __('Transfer: Not checked') : __('Admission: Not checked') }}</span></div>
             <x-slot:action>
                 <a href="{{ route('questionnaire') }}" class="btn btn-primary btn-sm">{{ __('Start the questionnaire') }}</a>
                 <a href="{{ route('profile') }}" class="btn btn-white btn-sm">{{ __('Update my profile') }}</a>

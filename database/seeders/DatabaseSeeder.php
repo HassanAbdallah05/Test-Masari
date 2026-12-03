@@ -138,6 +138,9 @@ class DatabaseSeeder extends Seeder
             'status' => 'approved',
         ]);
         $done->forceFill(['reviewed_by' => $admin->id, 'reviewed_at' => now()->subDays(3)])->save();
+
+        // Interest tags and their links to majors: what the recommendations are ranked from.
+        $this->call(ActivityTagSeeder::class);
     }
 
     private function careers(): array

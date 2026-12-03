@@ -20,7 +20,7 @@ $stateIcon = ['ok' => ['check', 'bg-ok-bg text-ok'], 'fail' => ['x', 'bg-bad-bg 
         <x-done class="mb-6" :title="__('Eligibility check complete')">
             {{ trans_choice('{0} No major meets the checked requirements yet.|{1} You meet the checked requirements of :count major.|[2,*] You meet the checked requirements of :count majors.', $count('meets'), ['count' => $count('meets')]) }}
             @if ($count('insufficient')){{ trans_choice('{1} :count check is waiting for information.|[2,*] :count checks are waiting for information.', $count('insufficient'), ['count' => $count('insufficient')]) }}@endif
-            @if (session('recommendations_updated')){{ __('Your recommendations were updated to match.') }}@endif
+
             <x-slot:actions>
                 <a href="{{ route($hasAssessment ? 'recommendations' : 'questionnaire') }}" class="btn btn-primary btn-sm"><x-icon name="compass" :size="16" />{{ $hasAssessment ? __('See my recommendations') : __('Find majors that match me') }}</a>
             </x-slot:actions>

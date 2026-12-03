@@ -8,6 +8,24 @@ $does = [
     ['building', __('KU guidance'), __('Check requirements and compare majors.')],
     ['list', __('Study planning'), __('Plan your week, your exams and your next step.')],
 ];
+// The three kinds of student Masari serves, and what each one can do.
+$audiences = [
+    ['book', 'feature-cyan', __('High-school student'), __('Grades 10 to 12'), [
+        __('Discover majors that match what you enjoy.'),
+        __('See what each major teaches and requires.'),
+        __('Compare majors and the careers they lead to.'),
+    ]],
+    ['award', 'feature-orange', __('High-school graduate'), __('Applying to Kuwait University'), [
+        __('Check which majors your grades open.'),
+        __('Compare the majors you can enter.'),
+        __('Choose the major that fits you before you apply.'),
+    ]],
+    ['building', 'feature-green', __('University student'), __('Studying at Kuwait University'), [
+        __('Explore other majors and what they require.'),
+        __('See the careers each major leads to.'),
+        __('Ask for help with your studies.'),
+    ]],
+];
 @endphp
 @if (auth()->check() && ! auth()->user()->isAdmin())
 {{-- A signed-in student: the companion's question, the four places to go, then search. One column, one width. --}}
@@ -68,16 +86,42 @@ $does = [
         </div>
     </div>
 
-    <section class="mt-14 sm:mt-20" aria-labelledby="does">
-        <h2 id="does" class="h-section">{{ __('What Masari does') }}</h2>
-        <dl class="mt-4 grid border-t border-line sm:grid-cols-2 sm:gap-x-10">
-            @foreach ($does as [$icon, $title, $line])
-                <div class="border-b border-line py-5">
-                    <dt class="font-semibold">{{ $title }}</dt>
-                    <dd class="mt-1 text-muted">{{ $line }}</dd>
+    <section class="mt-14 sm:mt-20" aria-labelledby="audiences">
+        <h2 id="audiences" class="h-section">{{ __('Who Masari is for') }}</h2>
+        <div class="mt-5 grid gap-3 lg:grid-cols-3 lg:gap-4">
+            @foreach ($audiences as [$icon, $tone, $title, $stage, $points])
+                <div class="card {{ $tone }} flex flex-col gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <span class="feature-icon"><x-icon :name="$icon" :size="24" /></span>
+                        <div class="min-w-0">
+                            <h3 class="font-semibold leading-6">{{ $title }}</h3>
+                            <p class="text-sm leading-5 text-muted">{{ $stage }}</p>
+                        </div>
+                    </div>
+                    <ul class="grow space-y-2 text-sm leading-6">
+                        @foreach ($points as $point)
+                            <li class="flex items-start gap-2"><x-icon name="check" :size="18" class="mt-0.5 shrink-0 text-iris" />{{ $point }}</li>
+                        @endforeach
+                    </ul>
+                    <a href="{{ route('register') }}" class="btn btn-white btn-sm self-start">{{ __('Get started') }}<x-icon name="arrow" :size="16" /></a>
                 </div>
             @endforeach
-        </dl>
+        </div>
+    </section>
+
+    <section class="mt-14 sm:mt-20" aria-labelledby="does">
+        <h2 id="does" class="h-section">{{ __('What Masari does') }}</h2>
+        <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+            @foreach ($does as $i => [$icon, $title, $line])
+                <div class="card {{ ['feature-cyan', 'feature-green', 'feature-orange', 'feature-pink'][$i] }} flex items-start gap-3.5 lg:flex-col lg:gap-4">
+                    <span class="feature-icon"><x-icon :name="$icon" :size="24" /></span>
+                    <div class="min-w-0">
+                        <h3 class="font-semibold leading-6">{{ $title }}</h3>
+                        <p class="mt-1 text-sm leading-6 text-muted">{{ $line }}</p>
+                    </div>
+                </div>
+            @endforeach
+        </div>
     </section>
 </div>
 

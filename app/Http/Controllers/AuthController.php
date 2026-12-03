@@ -56,11 +56,11 @@ class AuthController extends Controller
     {
         $request->merge(['username' => Str::lower(trim((string) $request->input('username')))]);
         $open = config('masari.open_access');
-        $data = $request->validate($this->identityRules() + ($open ? [] : [
+        // Everyone accepts the Terms and Privacy Policy before an account is created.
+        $data = $request->validate($this->identityRules() + ['terms' => ['accepted']] + ($open ? [] : [
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'password' => ['required', 'confirmed', PasswordRule::min(8)],
-            'privacy' => ['accepted'],
-        ]), ['username.regex' => __('Use letters, numbers, dots, dashes or underscores only.'), 'username.unique' => __('This username is taken. Choose another, or log in.')]);
+        ]), ['username.regex' => __('Use letters, numbers, dots, dashes or underscores only.'), 'username.unique' => __('This username is taken. Choose another, or log in.'), 'terms.accepted' => __('Accept the Terms and Privacy Policy to create an account.')]);
 
         // Public sign-up always creates a student; the role column is never read from the request.
         $user = User::create([
@@ -69,6 +69,7 @@ class AuthController extends Controller
             // Open access asks for no password, so the account gets one nobody knows.
             'password' => $data['password'] ?? Str::random(40), 'locale' => app()->getLocale(),
         ]);
+        $user->forceFill(['terms_accepted_at' => now()])->save();
         Auth::login($user, $open);
         $request->session()->regenerate();
         $request->session()->put('locale', $user->locale);

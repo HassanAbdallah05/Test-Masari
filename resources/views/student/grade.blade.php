@@ -4,19 +4,29 @@
 @section('heading', match ($level) {
     'school' => __('Hi :name. Which grade are you in?', ['name' => $name]),
     'university' => __('Which college and major are you in?'),
-    default => __('Hi :name. Are you in high school or at Kuwait University?', ['name' => $name]),
+    default => __('Hi :name. Which one are you?', ['name' => $name]),
 })
 
 @section('form')
-{{-- Asked after sign-up: high school or university first, then the grade, or the college and then the major. Buttons are
+{{-- Asked after sign-up: high-school student, graduate or university student first. A student then picks the grade,
+     a graduate is done, and a university student picks the college and then the major. Buttons are
      never disabled: a disabled button's value is left out of the form, and the answer would not arrive. --}}
 @if (! $level)
     <div class="space-y-3">
-        @foreach (['school' => __('At school'), 'university' => __('At Kuwait University')] as $key => $label)
-            <a href="{{ route('grade', ['level' => $key]) }}" class="btn btn-white h-14 w-full justify-between px-5 text-base">
-                {{ $label }}<x-icon name="arrow" :size="18" class="text-iris" />
-            </a>
-        @endforeach
+        <a href="{{ route('grade', ['level' => 'school']) }}" class="btn btn-white h-14 w-full justify-between px-5 text-base">
+            {{ __('High-school student') }}<x-icon name="arrow" :size="18" class="text-iris" />
+        </a>
+        {{-- A graduate has no grade to pick, so this choice saves the stage straight away. --}}
+        <form method="POST" action="{{ route('grade.store') }}" x-data="{ busy: false }" @submit="busy = true" :class="busy && 'pointer-events-none opacity-60'">
+            @csrf
+            <button name="stage" value="graduate" class="btn btn-white h-14 w-full justify-between px-5 text-base">
+                {{ __('High-school graduate') }}<x-icon name="arrow" :size="18" class="text-iris" />
+            </button>
+        </form>
+        <a href="{{ route('grade', ['level' => 'university']) }}" class="btn btn-white h-14 w-full justify-between px-5 text-base">
+            {{ __('University student') }}<x-icon name="arrow" :size="18" class="text-iris" />
+        </a>
+        @error('stage')<p class="field-error">{{ $message }}</p>@enderror
     </div>
 @elseif ($level === 'university')
     {{-- College first, then one of its majors. Each is a list that opens under its field and narrows as the student types. --}}
@@ -66,7 +76,7 @@
     <form method="POST" action="{{ route('grade.store') }}" class="space-y-3" x-data="{ busy: false }" @submit="busy = true" :class="busy && 'pointer-events-none opacity-60'">
         @csrf
         @foreach (config('masari.stages') as $key => $label)
-            @continue($key === 'ku')
+            @continue(in_array($key, ['ku', 'graduate'], true))
             <button name="stage" value="{{ $key }}" class="btn btn-white h-14 w-full justify-between px-5 text-base">
                 {{ __($label) }}<x-icon name="arrow" :size="18" class="text-iris" />
             </button>

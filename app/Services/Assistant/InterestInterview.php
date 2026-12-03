@@ -2,16 +2,15 @@
 
 namespace App\Services\Assistant;
 
-use App\Models\Major;
 use App\Models\User;
-use App\Services\RecommendationService;
 use App\Services\RiasecScorer;
 
 /**
  * The interest interview: the companion asks the 30 fixed questionnaire items in the chat, one at
  * a time, and works out the student's interests from what they answer. An answer can be tapped
  * (five choices) or typed in the student's own words; a typed answer is read into the same 0-4
- * scale. The finished answers are scored into six interest areas and ranked against the majors.
+ * scale. The finished answers are scored into six interest areas for the student's own reflection;
+ * they are optional and never affect the major recommendations.
  */
 class InterestInterview
 {
@@ -24,7 +23,7 @@ class InterestInterview
         3 => ['like', 'enjoy', 'yes', 'yeah', 'sure', 'ok', 'okay', 'fun', 'interesting', 'أحب', 'احب', 'نعم', 'ايه', 'إي', 'ممتع', 'يعجبني', 'تمام'],
     ];
 
-    public function __construct(private RiasecScorer $scorer, private RecommendationService $recommendations) {}
+    public function __construct(private RiasecScorer $scorer) {}
 
     /**
      * The question the interview is at, or null when every item has an answer.
@@ -49,7 +48,7 @@ class InterestInterview
                 'text' => $intro.__(':at of :of. Would you enjoy this? :activity', ['at' => $n + 1, 'of' => count($items), 'activity' => $item[$locale]]),
                 'options' => array_merge(
                     array_map(fn ($label, $value) => ['value' => $value, 'label' => __($label)], config('masari.questionnaire.scale'), array_keys(config('masari.questionnaire.scale'))),
-                    [['label' => __('Stop for now'), 'answer' => 'interest_stop']],
+                    [['label' => __('Stop for now'), 'answer' => 'profiler_stop']],
                 ),
             ];
         }
@@ -104,18 +103,12 @@ class InterestInterview
         $areas = collect(RiasecScorer::top($scores, 2))->map(fn ($d) => __(config("masari.riasec.$d.0")))->join(__(', '));
         $lines = [__('Thank you. From your answers, your strongest interest areas are: :areas.', ['areas' => $areas])];
 
-        if ($recommendation = $this->recommendations->refresh($user)) {
-            $ids = array_column($recommendation->items, 'major_id');
-            $majors = Major::whereIn('id', $ids)->get()->sortBy(fn (Major $m) => array_search($m->id, $ids))->take(3);
-            $lines[] = __('Majors that fit them best: :list.', ['list' => $majors->map->t('name')->join(__(', '))]);
-        } else {
-            $lines[] = implode(' ', $this->recommendations->blockers($user));
-        }
+        $lines[] = __('This profile is for your own reflection. It does not change your major suggestions.');
 
         return [
             'role' => 'assistant', 'tag' => 'interest', 'links' => [], 'source' => null, 'key' => null, 'type' => 'done', 'skip' => false,
             'text' => implode("\n\n", array_filter($lines)),
-            'options' => [['label' => __('See my matches'), 'url' => route('recommendations')], ['label' => __('Something else'), 'answer' => 'restart']],
+            'options' => [['label' => __('See my six interest areas'), 'url' => route('questionnaire')], ['label' => __('Find majors that match me'), 'answer' => 'discover_start'], ['label' => __('Something else'), 'answer' => 'restart']],
         ];
     }
 }

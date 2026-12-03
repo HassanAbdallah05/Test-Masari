@@ -4,12 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\AdmissionResult;
 use App\Models\Major;
+use App\Models\Recommendation;
 use App\Services\AdmissionEvaluator;
-use App\Services\RecommendationService;
 use App\Services\RiasecScorer;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Throwable;
 
 class ToolsController extends Controller
 {
@@ -33,7 +32,7 @@ class ToolsController extends Controller
         ]);
     }
 
-    public function calculate(Request $request, AdmissionEvaluator $evaluator, RecommendationService $recommendations)
+    public function calculate(Request $request, AdmissionEvaluator $evaluator)
     {
         $score = ['nullable', 'numeric', 'min:0', 'max:100'];
         $data = $request->validate([
@@ -57,12 +56,8 @@ class ToolsController extends Controller
             'summary' => $results->countBy('status')->all(),
         ]);
 
-        // New scores can change which majors are open, so saved recommendations follow (journey 12).
-        $user->unsetRelation('profile')->unsetRelation('record');
-        $before = $user->recommendations()->first()?->id;
-        $after = $recommendations->refresh($user)?->id;
-
-        return redirect()->route('calculator.results', $result)->with('done', 'check')->with('recommendations_updated', $after !== null && $after !== $before);
+        // Eligibility never changes the recommendations: suitability and admission are separate questions.
+        return redirect()->route('calculator.results', $result)->with('done', 'check');
     }
 
     public function results(Request $request, AdmissionEvaluator $evaluator, ?AdmissionResult $result = null)
@@ -86,7 +81,7 @@ class ToolsController extends Controller
         // The questions are asked by the companion in the chat. This page only shows a saved result.
         $latest = $request->user()->questionnaireResults()->first();
         if (! $latest || $request->boolean('retake')) {
-            return redirect()->route('chat', ['answer' => $latest ? 'interest_again' : 'interest_start', 'label' => __('Find majors that match me')]);
+            return redirect()->route('chat', ['answer' => $latest ? 'profiler_again' : 'profiler_start', 'label' => __('Interest profiler')]);
         }
 
         return view('tools.questionnaire', [
@@ -96,7 +91,7 @@ class ToolsController extends Controller
         ]);
     }
 
-    public function storeQuestionnaire(Request $request, RiasecScorer $scorer, RecommendationService $recommendations)
+    public function storeQuestionnaire(Request $request, RiasecScorer $scorer)
     {
         $ids = collect(config('masari.questionnaire.items'))->pluck('id');
         $rules = ['answers' => ['required', 'array', 'size:'.$ids->count()]];
@@ -110,50 +105,31 @@ class ToolsController extends Controller
             'version' => config('masari.questionnaire.version'),
         ]);
 
-        // Finishing the questionnaire leads straight to the result (journey 13).
-        if ($recommendations->refresh($request->user())) {
-            return redirect()->route('recommendations')->with('done', 'questionnaire');
-        }
-
+        // The profiler is for self-discovery only; it never produces or changes recommendations.
         return redirect()->route('questionnaire')->with('status', __('Questionnaire saved.'));
     }
 
-    public function recommendations(Request $request, RecommendationService $service, AdmissionEvaluator $evaluator)
+    public function recommendations(Request $request, AdmissionEvaluator $evaluator)
     {
         $user = $request->user();
-        $latest = $user->recommendations()->first();
-        $majors = $latest
-            ? Major::with(['college', 'careers', 'courses', 'rule', 'mapping'])->whereIn('id', collect($latest->items)->pluck('major_id'))->get()->keyBy('id')
-            : collect();
+        $runs = $user->recommendations()->get();
+        $ids = $runs->flatMap(fn ($run) => array_column($run->items, 'major_id'))->unique();
 
         return view('tools.recommendations', [
-            'latest' => $latest, 'majors' => $majors, 'blockers' => $service->blockers($user),
-            'assessment' => $user->questionnaireResults()->first(),
-            'hasCheck' => $user->admissionResults()->exists(),
-            'eligibleOnly' => $latest?->basis === 'full' && $latest->rule_cycle !== null,
-            'questions' => collect(config('masari.questionnaire.items'))->keyBy('id'),
-            'in' => $evaluator->inputsFor($user), 'evaluator' => $evaluator,
+            'latest' => $runs->first(), 'history' => $runs->slice(1)->values(),
+            'majors' => Major::with(['college', 'rule'])->whereIn('id', $ids)->get()->keyBy('id'),
+            // Admission is checked separately and shown beside each suggestion; it never changes the order.
+            'in' => $evaluator->inputsFor($user), 'evaluator' => $evaluator, 'stage' => $user->profile->stage,
             'savedIds' => $user->savedMajors()->pluck('majors.id')->all(),
         ]);
     }
 
-    public function generate(Request $request, RecommendationService $service)
+    /** The student removes one dated set of recommendations from their history. */
+    public function forgetRecommendation(Request $request, Recommendation $recommendation)
     {
-        if ($service->blockers($request->user())) {
-            return back();
-        }
-        try {
-            $before = $request->user()->recommendations()->first()?->id;
-            $same = $service->generate($request->user())->id === $before;
-        } catch (Throwable $e) {
-            report($e);
+        abort_unless($recommendation->user_id === $request->user()->id, 404);
+        $recommendation->delete();
 
-            // Never fall back to made-up results when ranking or verification fails.
-            return back()->withErrors(['generate' => __('Recommendations could not be produced right now. Nothing was saved. Try again later.')]);
-        }
-
-        return redirect()->route('recommendations')->with('status', $same
-            ? __('Nothing has changed since your last ranking, so it is shown again.')
-            : __('New recommendations are ready.'));
+        return redirect()->route('recommendations')->with('status', __('Removed from your history.'));
     }
 }
