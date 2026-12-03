@@ -3,7 +3,7 @@
 namespace App\Services\Assistant;
 
 use App\Models\ActivityTag;
-use App\Models\Major;
+use App\Models\RecommendationRun;
 use App\Models\User;
 use App\Services\InterestReader;
 use App\Services\MajorTagRanker;
@@ -113,27 +113,11 @@ class InterestDiscovery
             ]);
         }
 
-        $majors = Major::whereIn('id', array_column($items, 'major_id'))->get()->keyBy('id');
-        $locale = app()->getLocale() === 'ar' ? 'ar' : 'en';
-        $reasons = [];
-        foreach ($items as $item) {
-            $e = $item['evidence'][0];
-            $reasons[$item['major_id']] = __(':rank. :major, because you mentioned :tag. Supported by the course :course (:category).', [
-                'rank' => $item['rank'], 'major' => $majors[$item['major_id']]->t('name'), 'tag' => $e["tag_$locale"], 'course' => $e["course_$locale"], 'category' => __($e['category']),
-            ]);
-        }
-
         // The run is saved with the date, and each major with its rank, reason and the evidence shown.
-        $run = $user->recommendations()->create(['recommended_at' => now()]);
-        foreach ($items as $item) {
-            $run->majors()->create([
-                'major_id' => $item['major_id'], 'rank' => $item['rank'], 'reason' => $reasons[$item['major_id']],
-                'evidence_snapshot' => array_diff_key($item, array_flip(['major_id', 'rank'])),
-            ]);
-        }
+        $reasons = RecommendationRun::record($user, $items);
         $this->saveInferred($user, $state);
 
-        $lines = array_merge([__('Preliminary suggestions, based on what you told me:')], array_slice(array_values($reasons), 0, 3),
+        $lines = array_merge([__('Preliminary suggestions, based on what you told me:')], array_slice($reasons, 0, 3),
             [__('Suitability is separate from admission. Your grades did not affect this list.')]);
 
         return $this->reply(implode("\n\n", $lines), [

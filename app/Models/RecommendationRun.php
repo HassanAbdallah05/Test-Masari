@@ -22,6 +22,30 @@ class RecommendationRun extends Model
     }
 
     /**
+     * Saves ranked majors as a dated run, each with its rank, a reason and the evidence shown.
+     * Returns the reasons in rank order, so the companion can say them.
+     *
+     * @param  array<int,array<string,mixed>>  $items  as returned by MajorTagRanker::rank()
+     * @return array<int,string>
+     */
+    public static function record(User $user, array $items): array
+    {
+        $majors = Major::whereIn('id', array_column($items, 'major_id'))->get()->keyBy('id');
+        $locale = app()->getLocale() === 'ar' ? 'ar' : 'en';
+        $run = $user->recommendations()->create(['recommended_at' => now()]);
+        $reasons = [];
+        foreach ($items as $item) {
+            $e = $item['evidence'][0];
+            $reasons[] = $reason = __(':rank. :major, because you mentioned :tag. Supported by the course :course (:category).', [
+                'rank' => $item['rank'], 'major' => $majors[$item['major_id']]->t('name'), 'tag' => $e["tag_$locale"], 'course' => $e["course_$locale"], 'category' => __($e['category']),
+            ]);
+            $run->majors()->create(['major_id' => $item['major_id'], 'rank' => $item['rank'], 'reason' => $reason, 'evidence_snapshot' => array_diff_key($item, array_flip(['major_id', 'rank']))]);
+        }
+
+        return $reasons;
+    }
+
+    /**
      * The majors of the run in rank order, each with the evidence that was shown.
      *
      * @return array<int,array<string,mixed>>

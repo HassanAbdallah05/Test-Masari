@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
 class CompanionController extends Controller
 {
     /** What the companion opens with for this person. */
-    public static function opening(Request $request): array
+    public static function opening(Request $request, bool $resume = false): array
     {
         $user = $request->user();
         if (! $user || $user->isAdmin()) {
@@ -30,13 +30,13 @@ class CompanionController extends Controller
                 'options' => [['label' => __('Get started'), 'url' => route('register')], ['label' => __('Log in'), 'url' => route('login')]]];
         }
         if ($user->onboarded_at !== null) {
-            // Interest discovery in progress carries on with its next question.
-            if (is_array($state = $request->session()->get('discovery')) && ($question = app(InterestDiscovery::class)->current($state))) {
+            // On the home page Masari always opens with its four choices. On the chat page, questions
+            // that were started in this visit and not stopped carry on where they were.
+            if ($resume && is_array($state = $request->session()->get('discovery')) && ($question = app(InterestDiscovery::class)->current($state))) {
                 return $question;
             }
 
-            // The interest profiler, when it was started in this visit and not stopped, carries on where it was.
-            return ($request->session()->get('profiler') === 'active' ? app(InterestInterview::class)->current($user->profilerAnswers()) : null)
+            return ($resume && $request->session()->get('profiler') === 'active' ? app(InterestInterview::class)->current($user->profilerAnswers()) : null)
                 ?? app(JourneyGuide::class)->step($user);
         }
 
@@ -48,7 +48,7 @@ class CompanionController extends Controller
     {
         return view('chat', [
             'name' => self::name($request->user()),
-            'opening' => self::opening($request),
+            'opening' => self::opening($request, resume: true),
             'history' => $request->session()->get('assistant', []),
             'start' => array_filter($request->only(['q', 'answer', 'key', 'value', 'label'])) ?: null,
             'chats' => $request->user()->chats()->whereKeyNot($request->session()->get('chat_id', 0))->withMax('messages', 'sent_at')->limit(20)->get(),

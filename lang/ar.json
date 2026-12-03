@@ -1234,7 +1234,6 @@
 "Tell Masari what you enjoy": "أخبر مساري بما تحب",
 "Tell me what you enjoy and I will suggest up to five KU majors, each with the course that supports it.": "أخبرني بما تحب، وسأقترح عليك حتى خمسة تخصصات في جامعة الكويت، مع المقرر الذي يدعم كل اقتراح.",
 "This list was made with an earlier method and has no course evidence.": "أُعدّت هذه القائمة بطريقة سابقة ولا تتضمن مقررات داعمة.",
-"This profile is for your own reflection. It does not change your major suggestions.": "هذه النتيجة لتتعرّف بها على نفسك، ولا تغيّر التخصصات المقترحة لك.",
 "Try again": "حاول مجددًا",
 "Up to five short questions in the chat. You can skip them.": "حتى خمسة أسئلة قصيرة في المحادثة، ويمكنك تخطيها.",
 "View transfer requirements": "اعرض شروط التحويل",
@@ -1297,8 +1296,12 @@
 "Confirmed.": "تم التأكيد.",
 "Removed.": "تم الحذف.",
 "Remove": "حذف",
-"For your own reflection. This does not change your major suggestions.": "لتتعرّف بها على نفسك. لا تغيّر التخصصات المقترحة لك.",
 "A rule changed after this check was saved. The results below use the current rules.": "تغيّرت إحدى القواعد بعد حفظ هذا التحقق. النتائج أدناه وفق القواعد الحالية.",
 "Your saved eligibility results were deleted.": "حُذفت نتائج الأهلية المحفوظة.",
-"your saved eligibility results": "نتائج الأهلية المحفوظة"
+"your saved eligibility results": "نتائج الأهلية المحفوظة",
+"Your answers did not point clearly to any major yet. You can look through the majors, or answer again.": "إجاباتك لم تُشر بوضوح إلى تخصص بعينه بعد. يمكنك تصفح التخصصات، أو الإجابة من جديد.",
+"Answer the 30 questions again": "أجب عن الأسئلة الثلاثين من جديد",
+"Describe my interests": "أصف ميولي",
+"Or describe your interests in your own words": "أو صف ميولك بكلماتك",
+"Worked out from your 30 answers.": "مستخلصة من إجاباتك الثلاثين."
 }

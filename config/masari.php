@@ -160,6 +160,17 @@ return [
         'version' => 'demo-items-v1',
         'is_demo' => true,
         'scale' => ['Strongly dislike', 'Dislike', 'Unsure', 'Like', 'Strongly like'],
+        // The activity tags each item points to, by item number. A sample mapping written by the team,
+        // like the items themselves. An item with no entry tells Masari nothing about majors.
+        'tags' => [
+            1 => ['Electronics'], 2 => ['Research and experiments'], 3 => ['Writing', 'Reading and literature'], 4 => ['Understanding people'],
+            5 => ['Business'], 6 => ['Accounting'], 7 => ['Building and construction'], 8 => ['Research and experiments'],
+            9 => ['Media and content'], 10 => ['Understanding people'], 11 => ['Law and justice'], 12 => ['Accounting', 'Money and investing'],
+            13 => ['Electronics', 'Networks and security'], 14 => ['Mathematics'], 16 => ['Understanding people'], 17 => ['Business', 'Money and investing'],
+            18 => ['Accounting'], 19 => ['Building and construction'], 20 => ['Data analysis'], 21 => ['Media and content'],
+            22 => ['Teaching'], 23 => ['Business', 'Law and justice'], 24 => ['Data analysis'], 25 => ['Building and construction'],
+            26 => ['Research and experiments'], 27 => ['Media and content'], 28 => ['Understanding people'], 29 => ['Business'],
+        ],
         'items' => array_map(
             fn ($row, $i) => ['id' => $i + 1, 'dim' => $row[0], 'en' => $row[1], 'ar' => $row[2]],
             $items, array_keys($items)

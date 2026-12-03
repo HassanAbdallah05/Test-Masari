@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\AdmissionEvaluator;
 use App\Services\Assistant\AssistantTools;
 use App\Services\Assistant\ClaudeChat;
+use App\Services\Assistant\InterestInterview;
 use App\Services\MajorTagRanker;
 use App\Services\QuickDiscovery;
 use App\Services\RiasecScorer;
@@ -528,7 +529,8 @@ class MasariTest extends TestCase
         $step()->assertJsonMissingPath('step')->assertJsonCount(4, 'options')
             ->assertJsonPath('options.0.answer', 'checkin')->assertJsonPath('options.1.answer', 'match')
             ->assertJsonPath('options.2.answer', 'ku')->assertJsonPath('options.3.answer', 'planning');
-        $step('match')->assertDontSee('Quick Discovery');
+        // Interest discovery is the 30 questions; with matches saved already it offers them or a fresh start.
+        $step('match')->assertDontSee('Quick Discovery')->assertSee('profiler_');
         $step('ku')->assertJsonPath('options.0.answer', 'check')->assertDontSee('Find scholarships');
         $step('check')->assertJsonPath('options.0.answer', 'have_scores');
         $step('no_scores')->assertSee('never counted as zero')->assertJsonPath('options.0.url', route('calculator'));
@@ -639,18 +641,34 @@ class MasariTest extends TestCase
         $say(['answer' => 'profiler_stop'])->assertOk()->assertSee('kept');
         $say(['answer' => 'profiler_start'])->assertOk()->assertJsonPath('key', 'i4');
 
+        // The home page always opens with Masari's four choices; the chat page carries on with the next question.
+        $this->get('/')->assertOk()->assertSee('What can I help with?')->assertSee('Interest discovery')->assertDontSee('4 of 30');
+        $this->get('/chat')->assertOk()->assertSee('4 of 30');
+
         // Tapped answers finish it: investigative items are liked most, so that area comes out on top.
         foreach (config('masari.questionnaire.items') as $item) {
             if ($item['id'] > 3) {
                 $last = $say(['key' => 'i'.$item['id'], 'value' => $item['dim'] === 'I' ? 4 : 1])->assertOk();
             }
         }
-        $last->assertJsonPath('type', 'done')->assertSee('Investigative')->assertJsonPath('options.0.url', route('questionnaire'));
+        $last->assertJsonPath('type', 'done')->assertSee('Investigative')->assertSee('Preliminary suggestions')->assertSee('Mathematics')
+            ->assertJsonPath('options.0.url', route('recommendations'));
         $result = (object) ['answers' => $student->profilerAnswers(), 'scores' => $student->interestScores()];
         $this->assertSame(30, count($result->answers));
         $this->assertSame('I', RiasecScorer::top($result->scores, 1)[0]);
-        // The profiler is self-discovery only: it never creates recommendations.
-        $this->assertSame(0, $student->recommendations()->count());
+        // The answers become interests: strongly liked activities are Strong, disliked ones are avoided.
+        $interests = app(InterestInterview::class)->interests($result->answers);
+        $tag = fn (string $name) => ActivityTag::where('tag_name', $name)->value('id');
+        $this->assertSame(['strong', 'like'], [$interests[$tag('Mathematics')]['strength'], $interests[$tag('Mathematics')]['stance']]);
+        $this->assertSame('avoid', $interests[$tag('Business')]['stance']);
+        $this->assertArrayNotHasKey($tag('Writing'), $interests);
+
+        // The majors are ranked from those interests with the tag rules and saved as a dated run with course evidence.
+        $run = $student->recommendations()->sole();
+        $this->assertSame('mathematics', Major::find($run->items[0]['major_id'])->slug);
+        $this->assertSame('required', $run->items[0]['evidence'][0]['category']);
+        $this->assertLessThanOrEqual(5, count($run->items));
+        $this->get('/recommendations')->assertOk()->assertSee('Your suggested majors')->assertSee('Calculus');
         $this->assertNull(session('profiler'));
         $this->get('/questionnaire')->assertOk()->assertSee('Your six interest areas');
     }

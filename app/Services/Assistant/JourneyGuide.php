@@ -140,11 +140,11 @@ class JourneyGuide
         return match ($answer) {
             // Interest discovery
             'match' => $user->recommendations()->exists()
-                ? $this->say(__('You already have suggestions. Open them, or tell me about your interests again?'), [
-                    $this->go(__('See my matches'), route('recommendations')), $this->ask(__('Start again'), 'discover_again'), $back,
+                ? $this->say(__('You already have matches. Open them, or answer again for a fresh look?'), [
+                    $this->go(__('See my matches'), route('recommendations')), $this->ask(__('Answer again'), 'profiler_again'), $back,
                 ])
-                : $this->say(__('Tell me what you enjoy and I will suggest up to five KU majors, each with the course that supports it.'), [
-                    $this->ask(__('Start'), 'discover_start'), $this->ask(__('Take the 30-question interest profiler'), 'profiler_start'), $back,
+                : $this->say(__('I will ask you 30 short questions about activities you might enjoy, then match your interests to KU majors. You can stop at any point and continue later.'), [
+                    $this->ask(__('Start'), 'profiler_start'), $back,
                 ]),
 
             // KU guidance

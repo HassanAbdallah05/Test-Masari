@@ -5,7 +5,7 @@
 @php
 $loc = app()->getLocale() === 'ar' ? 'ar' : 'en';
 $tagged = (bool) collect($latest?->items)->first(fn ($item) => ! empty($item['evidence']));
-$start = route('chat', ['answer' => $latest ? 'discover_again' : 'discover_start', 'label' => __('Find majors that match me')]);
+$start = route('chat', ['answer' => $latest ? 'profiler_again' : 'profiler_start', 'label' => __('Find majors that match me')]);
 @endphp
 <div class="wrap max-w-[920px]">
     <x-page-head :title="__('Major recommendations')" :back="route('dashboard')" :backLabel="__('Dashboard')" />
@@ -15,11 +15,13 @@ $start = route('chat', ['answer' => $latest ? 'discover_again' : 'discover_start
     <a href="{{ $start }}" class="feature feature-row group mt-6 w-full">
         <span class="feature-icon"><x-icon name="compass" :size="24" /></span>
         <span class="min-w-0 grow">
-            <span class="block text-base font-semibold">{{ $latest ? __('Tell Masari about your interests again') : __('Tell Masari what you enjoy') }}</span>
-            <span class="mt-0.5 block text-sm text-muted">{{ __('Up to five short questions in the chat. You can skip them.') }}</span>
+            <span class="block text-base font-semibold">{{ $latest ? __('Answer the 30 questions again') : __('Answer 30 questions with Masari') }}</span>
+            <span class="mt-0.5 block text-sm text-muted">{{ __('Masari asks, you answer, and it works out your interests.') }}</span>
         </span>
         <span class="feature-go" aria-hidden="true"><x-icon name="arrow" :size="16" /></span>
     </a>
+
+    <p class="mt-3 text-sm text-muted"><a href="{{ route('chat', ['answer' => 'discover_start', 'label' => __('Describe my interests')]) }}" class="link font-semibold">{{ __('Or describe your interests in your own words') }}</a></p>
 
     @if ($latest)
         <div id="matches" class="mt-8 flex scroll-mt-24 flex-wrap items-center gap-2">

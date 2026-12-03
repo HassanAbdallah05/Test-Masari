@@ -8,7 +8,7 @@
 
     <section class="card sm:p-8">
         <h1 class="h-section">{{ __('Your six interest areas') }}</h1>
-        <p class="mt-2 text-sm text-muted">{{ __('For your own reflection. This does not change your major suggestions.') }}</p>
+        <p class="mt-2 text-sm text-muted">{{ __('Worked out from your 30 answers.') }}</p>
         <ul class="mt-6 space-y-5">
             @foreach (collect($scores)->sortDesc() as $d => $v)
                 <li>
