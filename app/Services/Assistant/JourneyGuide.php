@@ -39,7 +39,7 @@ class JourneyGuide
 
         if ($route === 'majors.show' && $major) {
             return ['key' => 'major'] + $this->say(__('Thinking about :major? I can check it against your grades, or put it next to another major.', ['major' => $major->t('name')]), array_values(array_filter([
-                AdmissionEvaluator::canSitAptitude($user->profile->stage) ? $this->go(__('Check my eligibility'), route('calculator')) : null,
+                AdmissionEvaluator::canSitAptitude($user->education_stage) ? $this->go(__('Check my eligibility'), route('calculator')) : null,
                 $this->go(__('Compare majors'), route('majors.index', ['compare' => $major->id])),
                 $studies,
             ])));
@@ -58,7 +58,7 @@ class JourneyGuide
     private function study(User $user, ?string $answer): ?array
     {
         $back = $this->ask(__('Something else'), 'restart');
-        $enrolled = $user->profile->stage === 'ku';
+        $enrolled = $user->education_stage === 'ku';
         $explore = $this->go(__('Explore KU majors'), route('majors.index'));
 
         return match ($answer) {
@@ -74,7 +74,7 @@ class JourneyGuide
             'good_grades' => $this->say(__('Strong grades open more majors. Want to see where they take you?'), [
                 match (true) {
                     $enrolled => $explore,
-                    AdmissionEvaluator::canSitAptitude($user->profile->stage) => $this->ask(__('Check my eligibility'), 'check'),
+                    AdmissionEvaluator::canSitAptitude($user->education_stage) => $this->ask(__('Check my eligibility'), 'check'),
                     default => $this->go(__('See what I will need later'), route('calculator')),
                 }, $back,
             ]),
@@ -132,9 +132,9 @@ class JourneyGuide
         if ($study = $this->study($user, $answer)) {
             return $study;
         }
-        $profile = $user->profile;
-        $enrolled = $profile->stage === 'ku';
-        $canSit = AdmissionEvaluator::canSitAptitude($profile->stage);
+        $profile = $user;
+        $enrolled = $profile->education_stage === 'ku';
+        $canSit = AdmissionEvaluator::canSitAptitude($profile->education_stage);
         $back = $this->ask(__('Something else'), 'restart');
 
         return match ($answer) {
@@ -150,9 +150,9 @@ class JourneyGuide
             // KU guidance
             'ku' => $this->say(__('What do you need about Kuwait University?'), array_values(array_filter([
                 match (true) {
-                    $enrolled => ($major = $profile->currentMajor) ? $this->go(__('My major: :major', ['major' => $major->t('name')]), route('majors.show', $major)) : $this->go(__('Choose my current major'), route('profile')),
+                    $enrolled => ($major = $profile->enrolledMajor) ? $this->go(__('My major: :major', ['major' => $major->t('name')]), route('majors.show', $major)) : $this->go(__('Choose my current major'), route('profile')),
                     ! $canSit => $this->go(__('See what I will need later'), route('calculator')),
-                    $user->admissionResults()->exists() => $this->go(__('Review my eligibility'), route('calculator.results')),
+                    $user->calculatorResults()->exists() => $this->go(__('Review my eligibility'), route('calculator.results')),
                     default => $this->ask(__('Check my eligibility'), 'check'),
                 },
                 $this->go(__('Explore KU majors'), route('majors.index')),

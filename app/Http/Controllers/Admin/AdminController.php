@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityTag;
 use App\Models\Career;
+use App\Models\ChatMessage;
 use App\Models\College;
 use App\Models\DataUpdate;
+use App\Models\KuRule;
 use App\Models\Major;
 use App\Models\MajorTagLink;
 use App\Models\RiasecMapping;
@@ -108,15 +110,26 @@ class AdminController extends Controller
         }
 
         // Lines are "English | العربية".
-        foreach (['courses', 'skills'] as $relation) {
-            $major->{$relation}()->delete();
-            foreach (preg_split('/\R/u', trim($data[$relation] ?? '')) as $line) {
-                [$en, $ar] = array_pad(array_map('trim', explode('|', $line, 2)), 2, null);
-                if ($en) {
-                    $major->{$relation}()->create(['name_en' => $en, 'name_ar' => $ar ?: null]);
-                }
-            }
+        $lines = fn (string $text) => collect(preg_split('/\R/u', trim($text)))->map(fn ($line) => array_pad(array_map('trim', explode('|', $line, 2)), 2, null))->filter(fn ($pair) => filled($pair[0]));
+        $major->skills()->delete();
+        foreach ($lines($data['skills'] ?? '') as [$en, $ar]) {
+            $major->skills()->create(['name_en' => $en, 'name_ar' => $ar ?: null]);
         }
+        // A course already in the plan keeps its record and its place; a new one joins the plan as required until reviewed.
+        $plan = $major->courses()->get()->keyBy('name_en');
+        $kept = [];
+        foreach ($lines($data['courses'] ?? '') as [$en, $ar]) {
+            if ($course = $plan->get($en)) {
+                $course->update(['name_ar' => $ar ?: $course->name_ar]);
+            } else {
+                $course = $major->courses()->create(
+                    ['name_en' => $en, 'name_ar' => $ar ?: $en, 'course_code' => 'SAMPLE-'.Str::upper(Str::random(5)), 'credit_hours' => 3],
+                    ['plan_version' => 'sample-1', 'course_category' => 'required', 'source_reference' => 'Entered by an administrator.'],
+                );
+            }
+            $kept[] = $course->id;
+        }
+        $major->courses()->detach($plan->pluck('id')->diff($kept)->all());
         $major->careers()->sync($data['careers'] ?? []);
 
         $weights = collect($data['rule_weights'] ?? [])->filter(fn ($v) => $v !== null && (float) $v > 0)->map(fn ($v) => round($v / 100, 4));
@@ -124,15 +137,16 @@ class AdminController extends Controller
             if (abs($weights->sum() - 1) > 0.001) {
                 return back()->withInput()->withErrors(['rule_weights' => __('Rule weights must add up to 100%.')]);
             }
-            $major->rule()->updateOrCreate([], [
-                'cycle' => $data['rule_cycle'], 'weights' => $weights->all(),
-                'min_school' => $data['rule_min_school'] ?? null,
+            // A changed rule is saved as a new version; the earlier version is kept, so saved results can still name it.
+            $demo = $request->boolean('rule_demo');
+            KuRule::publishForMajor($major, $data['rule_cycle'], [
+                'weights' => $weights->all(), 'min_school' => $data['rule_min_school'] ?? null,
                 'min_tests' => collect($data['rule_min_tests'] ?? [])->filter(fn ($v) => $v !== null && (float) $v > 0)->map(fn ($v) => (float) $v)->all() ?: null,
-                'source' => $data['rule_source'] ?? null,
-                'is_demo' => $request->boolean('rule_demo'), 'verified_at' => $request->boolean('rule_demo') ? null : now(),
-                'notes_en' => $request->boolean('rule_demo') ? 'Demonstration rule used to show how checks work. Not official KU criteria.' : null,
-                'notes_ar' => $request->boolean('rule_demo') ? 'قاعدة تجريبية لتوضيح طريقة الفحص. ليست معايير رسمية لجامعة الكويت.' : null,
-            ]);
+                'placement_tests' => $major->rule?->placement_tests,
+                'is_demo' => $demo,
+                'notes_en' => $demo ? 'Demonstration rule used to show how checks work. Not official KU criteria.' : $major->rule?->notes_en,
+                'notes_ar' => $demo ? 'قاعدة تجريبية لتوضيح طريقة الفحص. ليست معايير رسمية لجامعة الكويت.' : $major->rule?->notes_ar,
+            ], $data['rule_source'] ?? null, $request->user());
         }
 
         return $this->done('admin.majors', __('Major saved.'));
@@ -237,14 +251,30 @@ class AdminController extends Controller
     }
 
     // ── RIASEC mapping review ────────────────────────────────────────────
+    /**
+     * Replies students reported as incorrect. An administrator sees the reported reply and the
+     * question before it, and nothing else from the student's chats.
+     */
+    public function reports()
+    {
+        return view('admin.reports', ['reports' => ChatMessage::whereNotNull('reported_at')
+            ->orderByRaw("case report_status when 'pending' then 0 else 1 end")->latest('reported_at')->limit(100)->get()]);
+    }
+
+    public function reviewReport(ChatMessage $message)
+    {
+        abort_unless($message->reported_at !== null, 404);
+        $message->update(['report_status' => 'reviewed']);
+
+        return $this->done('admin.reports', __('Report marked as reviewed.'));
+    }
+
     /** Interest tags and the major links proposed for them, waiting ones first. */
     public function tags()
     {
-        $order = "case status when 'pending' then 0 else 1 end";
-
         return view('admin.tags', [
-            'tags' => ActivityTag::withCount('links')->orderByRaw($order)->orderBy('name_en')->get(),
-            'links' => MajorTagLink::with(['major', 'tag', 'course', 'approver'])->orderByRaw($order)->orderBy('major_id')->get(),
+            'tags' => ActivityTag::withCount('links')->orderByRaw("case status when 'pending' then 0 else 1 end")->orderBy('tag_name')->get(),
+            'links' => MajorTagLink::with(['major', 'tag', 'approver'])->orderByRaw("case review_status when 'pending' then 0 else 1 end")->orderBy('major_id')->orderBy('tag_id')->get(),
         ]);
     }
 
@@ -257,12 +287,15 @@ class AdminController extends Controller
         return $this->done('admin.tags', $data['decision'] === 'active' ? __('Tag activated.') : __('Tag retired.'));
     }
 
-    /** Approves or rejects one major-tag link. Only approved links of active tags count in the ranking. */
-    public function reviewLink(Request $request, MajorTagLink $link)
+    /** Approves or rejects the link between a major and a tag. Only approved links of active tags count in the ranking. */
+    public function reviewLink(Request $request, Major $major, ActivityTag $tag)
     {
-        $data = $request->validate(['decision' => ['required', Rule::in(['approved', 'rejected'])], 'course_category' => ['required', Rule::in(['required', 'elective'])]]);
+        $data = $request->validate(['decision' => ['required', Rule::in(['approved', 'rejected'])]]);
         $approved = $data['decision'] === 'approved';
-        $link->update(['status' => $data['decision'], 'course_category' => $data['course_category'], 'approved_at' => $approved ? now() : null, 'approved_by' => $approved ? $request->user()->id : null]);
+        $changed = MajorTagLink::where(['major_id' => $major->id, 'tag_id' => $tag->id])->update([
+            'review_status' => $data['decision'], 'approved_at' => $approved ? now() : null, 'approved_by_user_id' => $approved ? $request->user()->id : null,
+        ]);
+        abort_unless($changed, 404);
 
         return $this->done('admin.tags', $approved ? __('Link approved.') : __('Link rejected. It is not used in the ranking.'));
     }

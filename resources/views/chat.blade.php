@@ -4,7 +4,7 @@
 @section('content')
 {{-- The conversation with Masari on a page of its own: what was said, the choices for the current question, and one field to type in. --}}
 <div class="wrap flex max-w-5xl flex-col gap-4 pt-6 pb-10 sm:pt-8 lg:flex-row lg:items-start">
-    <div class="card min-w-0 grow p-0 sm:p-0" x-data="companion({ history: @js($history), start: @js($start), clearUrl: '{{ route('assistant.clear') }}', url: '{{ route('companion.answer') }}', askUrl: '{{ route('assistant.message') }}', csrf: '{{ csrf_token() }}', first: @js($opening), pet: @js(auth()->user()?->companion_pet), petUrl: '{{ route('companion.pet') }}', name: @js(\App\Http\Controllers\CompanionController::name(auth()->user())), renameUrl: @js(auth()->check() && ! auth()->user()->isAdmin() ? route('companion.rename') : null), skipped: @js(__('Skip')), none: @js(__('None of these')) })">
+    <div class="card min-w-0 grow p-0 sm:p-0" x-data="companion({ history: @js($history), start: @js($start), clearUrl: '{{ route('assistant.clear') }}', url: '{{ route('companion.answer') }}', askUrl: '{{ route('assistant.message') }}', csrf: '{{ csrf_token() }}', first: @js($opening), pet: @js(auth()->user()?->companion_pet), petUrl: '{{ route('companion.pet') }}', reportUrl: '{{ url('/chat/messages') }}', name: @js(\App\Http\Controllers\CompanionController::name(auth()->user())), renameUrl: @js(auth()->check() && ! auth()->user()->isAdmin() ? route('companion.rename') : null), skipped: @js(__('Skip')), none: @js(__('None of these')) })">
         <header class="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
             @if (config('masari.companion.choose_pet'))<button type="button" class="agent-face transition hover:scale-105" @click="choosing = !choosing" :aria-expanded="choosing" aria-label="{{ __('Choose your companion') }}"><x-pet :size="30" /></button>@else<span class="agent-face" aria-hidden="true"><x-pet :size="30" /></span>@endif
             <div class="min-w-0 grow">
@@ -43,6 +43,10 @@
                         <div class="mt-2 flex flex-wrap gap-1.5" x-show="m.links && m.links.length">
                             <template x-for="l in (m.links || [])" :key="l.url"><a :href="l.url" class="badge badge-iris" x-text="l.label"></a></template>
                         </div>
+                        <template x-if="m.role !== 'user' && m.id">
+                            <button type="button" class="mt-1 block text-xs text-muted underline-offset-2 hover:underline disabled:no-underline" :disabled="m.reported" @click="report(m)"
+                                x-text="m.reported ? @js(__('Reported. Thank you.')) : @js(__('Report as incorrect'))"></button>
+                        </template>
                     </div>
                 </div>
             </template>
@@ -87,7 +91,7 @@
                 <li class="group flex items-center rounded-control hover:bg-canvas">
                     <a href="{{ route('chat.open', $chat) }}" class="min-w-0 grow px-2 py-2">
                         <span class="block truncate text-sm font-medium" dir="auto">{{ $chat->title }}</span>
-                        <span class="block text-xs text-muted">{{ $chat->updated_at->diffForHumans() }}</span>
+                        <span class="block text-xs text-muted">{{ \Illuminate\Support\Carbon::parse($chat->messages_max_sent_at ?? $chat->created_at)->diffForHumans() }}</span>
                     </a>
                     <form method="POST" action="{{ route('chat.forget', $chat) }}">
                         @csrf @method('DELETE')

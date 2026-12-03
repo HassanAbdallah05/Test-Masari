@@ -17,7 +17,7 @@ class ActivityTagFactory extends Factory
     {
         $word = fake()->unique()->word();
 
-        return ['name_en' => $word, 'name_ar' => $word, 'keywords' => [$word], 'status' => 'active', 'added_reason' => 'Test tag.', 'is_sample' => true];
+        return ['tag_name' => $word, 'name_ar' => $word, 'keywords' => [$word], 'status' => 'active', 'added_reason' => 'Test tag.', 'is_sample' => true];
     }
 
     public function pending(): static

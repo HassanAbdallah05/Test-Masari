@@ -8,7 +8,6 @@
         @csrf @method('PUT')
         @include('student._academic-fields')
         <div class="mt-8 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-sm text-muted">@if ($record->updated_at){{ __('Grades last updated :date', ['date' => $record->updated_at->translatedFormat('j M Y')]) }}@endif</p>
             <button class="btn btn-primary">{{ __('Save profile') }}</button>
         </div>
     </form>

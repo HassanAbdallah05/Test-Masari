@@ -28,7 +28,7 @@ class Major extends Model
 
     public function courses()
     {
-        return $this->hasMany(Course::class);
+        return $this->belongsToMany(Course::class, 'major_course')->withPivot('plan_version', 'course_category', 'source_reference')->orderBy('courses.id');
     }
 
     public function skills()
@@ -38,13 +38,14 @@ class Major extends Model
 
     public function careers()
     {
-        return $this->belongsToMany(Career::class);
+        return $this->belongsToMany(Career::class, 'major_career');
     }
 
     /** The published admission rule students are checked against. */
     public function rule()
     {
-        return $this->hasOne(AdmissionRule::class)->where('is_published', true)->latestOfMany();
+        return $this->hasOneThrough(KuRule::class, KuRuleMajor::class, 'major_id', 'id', 'id', 'rule_id')
+            ->where('ku_rules.rule_type', 'admission')->where('ku_rules.status', 'approved');
     }
 
     public function mapping()

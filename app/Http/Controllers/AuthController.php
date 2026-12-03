@@ -43,31 +43,29 @@ class AuthController extends Controller
      *
      * @return array<string,array<int,mixed>>
      */
-    private function identityRules(): array
-    {
-        return [
-            'first_name' => ['required', 'string', 'max:40'],
-            'last_name' => ['required', 'string', 'max:40'],
-            'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[\pL\pN._-]+$/u', 'unique:users,username'],
-        ];
-    }
-
     public function register(Request $request)
     {
-        $request->merge(['username' => Str::lower(trim((string) $request->input('username')))]);
+        $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
         $open = config('masari.open_access');
-        // Everyone accepts the Terms and Privacy Policy before an account is created.
-        $data = $request->validate($this->identityRules() + ['terms' => ['accepted']] + ($open ? [] : [
-            'email' => ['required', 'email', 'max:190', 'unique:users,email'],
-            'password' => ['required', 'confirmed', PasswordRule::min(8)],
-        ]), ['username.regex' => __('Use letters, numbers, dots, dashes or underscores only.'), 'username.unique' => __('This username is taken. Choose another, or log in.'), 'terms.accepted' => __('Accept the Terms and Privacy Policy to create an account.')]);
+        // Accepting the Terms and Privacy Policy is required. Interest profiling is a separate, optional choice.
+        $data = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'terms' => ['accepted'],
+            'profiling' => ['nullable', 'boolean'],
+        ] + ($open ? [] : ['password' => ['required', 'confirmed', PasswordRule::min(8)]]), [
+            'email.unique' => __('This email already has an account. Log in instead.'),
+            'terms.accepted' => __('Accept the Terms and Privacy Policy to create an account.'),
+        ]);
 
         // Public sign-up always creates a student; the role column is never read from the request.
         $user = User::create([
             'first_name' => $data['first_name'], 'last_name' => $data['last_name'], 'name' => trim($data['first_name'].' '.$data['last_name']),
-            'username' => $data['username'], 'email' => $data['email'] ?? null,
+            'email' => $data['email'],
             // Open access asks for no password, so the account gets one nobody knows.
             'password' => $data['password'] ?? Str::random(40), 'locale' => app()->getLocale(),
+            'profiling_enabled' => (bool) ($data['profiling'] ?? false),
         ]);
         $user->forceFill(['terms_accepted_at' => now()])->save();
         Auth::login($user, $open);
@@ -84,15 +82,15 @@ class AuthController extends Controller
             return $this->attempt($request, admin: false);
         }
 
-        // Open access: the username alone opens the account. No email format check and no password.
-        $typed = Str::lower(trim((string) $request->validate(['username' => ['required', 'string', 'max:190']])['username']));
-        $user = User::where('username', $typed)->orWhere('email', $typed)->first();
+        // Open access: the email alone opens the account. No password is asked for.
+        $typed = Str::lower(trim((string) $request->validate(['email' => ['required', 'email', 'max:255']])['email']));
+        $user = User::where('email', $typed)->first();
         if ($user?->isAdmin()) {
-            throw ValidationException::withMessages(['username' => __('These details do not match an account.')]);
+            throw ValidationException::withMessages(['email' => __('These details do not match an account.')]);
         }
         if (! $user) {
-            return redirect()->route('register')->withInput(['username' => $typed])
-                ->with('status', __('No account uses that username yet. Create one below.'));
+            return redirect()->route('register')->withInput(['email' => $typed])
+                ->with('status', __('No account uses that email yet. Create one below.'));
         }
 
         Auth::login($user, true);

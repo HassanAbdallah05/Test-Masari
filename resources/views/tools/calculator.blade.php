@@ -9,7 +9,7 @@ $fields = collect(\App\Services\AdmissionEvaluator::fields())->map(fn ($label, $
     <x-page-head :title="$plan->isNotEmpty() ? __('Plan ahead for admission') : __('Check my eligibility')" />
 
     @unless ($canSit)
-        @php $ku = $profile->stage === 'ku'; @endphp
+        @php $ku = $profile->education_stage === 'ku'; @endphp
         @if ($plan->isNotEmpty())
             {{-- Grade 10 and 11: nothing can be checked yet, so show what each major will ask for --}}
             <x-notice>{{ __('The eligibility check opens in Grade 12, when aptitude tests can be taken. Until then, this is what each major asks for and what you will need to have ready.') }}</x-notice>
@@ -66,7 +66,7 @@ $fields = collect(\App\Services\AdmissionEvaluator::fields())->map(fn ($label, $
 
     <div class="grid gap-6 lg:grid-cols-[1fr_360px]">
         <form method="POST" action="{{ route('calculator.run') }}" data-keep="calculator" class="card sm:p-8"
-            x-data="{ init() { masariKeep(this, 'calculator', ['stage', 'v']) }, stage: @js(old('stage', $profile->stage)), v: @js(collect($fields)->mapWithKeys(fn ($f) => [$f[0] => old($f[0], $record->{$f[0]})])), busy: false,
+            x-data="{ init() { masariKeep(this, 'calculator', ['stage', 'v']) }, stage: @js(old('stage', $profile->education_stage)), v: @js(collect($fields)->mapWithKeys(fn ($f) => [$f[0] => old($f[0], $record->{$f[0]})])), busy: false,
                 get filled() { return Object.values(this.v).filter(x => x !== null && x !== '').length } }" @submit="busy = true">
             @csrf
             <div class="grid gap-5 sm:grid-cols-2">
@@ -80,7 +80,7 @@ $fields = collect(\App\Services\AdmissionEvaluator::fields())->map(fn ($label, $
                     <label for="stream" class="label">{{ __('Academic stream') }}</label>
                     <select id="stream" name="stream" class="field">
                         <template x-if="stage !== 'graduate'"><option value="">{{ __('Not chosen yet') }}</option></template>
-                        @foreach (config('masari.streams') as $key => $label)<option value="{{ $key }}" @selected(old('stream', $profile->stream) === $key)>{{ __($label) }}</option>@endforeach
+                        @foreach (config('masari.streams') as $key => $label)<option value="{{ $key }}" @selected(old('stream', $profile->actual_stream) === $key)>{{ __($label) }}</option>@endforeach
                     </select>
                 </div>
                 @foreach ($fields as [$name, $label])
@@ -108,16 +108,6 @@ $fields = collect(\App\Services\AdmissionEvaluator::fields())->map(fn ($label, $
 
         <aside class="space-y-6">
             <x-notice tone="plain">{{ __('Weights from Kuwait University, :cycle. Seats are competitive, so this is not an admission decision.', ['cycle' => config('masari.admission.cycle')]) }} <a href="{{ route('about') }}#sources" class="link font-medium">{{ __('Sources') }}</a></x-notice>
-            @if ($history->isNotEmpty())
-                <section class="card">
-                    <h2 class="font-semibold">{{ __('Earlier calculations') }}</h2>
-                    <ul class="mt-3 divide-y divide-line text-sm">
-                        @foreach ($history as $h)
-                            <li><a href="{{ route('calculator.results', $h) }}" class="flex items-center justify-between gap-3 py-2.5 hover:text-iris"><span>{{ $h->created_at->translatedFormat('j M Y, H:i') }}</span><span class="badge badge-ok">{{ $h->summary['meets'] ?? 0 }} <x-icon name="check" :size="12" /></span></a></li>
-                        @endforeach
-                    </ul>
-                </section>
-            @endif
         </aside>
     </div>
     @endunless

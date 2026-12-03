@@ -104,7 +104,7 @@ class InterestDiscovery
      */
     public function finish(User $user, array $state): array
     {
-        $exclude = $user->profile->stage === 'ku' ? $user->profile->current_major_id : null;
+        $exclude = $user->education_stage === 'ku' ? $user->enrolled_major_id : null;
         $items = $this->ranker->rank($state['interests'], $state['phrases'], $exclude);
 
         if (! $items) {
@@ -113,29 +113,60 @@ class InterestDiscovery
             ]);
         }
 
-        $user->recommendations()->create([
-            'items' => $items, 'basis' => 'tags', 'ranker' => MajorTagRanker::VERSION, 'is_demo' => true,
-            'inputs' => ['interests' => $this->summary($state), 'questions_asked' => $state['asked'], 'skipped' => (bool) ($state['skipped'] ?? false)],
-        ]);
-
         $majors = Major::whereIn('id', array_column($items, 'major_id'))->get()->keyBy('id');
         $locale = app()->getLocale() === 'ar' ? 'ar' : 'en';
-        $lines = [__('Preliminary suggestions, based on what you told me:')];
-        foreach (array_slice($items, 0, 3) as $item) {
+        $reasons = [];
+        foreach ($items as $item) {
             $e = $item['evidence'][0];
-            $lines[] = __(':rank. :major, because you mentioned :tag. Supported by the course :course (:category).', [
+            $reasons[$item['major_id']] = __(':rank. :major, because you mentioned :tag. Supported by the course :course (:category).', [
                 'rank' => $item['rank'], 'major' => $majors[$item['major_id']]->t('name'), 'tag' => $e["tag_$locale"], 'course' => $e["course_$locale"], 'category' => __($e['category']),
             ]);
         }
-        $lines[] = __('Suitability is separate from admission. Your grades did not affect this list.');
+
+        // The run is saved with the date, and each major with its rank, reason and the evidence shown.
+        $run = $user->recommendations()->create(['recommended_at' => now()]);
+        foreach ($items as $item) {
+            $run->majors()->create([
+                'major_id' => $item['major_id'], 'rank' => $item['rank'], 'reason' => $reasons[$item['major_id']],
+                'evidence_snapshot' => array_diff_key($item, array_flip(['major_id', 'rank'])),
+            ]);
+        }
+        $this->saveInferred($user, $state);
+
+        $lines = array_merge([__('Preliminary suggestions, based on what you told me:')], array_slice(array_values($reasons), 0, 3),
+            [__('Suitability is separate from admission. Your grades did not affect this list.')]);
 
         return $this->reply(implode("\n\n", $lines), [
             ['label' => __('See my matches'), 'url' => route('recommendations')],
-            $user->profile->stage === 'ku'
+            $user->education_stage === 'ku'
                 ? ['label' => __('Explore KU majors'), 'url' => route('majors.index')]
                 : ['label' => __('Check my eligibility'), 'url' => route('calculator')],
             ['label' => __('Something else'), 'answer' => 'restart'],
         ]);
+    }
+
+    /**
+     * With the student's permission, keeps the interests found in this conversation as provisional
+     * profile items. With profiling off nothing is saved: the interests live only in the chat.
+     *
+     * @param  array<string,mixed>  $state
+     */
+    private function saveInferred(User $user, array $state): void
+    {
+        if (! $user->profiling_enabled) {
+            return;
+        }
+        $known = $user->profileItems()->whereNotNull('tag_id')->pluck('tag_id')->all();
+        $tags = ActivityTag::whereIn('id', array_keys($state['interests']))->get()->keyBy('id');
+        foreach ($state['interests'] as $tagId => $interest) {
+            if (in_array($tagId, $known, true) || ! isset($tags[$tagId])) {
+                continue;
+            }
+            $user->profileItems()->create([
+                'category' => 'interest', 'custom_text' => $tags[$tagId]->tag_name, 'tag_id' => $tagId, 'is_confirmed' => false,
+                'interest_strength' => $interest['strength'], 'interest_stance' => $interest['stance'],
+            ]);
+        }
     }
 
     /** @param array<string,mixed> $state */
@@ -144,25 +175,11 @@ class InterestDiscovery
         return count(array_filter($state['interests'], fn ($i) => $i['stance'] === 'like')) + count($state['phrases']);
     }
 
-    /**
-     * What the ranking was built from, kept with the saved result.
-     *
-     * @param  array<string,mixed>  $state
-     * @return array<int,array<string,mixed>>
-     */
-    private function summary(array $state): array
-    {
-        $tags = ActivityTag::whereIn('id', array_keys($state['interests']))->get()->keyBy('id');
-
-        return collect($state['interests'])->map(fn ($i, $id) => ['tag_en' => $tags[$id]->name_en ?? '', 'tag_ar' => $tags[$id]->name_ar ?? '', 'strength' => $i['strength'], 'stance' => $i['stance']])
-            ->values()->merge(array_map(fn ($p) => ['tag_en' => $p, 'tag_ar' => $p, 'strength' => 'possible', 'stance' => 'like'], $state['phrases']))->all();
-    }
-
     /** An interest with no tag is saved as a suggestion for an administrator; it is not used until activated. */
     private function suggestTag(string $phrase): void
     {
         $name = mb_substr($phrase, 0, 100);
-        ActivityTag::firstOrCreate(['name_en' => $name], ['name_ar' => $name, 'keywords' => [], 'status' => 'pending', 'added_reason' => 'Suggested from a student conversation: no existing tag matched.', 'is_sample' => false]);
+        ActivityTag::firstOrCreate(['tag_name' => $name], ['name_ar' => $name, 'keywords' => [], 'status' => 'pending', 'added_reason' => 'Suggested from a student conversation: no existing tag matched.', 'is_sample' => false]);
     }
 
     /** @return array<string,mixed> */

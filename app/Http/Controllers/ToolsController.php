@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AdmissionResult;
 use App\Models\Major;
-use App\Models\Recommendation;
+use App\Models\RecommendationRun;
 use App\Services\AdmissionEvaluator;
 use App\Services\RiasecScorer;
 use Illuminate\Http\Request;
@@ -17,18 +16,17 @@ class ToolsController extends Controller
         $user = $request->user();
         // Before Grade 12 nothing can be checked, so the page explains what each major will ask for.
         $plan = collect();
-        if (in_array($user->profile->stage, ['grade10', 'grade11'], true)) {
+        if (in_array($user->education_stage, ['grade10', 'grade11'], true)) {
             $savedIds = $user->savedMajors()->pluck('majors.id')->all();
             $plan = Major::with(['college', 'rule'])->orderBy('name_en')->get()
                 ->sortByDesc(fn (Major $m) => in_array($m->id, $savedIds, true))->values()
-                ->map(fn (Major $m) => ['major' => $m, 'saved' => in_array($m->id, $savedIds, true), 'needs' => $evaluator->requirements($m, $user->profile->stream)]);
+                ->map(fn (Major $m) => ['major' => $m, 'saved' => in_array($m->id, $savedIds, true), 'needs' => $evaluator->requirements($m, $user->actual_stream)]);
         }
 
         return view('tools.calculator', [
             'plan' => $plan,
-            'profile' => $request->user()->profile, 'record' => $request->user()->record,
-            'history' => $request->user()->admissionResults()->take(5)->get(),
-            'canSit' => AdmissionEvaluator::canSitAptitude($request->user()->profile->stage),
+            'profile' => $request->user(), 'record' => $request->user()->record,
+            'canSit' => AdmissionEvaluator::canSitAptitude($request->user()->education_stage),
         ]);
     }
 
@@ -47,85 +45,72 @@ class ToolsController extends Controller
 
         // The calculator works on the saved academic record, so keep the two in step.
         $user = $request->user();
-        $user->profile()->updateOrCreate([], ['stage' => $in['stage'], 'stream' => $in['stream']]);
-        $user->record()->updateOrCreate([], collect($in)->only(array_values(AdmissionEvaluator::COMPONENTS))->all());
+        $user->update(['education_stage' => $in['stage'], 'actual_stream' => $in['stream']]);
+        $user->saveScores(collect($in)->only(array_values(AdmissionEvaluator::COMPONENTS))->all());
 
-        $results = $evaluator->evaluateAll($in);
-        $result = $user->admissionResults()->create([
-            'inputs' => $in,
-            'summary' => $results->countBy('status')->all(),
-        ]);
-
+        // The latest actual result for each major is saved, with the rule version it was checked against.
         // Eligibility never changes the recommendations: suitability and admission are separate questions.
-        return redirect()->route('calculator.results', $result)->with('done', 'check');
+        $evaluator->saveResults($user, $in);
+
+        return redirect()->route('calculator.results')->with('done', 'check');
     }
 
-    public function results(Request $request, AdmissionEvaluator $evaluator, ?AdmissionResult $result = null)
+    public function results(Request $request, AdmissionEvaluator $evaluator)
     {
-        $result ??= $request->user()->admissionResults()->first();
-        if (! $result) {
+        $check = $request->user()->eligibility();
+        if (! $check) {
             return redirect()->route('calculator');
         }
-        abort_unless($result->user_id === $request->user()->id, 403);
+        $results = $evaluator->evaluateAll($check->inputs);
+        // A saved result names the rule version it used, so one checked against an older version can be told apart.
+        $current = $results->mapWithKeys(fn ($r) => [$r['major']->id => $r['rule']?->id]);
+        $outdated = $request->user()->calculatorResults()->where('calculator_type', 'admission')->with('rules')->get()
+            ->contains(fn ($saved) => $current->get($saved->target_major_id) && ! $saved->rules->contains('id', $current->get($saved->target_major_id)));
 
         return view('tools.results', [
-            'result' => $result, 'in' => $result->inputs,
-            'results' => $evaluator->evaluateAll($result->inputs)->groupBy('status'),
+            'result' => $check, 'in' => $check->inputs, 'outdated' => $outdated,
+            'results' => $results->groupBy('status'),
             'savedIds' => $request->user()->savedMajors()->pluck('majors.id')->all(),
-            'hasAssessment' => $request->user()->questionnaireResults()->exists(),
+            'hasAssessment' => $request->user()->interestScores() !== null,
         ]);
+    }
+
+    /** The student deletes their saved eligibility results. Their grades stay until they remove those too. */
+    public function forgetResults(Request $request)
+    {
+        $request->user()->calculatorResults()->where('calculator_type', 'admission')->delete();
+
+        return redirect()->route('calculator')->with('status', __('Your saved eligibility results were deleted.'));
     }
 
     public function questionnaire(Request $request, RiasecScorer $scorer)
     {
-        // The questions are asked by the companion in the chat. This page only shows a saved result.
-        $latest = $request->user()->questionnaireResults()->first();
-        if (! $latest || $request->boolean('retake')) {
-            return redirect()->route('chat', ['answer' => $latest ? 'profiler_again' : 'profiler_start', 'label' => __('Interest profiler')]);
+        // The questions are asked by the companion in the chat. This page only shows the finished result.
+        $scores = $request->user()->interestScores();
+        if (! $scores || $request->boolean('retake')) {
+            return redirect()->route('chat', ['answer' => $request->boolean('retake') ? 'profiler_again' : 'profiler_start', 'label' => __('Interest profiler')]);
         }
 
-        return view('tools.questionnaire', [
-            'items' => config('masari.questionnaire.items'),
-            'latest' => $request->user()->questionnaireResults()->first(),
-            'max' => $scorer->maxPerDimension(),
-        ]);
-    }
-
-    public function storeQuestionnaire(Request $request, RiasecScorer $scorer)
-    {
-        $ids = collect(config('masari.questionnaire.items'))->pluck('id');
-        $rules = ['answers' => ['required', 'array', 'size:'.$ids->count()]];
-        foreach ($ids as $id) {
-            $rules["answers.$id"] = ['required', 'integer', 'between:0,4'];
-        }
-        $answers = $request->validate($rules, ['answers.*' => __('Answer every question before finishing.'), 'answers.*.*' => __('Answer every question before finishing.')])['answers'];
-
-        $request->user()->questionnaireResults()->create([
-            'answers' => $answers, 'scores' => $scorer->score($answers),
-            'version' => config('masari.questionnaire.version'),
-        ]);
-
-        // The profiler is for self-discovery only; it never produces or changes recommendations.
-        return redirect()->route('questionnaire')->with('status', __('Questionnaire saved.'));
+        return view('tools.questionnaire', ['scores' => $scores, 'max' => $scorer->maxPerDimension()]);
     }
 
     public function recommendations(Request $request, AdmissionEvaluator $evaluator)
     {
         $user = $request->user();
-        $runs = $user->recommendations()->get();
+        $runs = $user->recommendations()->with('majors')->get();
         $ids = $runs->flatMap(fn ($run) => array_column($run->items, 'major_id'))->unique();
 
         return view('tools.recommendations', [
             'latest' => $runs->first(), 'history' => $runs->slice(1)->values(),
             'majors' => Major::with(['college', 'rule'])->whereIn('id', $ids)->get()->keyBy('id'),
             // Admission is checked separately and shown beside each suggestion; it never changes the order.
-            'in' => $evaluator->inputsFor($user), 'evaluator' => $evaluator, 'stage' => $user->profile->stage,
+            'in' => $evaluator->inputsFor($user), 'evaluator' => $evaluator, 'stage' => $user->education_stage,
             'savedIds' => $user->savedMajors()->pluck('majors.id')->all(),
         ]);
     }
 
     /** The student removes one dated set of recommendations from their history. */
-    public function forgetRecommendation(Request $request, Recommendation $recommendation)
+    public function forgetRecommendation(Request $request, RecommendationRun $recommendation)
     {
         abort_unless($recommendation->user_id === $request->user()->id, 404);
         $recommendation->delete();

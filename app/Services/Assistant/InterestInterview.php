@@ -89,16 +89,15 @@ class InterestInterview
     }
 
     /**
-     * Saves the finished answers, scores the six interest areas and ranks the majors. Returns what
-     * the companion says about the result.
+     * Scores the six interest areas from the finished answers. Returns what the companion says about the result.
      *
      * @param  array<int|string,int>  $answers
      * @return array<string,mixed>
      */
     public function finish(User $user, array $answers): array
     {
+        // The answers are already saved one by one; the scores are worked out from them.
         $scores = $this->scorer->score($answers);
-        $user->questionnaireResults()->create(['answers' => $answers, 'scores' => $scores, 'version' => config('masari.questionnaire.version')]);
 
         $areas = collect(RiasecScorer::top($scores, 2))->map(fn ($d) => __(config("masari.riasec.$d.0")))->join(__(', '));
         $lines = [__('Thank you. From your answers, your strongest interest areas are: :areas.', ['areas' => $areas])];

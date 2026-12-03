@@ -12,4 +12,10 @@ class Course extends Model
     protected $guarded = ['id'];
 
     public $timestamps = false;
+
+    /** A course can sit in more than one major's study plan. */
+    public function majors()
+    {
+        return $this->belongsToMany(Major::class, 'major_course')->withPivot('plan_version', 'course_category', 'source_reference');
+    }
 }

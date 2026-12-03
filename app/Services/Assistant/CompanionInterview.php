@@ -66,19 +66,12 @@ class CompanionInterview
     public function save(User $user, array $answers): void
     {
         $in = $this->inputs($answers);
-        $user->profile()->updateOrCreate([], [
-            'stage' => $in['stage'], 'stream' => $in['stage'] === 'ku' ? null : $in['stream'],
-            'favorite_subjects' => $answers['subjects'] ?? [], 'interests' => $answers['interests'] ?? [],
-            'career_preferences' => $this->given($answers, 'goal'), 'onboarded_at' => now(),
-        ]);
-        $user->record()->updateOrCreate([], collect($in)->only(array_values(AdmissionEvaluator::COMPONENTS))->all());
-        $user->unsetRelation('profile')->unsetRelation('record');
+        $user->update(['education_stage' => $in['stage'], 'actual_stream' => $in['stage'] === 'ku' ? null : $in['stream'], 'onboarded_at' => now()]);
+        $user->rememberLikes($answers['subjects'] ?? [], $answers['interests'] ?? [], $this->given($answers, 'goal'));
+        $user->saveScores(collect($in)->only(array_values(AdmissionEvaluator::COMPONENTS))->all());
 
         if ($this->checkable($in)) {
-            $user->admissionResults()->create(['inputs' => $in, 'summary' => $this->evaluator->evaluateAll($in)->countBy('status')->all()]);
-        }
-        if ($items = $this->discovery->suggest($this->tastes($answers))) {
-            $user->recommendations()->create(['items' => $items, 'inputs' => $this->tastes($answers), 'basis' => 'quick', 'ranker' => QuickDiscovery::VERSION, 'is_demo' => true]);
+            $this->evaluator->saveResults($user, $in);
         }
     }
 

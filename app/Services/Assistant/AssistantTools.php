@@ -59,7 +59,7 @@ class AssistantTools
         $lines[] = count($rule->weights) > 1
             ? __('Equivalent average').': '.collect($rule->weights)->map(fn ($w, $k) => AdmissionEvaluator::componentLabel($k).' '.$pct($w * 100))->join(__(', '))
             : __('Admission is by high-school percentage. No aptitude test counts toward it.');
-        $lines[] = __('Minimum to apply').': '.__('Science :s% · Arts :a%', ['s' => config('masari.admission.general_min.science'), 'a' => config('masari.admission.general_min.arts')]);
+        $lines[] = __('Minimum to apply').': '.__('Science :s% · Arts :a%', ['s' => AdmissionEvaluator::generalMinimum()['science'], 'a' => AdmissionEvaluator::generalMinimum()['arts']]);
         if ($rule->min_school !== null) {
             $lines[] = __('College minimum').': '.__(':min or higher in the high-school certificate.', ['min' => $pct($rule->min_school)]);
         }

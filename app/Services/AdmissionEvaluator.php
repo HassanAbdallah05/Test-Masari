@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\CalculatorResult;
+use App\Models\KuRule;
 use App\Models\Major;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -78,7 +80,7 @@ class AdmissionEvaluator
     /** Snapshot of the inputs the checks run on. Missing values stay null, never zero. */
     public function inputsFor(User $user): array
     {
-        $in = ['stage' => $user->profile->stage, 'stream' => $user->profile->stream];
+        $in = ['stage' => $user->education_stage, 'stream' => $user->actual_stream];
         foreach (self::COMPONENTS as $key => $column) {
             $usable = in_array($key, self::collected(), true) && ($key === 'school' || self::canSitAptitude($in['stage']));
             $in[$column] = $usable ? $user->record->{$column} : null;
@@ -115,7 +117,7 @@ class AdmissionEvaluator
         $stream = $in['stream'] ?? null;
 
         // 1. Minimum to apply, by stream
-        $min = $stream ? config("masari.admission.general_min.$stream") : null;
+        $min = $stream ? (self::generalMinimum()[$stream] ?? null) : null;
         if (! $stream) {
             $out['missing'][] = __('Academic stream');
         }
@@ -178,10 +180,45 @@ class AdmissionEvaluator
         return $out;
     }
 
+    /**
+     * The minimum high-school percentage to apply, by stream, from the approved KU-wide rule.
+     *
+     * @return array<string,float>
+     */
+    public static function generalMinimum(): array
+    {
+        static $cached = null;
+
+        return $cached ??= (KuRule::generalMinimum()?->rule_definition['minimum_by_stream'] ?? config('masari.admission.general_min'));
+    }
+
+    /**
+     * Runs the check on a student's actual scores and saves the latest result for every major,
+     * with the exact rule versions it was checked against. A hypothetical check is never saved here.
+     *
+     * @return Collection<int,array>
+     */
+    public function saveResults(User $user, array $in): Collection
+    {
+        $results = $this->evaluateAll($in);
+        $general = KuRule::generalMinimum();
+        foreach ($results as $result) {
+            $saved = CalculatorResult::updateOrCreate(
+                ['user_id' => $user->id, 'target_major_id' => $result['major']->id, 'calculator_type' => 'admission'],
+                ['input_mode' => 'actual', 'input_snapshot' => $in, 'saved_at' => now(),
+                    'output_snapshot' => collect($result)->only(['status', 'equivalent', 'checks', 'missing', 'formula', 'note'])->all()
+                        + ['academic_year' => $result['rule']?->academic_year, 'rule_version' => $result['rule']?->version_number]],
+            );
+            $saved->rules()->sync(array_filter([$result['rule']?->id, $general?->id]));
+        }
+
+        return $results;
+    }
+
     /** @return Collection<int,array> */
     public function evaluateAll(array $in): Collection
     {
-        return Major::with(['college', 'rule', 'mapping'])->orderBy('name_en')->get()
+        return Major::with(['college', 'rule'])->orderBy('name_en')->get()
             ->map(fn (Major $m) => $this->evaluate($in, $m));
     }
 
@@ -218,7 +255,7 @@ class AdmissionEvaluator
             return null;
         }
         $pct = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.').'%';
-        $general = config('masari.admission.general_min');
+        $general = self::generalMinimum();
         $minimums = [$stream && isset($general[$stream])
             ? __('Minimum to apply').': '.__(':stream needs :min or higher.', ['stream' => __(config("masari.streams.$stream")), 'min' => $pct($general[$stream])])
             : __('Minimum to apply').': '.__('Science :s% · Arts :a%', ['s' => $general['science'], 'a' => $general['arts']])];

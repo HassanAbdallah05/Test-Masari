@@ -12,7 +12,7 @@ class EnsureStudent
         if ($request->user()->isAdmin()) {
             return redirect()->route('admin.dashboard');
         }
-        if (! $request->user()->profile->onboarded_at && ! $request->routeIs('grade*', 'onboarding*', 'logout')) {
+        if (! $request->user()->onboarded_at && ! $request->routeIs('grade*', 'onboarding*', 'logout')) {
             return redirect()->route('grade');
         }
 

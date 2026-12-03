@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Chat;
+use App\Models\ChatMessage;
+use App\Models\Conversation;
 use App\Models\User;
 use App\Services\Assistant\CompanionInterview;
 use App\Services\Assistant\InterestDiscovery;
@@ -28,15 +29,14 @@ class CompanionController extends Controller
                 'text' => __('Hi, I am :name. Ready to find your path?', ['name' => self::name($user)]),
                 'options' => [['label' => __('Get started'), 'url' => route('register')], ['label' => __('Log in'), 'url' => route('login')]]];
         }
-        if ($user->profile->onboarded_at !== null) {
+        if ($user->onboarded_at !== null) {
             // Interest discovery in progress carries on with its next question.
             if (is_array($state = $request->session()->get('discovery')) && ($question = app(InterestDiscovery::class)->current($state))) {
                 return $question;
             }
-            // An interest interview that was started and not stopped carries on where it was.
-            $interest = $request->session()->get('interest');
 
-            return (is_array($interest) && ! $request->session()->get('interest_paused') ? app(InterestInterview::class)->current($interest) : null)
+            // The interest profiler, when it was started in this visit and not stopped, carries on where it was.
+            return ($request->session()->get('profiler') === 'active' ? app(InterestInterview::class)->current($user->profilerAnswers()) : null)
                 ?? app(JourneyGuide::class)->step($user);
         }
 
@@ -51,21 +51,21 @@ class CompanionController extends Controller
             'opening' => self::opening($request),
             'history' => $request->session()->get('assistant', []),
             'start' => array_filter($request->only(['q', 'answer', 'key', 'value', 'label'])) ?: null,
-            'chats' => $request->user()->chats()->whereKeyNot($request->session()->get('chat_id', 0))->limit(20)->get(['id', 'title', 'updated_at']),
+            'chats' => $request->user()->chats()->whereKeyNot($request->session()->get('chat_id', 0))->withMax('messages', 'sent_at')->limit(20)->get(),
         ]);
     }
 
     /** Opens an earlier conversation so the student can read it and carry on from it. */
-    public function open(Request $request, Chat $chat)
+    public function open(Request $request, Conversation $chat)
     {
         abort_unless($chat->user_id === $request->user()->id, 404);
-        $request->session()->put(['assistant' => $chat->messages, 'chat_id' => $chat->id]);
+        $request->session()->put(['assistant' => $chat->history((int) config('masari.assistant.history_limit', 40)), 'chat_id' => $chat->id]);
 
         return redirect()->route('chat');
     }
 
     /** The student removes one of their earlier conversations. */
-    public function forget(Request $request, Chat $chat)
+    public function forget(Request $request, Conversation $chat)
     {
         abort_unless($chat->user_id === $request->user()->id, 404);
         if ((int) $request->session()->get('chat_id') === $chat->id) {
@@ -74,6 +74,18 @@ class CompanionController extends Controller
         $chat->delete();
 
         return redirect()->route('chat');
+    }
+
+    /** The student reports a companion reply as incorrect. Only their own chats, and only a reply. */
+    public function report(Request $request, ChatMessage $message)
+    {
+        abort_unless($message->conversation->user_id === $request->user()->id && $message->sender_role === 'agent', 404);
+        if (! $message->reported_at) {
+            $message->update(['reported_at' => now(), 'report_status' => 'pending']);
+        }
+        $request->session()->put('assistant', array_map(fn ($m) => ($m['id'] ?? null) === $message->id ? ['reported' => true] + $m : $m, $request->session()->get('assistant', [])));
+
+        return response()->json(['reported' => true]);
     }
 
     /** One answer from the student: to an interview question, or to one of the guide's options. */
@@ -107,16 +119,18 @@ class CompanionController extends Controller
             return response()->json($this->remember($request, $data['label'] ?? null, $next));
         }
 
-        // The optional 30-question interest profiler: starting it, starting it again, stopping, and each of its 30 answers.
+        // The optional 30-question interest profiler. Answers are saved one by one, so it can be left and picked up later.
         if ($student && in_array($data['answer'] ?? null, ['profiler_start', 'profiler_again'], true)) {
-            $kept = $data['answer'] === 'profiler_start' ? (array) $request->session()->get('interest', []) : [];
-            $request->session()->put('interest', $kept);
-            $request->session()->forget('interest_paused');
+            if ($data['answer'] === 'profiler_again') {
+                $user->answers()->delete();
+            }
+            $request->session()->put('profiler', 'active');
+            $kept = $user->profilerAnswers();
 
             return response()->json($this->remember($request, $data['label'] ?? null, $interest->current($kept) ?? $interest->finish($user, $kept)));
         }
         if ($student && ($data['answer'] ?? null) === 'profiler_stop') {
-            $request->session()->put('interest_paused', true);
+            $request->session()->forget('profiler');
 
             return response()->json($this->remember($request, $data['label'] ?? null,
                 ['text' => __('No problem. Your answers so far are kept, and you can continue whenever you like.')] + $guide->step($user)));
@@ -126,13 +140,12 @@ class CompanionController extends Controller
             if ($level === null) {
                 return response()->json(['message' => __('I could not tell how much you would enjoy that. Tap one of the answers, or say it another way.')], 422);
             }
-            $answers = (array) $request->session()->get('interest', []);
-            $answers[$item] = $level;
-            $request->session()->put('interest', $answers);
+            $user->answers()->updateOrCreate(['item_id' => (string) $item], ['response_value' => $level]);
+            $answers = $user->profilerAnswers();
             $next = $interest->current($answers);
             if (! $next) {
                 $next = $interest->finish($user, $answers);
-                $request->session()->forget(['interest', 'interest_paused']);
+                $request->session()->forget('profiler');
             }
 
             return response()->json($this->remember($request, $data['label'] ?? null, $next));
@@ -179,9 +192,10 @@ class CompanionController extends Controller
         }
         $history[] = $reply;
         $request->session()->put('assistant', array_slice($history, -(int) config('masari.assistant.history_limit', 40)));
-        Chat::keep($request);
+        Conversation::keep($request);
 
-        return $reply;
+        // The saved copy carries the message id, which the student needs to report a reply.
+        return ['id' => last($request->session()->get('assistant'))['id'] ?? null] + $reply;
     }
 
     /** Start the questions again. */

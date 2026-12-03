@@ -73,7 +73,7 @@ $pct = fn ($v) => rtrim(rtrim(number_format($v, 1), '0'), '.').'%';
                             <td>
                                 @if ($m->rule)
                                     <ul class="space-y-1.5">
-                                        <li class="cmp-item"><span class="cmp-dot"></span>{{ __('Minimum to apply') }}: {{ __('Science :s% · Arts :a%', ['s' => config('masari.admission.general_min.science'), 'a' => config('masari.admission.general_min.arts')]) }}</li>
+                                        <li class="cmp-item"><span class="cmp-dot"></span>{{ __('Minimum to apply') }}: {{ __('Science :s% · Arts :a%', ['s' => \App\Services\AdmissionEvaluator::generalMinimum()['science'], 'a' => \App\Services\AdmissionEvaluator::generalMinimum()['arts']]) }}</li>
                                         @if ($m->rule->min_school !== null)<li class="cmp-item"><span class="cmp-dot"></span>{{ __('College minimum') }}: <b class="font-semibold">{{ $pct($m->rule->min_school) }}</b></li>@endif
                                         @foreach ($m->rule->min_tests ?? [] as $k => $min)<li class="cmp-item"><span class="cmp-dot"></span>{{ $E::componentLabel($k) }}: <b class="font-semibold">≥ {{ $min }}%</b></li>@endforeach
                                         @if (count($m->rule->weights) === 1)<li class="cmp-item"><span class="cmp-dot"></span>{{ __('No aptitude test in the average') }}</li>@endif

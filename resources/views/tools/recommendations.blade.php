@@ -4,7 +4,7 @@
 @section('content')
 @php
 $loc = app()->getLocale() === 'ar' ? 'ar' : 'en';
-$tagged = $latest?->basis === 'tags';
+$tagged = (bool) collect($latest?->items)->first(fn ($item) => ! empty($item['evidence']));
 $start = route('chat', ['answer' => $latest ? 'discover_again' : 'discover_start', 'label' => __('Find majors that match me')]);
 @endphp
 <div class="wrap max-w-[920px]">
@@ -26,13 +26,13 @@ $start = route('chat', ['answer' => $latest ? 'discover_again' : 'discover_start
             <h2 class="h-section">{{ __('Your suggested majors') }}</h2>
             <span class="badge badge-warn">{{ __('Preliminary') }}</span>
         </div>
-        <p class="mt-2 text-sm text-muted">{{ __('Suggested :date from your interests only. Grades and eligibility did not affect the order.', ['date' => $latest->created_at->translatedFormat('j M Y, H:i')]) }}</p>
+        <p class="mt-2 text-sm text-muted">{{ __('Suggested :date from your interests only. Grades and eligibility did not affect the order.', ['date' => $latest->recommended_at->translatedFormat('j M Y, H:i')]) }}</p>
 
-        @if ($tagged && ($latest->inputs['interests'] ?? []))
+        @if ($tagged)
             <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
                 <span class="text-muted">{{ __('What Masari understood') }}</span>
-                @foreach ($latest->inputs['interests'] as $i)
-                    <span class="badge {{ $i['stance'] === 'avoid' ? 'badge-neutral' : 'badge-iris' }}">{{ $i["tag_$loc"] ?: $i['tag_en'] }} · {{ $i['stance'] === 'avoid' ? __('Wants to avoid') : __(ucfirst($i['strength']).' interest') }}</span>
+                @foreach ($latest->interests() as $i)
+                    <span class="badge badge-iris">{{ $i["tag_$loc"] ?: $i['tag_en'] }} · {{ __(ucfirst($i['strength']).' interest') }}</span>
                 @endforeach
             </div>
         @endif
@@ -52,7 +52,7 @@ $start = route('chat', ['answer' => $latest ? 'discover_again' : 'discover_start
                         <x-save-button :major="$m" :saved="in_array($m->id, $savedIds)" :small="true" />
                     </div>
 
-                    @if ($tagged)
+                    @if (! empty($item['evidence']))
                         <div class="mt-5">
                             <p class="text-sm font-semibold">{{ __('Why this major') }}</p>
                             <ul class="mt-2 space-y-2 text-sm">
@@ -102,9 +102,9 @@ $start = route('chat', ['answer' => $latest ? 'discover_again' : 'discover_start
             <ul class="mt-4 divide-y divide-line rounded-card border border-line bg-surface">
                 @foreach ($history as $run)
                     <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
-                        <span class="min-w-0"><span class="block font-medium">{{ $run->created_at->translatedFormat('j M Y, H:i') }}</span>
+                        <span class="min-w-0"><span class="block font-medium">{{ $run->recommended_at->translatedFormat('j M Y, H:i') }}</span>
                             <span class="text-muted">{{ collect($run->items)->map(fn ($i) => ($majors[$i['major_id']] ?? null)?->t('name'))->filter()->join(__(', ')) }}</span></span>
-                        <x-delete-button :action="route('recommendations.forget', $run)" :name="$run->created_at->translatedFormat('j M Y')" />
+                        <x-delete-button :action="route('recommendations.forget', $run)" :name="$run->recommended_at->translatedFormat('j M Y')" />
                     </li>
                 @endforeach
             </ul>

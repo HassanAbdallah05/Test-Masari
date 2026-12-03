@@ -1,6 +1,6 @@
 @php
 $pickMajors = $majors->map(fn ($m) => ['id' => $m->id, 'college' => $m->college_id, 'name' => $m->t('name')])->values();
-$pickedMajor = old('current_major_id', $profile->current_major_id);
+$pickedMajor = old('current_major_id', $profile->enrolled_major_id);
 $pickedCollege = $majors->firstWhere('id', (int) $pickedMajor)?->college_id;
 @endphp
 <div x-data="{ college: @js($pickedCollege ? (string) $pickedCollege : ''), major: @js($pickedMajor ? (string) $pickedMajor : ''), all: @js($pickMajors),

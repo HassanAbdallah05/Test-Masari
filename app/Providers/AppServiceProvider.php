@@ -7,8 +7,6 @@ use App\Services\Assistant\AssistantDriver;
 use App\Services\Assistant\CatalogAssistant;
 use App\Services\Assistant\ClaudeAssistant;
 use App\Services\Assistant\PrototypeAssistant;
-use App\Services\Ranking\DemoRanker;
-use App\Services\Ranking\MajorRanker;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -18,8 +16,6 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Swap this binding for the AI API client once the provider is approved.
-        $this->app->bind(MajorRanker::class, DemoRanker::class);
         // Open study questions go to Claude when it is switched on, to scripted replies in prototype mode, and nowhere otherwise.
         $this->app->bind(AssistantDriver::class, fn ($app) => $app->make(match (true) {
             (bool) config('masari.ai.live') => ClaudeAssistant::class,

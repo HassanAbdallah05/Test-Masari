@@ -50,10 +50,10 @@ class ClaudeAssistant implements AssistantDriver
     /** What Claude is told about its job and about this student. No name and no grades are sent. */
     private function system(?User $user): string
     {
-        $profile = $user && ! $user->isAdmin() ? $user->profile : null;
+        $profile = $user && ! $user->isAdmin() ? $user : null;
         $about = array_filter([
-            $profile?->stage ? 'Stage: '.config('masari.stages.'.$profile->stage) : null,
-            $profile?->stream ? 'Stream: '.config('masari.streams.'.$profile->stream) : null,
+            $profile?->education_stage ? 'Stage: '.config('masari.stages.'.$profile->education_stage) : null,
+            $profile?->actual_stream ? 'Stream: '.config('masari.streams.'.$profile->actual_stream) : null,
             $profile?->favorite_subjects ? 'Favourite subjects: '.implode(', ', $profile->favorite_subjects) : null,
             $profile?->interests ? 'Interests: '.implode(', ', $profile->interests) : null,
         ]);

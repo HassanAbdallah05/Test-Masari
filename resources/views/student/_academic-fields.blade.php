@@ -1,6 +1,6 @@
 {{-- Used by onboarding and by the academic profile page. Expects $profile, $record. --}}
 @php
-$stage = old('stage', $profile->stage);
+$stage = old('stage', $profile->education_stage);
 @endphp
 <div x-data="{ stage: @js($stage) }" class="space-y-8">
     <fieldset>
@@ -22,9 +22,9 @@ $stage = old('stage', $profile->stage);
         <legend class="text-lg font-semibold">{{ __('Academic stream') }}</legend>
         <div class="mt-4 flex flex-wrap gap-2">
             @foreach (config('masari.streams') as $key => $label)
-                <label class="chip"><input type="radio" name="stream" value="{{ $key }}" @checked(old('stream', $profile->stream) === $key)><span>{{ __($label) }}</span></label>
+                <label class="chip"><input type="radio" name="stream" value="{{ $key }}" @checked(old('stream', $profile->actual_stream) === $key)><span>{{ __($label) }}</span></label>
             @endforeach
-            <label class="chip" x-show="stage !== 'graduate'"><input type="radio" name="stream" value="" @checked(! old('stream', $profile->stream)) :disabled="stage === 'graduate'"><span>{{ __('Not decided yet') }}</span></label>
+            <label class="chip" x-show="stage !== 'graduate'"><input type="radio" name="stream" value="" @checked(! old('stream', $profile->actual_stream)) :disabled="stage === 'graduate'"><span>{{ __('Not decided yet') }}</span></label>
         </div>
     </fieldset>
 

@@ -23,6 +23,6 @@ class Career extends Model
 
     public function majors()
     {
-        return $this->belongsToMany(Major::class);
+        return $this->belongsToMany(Major::class, 'major_career');
     }
 }

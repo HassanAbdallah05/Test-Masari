@@ -74,7 +74,7 @@ $tabs = ['overview' => [__('Overview'), 'book'], 'admission' => [__('Admission')
                 @else
                     <dl class="mt-4 space-y-3 text-sm">
                         <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Admission year') }}</dt><dd class="font-medium">{{ $rule->cycle }}</dd></div>
-                        <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Minimum to apply') }}</dt><dd class="text-end font-medium">{{ __('Science :s% · Arts :a%', ['s' => config('masari.admission.general_min.science'), 'a' => config('masari.admission.general_min.arts')]) }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Minimum to apply') }}</dt><dd class="text-end font-medium">{{ __('Science :s% · Arts :a%', ['s' => \App\Services\AdmissionEvaluator::generalMinimum()['science'], 'a' => \App\Services\AdmissionEvaluator::generalMinimum()['arts']]) }}</dd></div>
                         <div><dt class="text-muted">{{ count($rule->weights) > 1 ? __('Equivalent average') : __('Admission by') }}</dt>
                             <dd class="mt-2 space-y-1.5">
                                 @foreach ($rule->weights as $key => $w)
@@ -102,7 +102,7 @@ $tabs = ['overview' => [__('Overview'), 'book'], 'admission' => [__('Admission')
                 @else
                     <p class="mt-3 text-muted">{{ $na }}</p>
                 @endif
-                @if (auth()->user()?->profile->stage === 'ku')<span class="badge badge-neutral mt-3">{{ __('Transfer: Not checked') }}</span>@endif
+                @if (auth()->user()?->education_stage === 'ku')<span class="badge badge-neutral mt-3">{{ __('Transfer: Not checked') }}</span>@endif
             </section>
     </div>
 

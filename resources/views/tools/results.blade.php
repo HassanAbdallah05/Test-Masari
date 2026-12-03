@@ -12,9 +12,11 @@ $preliminary = in_array($in['stage'] ?? null, ['grade10', 'grade11']);
 $stateIcon = ['ok' => ['check', 'bg-ok-bg text-ok'], 'fail' => ['x', 'bg-bad-bg text-bad'], 'unknown' => ['help', 'bg-warn-bg text-warn']];
 @endphp
 <div class="wrap" x-data="{ show: 'all' }">
-    <x-page-head :title="__('Eligibility results')" :lead="__('Calculated :date', ['date' => $result->created_at->translatedFormat('j M Y, H:i')])" :back="route('calculator')" :backLabel="__('Calculator')">
+    <x-page-head :title="__('Eligibility results')" :lead="__('Calculated :date', ['date' => $result->saved_at->translatedFormat('j M Y, H:i')])" :back="route('calculator')" :backLabel="__('Calculator')">
         <x-slot:actions><a href="{{ route('calculator') }}" class="btn btn-white">{{ __('Change my information') }}</a></x-slot:actions>
     </x-page-head>
+
+    @if ($outdated)<x-notice tone="warn" class="mb-6">{{ __('A rule changed after this check was saved. The results below use the current rules.') }}</x-notice>@endif
 
     @if (session('done') === 'check')
         <x-done class="mb-6" :title="__('Eligibility check complete')">
@@ -108,6 +110,7 @@ $stateIcon = ['ok' => ['check', 'bg-ok-bg text-ok'], 'fail' => ['x', 'bg-bad-bg 
     <div class="mt-5 flex flex-wrap gap-2">
         <a href="{{ route($hasAssessment ? 'recommendations' : 'questionnaire') }}" class="btn btn-primary"><x-icon name="compass" :size="18" />{{ $hasAssessment ? __('See my recommendations') : __('Find majors that match me') }}</a>
         <a href="{{ route('majors.index') }}" class="btn btn-white">{{ __('Explore other majors') }}</a>
+        <x-delete-button :action="route('calculator.results.forget')" :name="__('your saved eligibility results')" />
     </div>
 </div>
 @endsection

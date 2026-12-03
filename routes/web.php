@@ -56,6 +56,8 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::get('/preferences', [StudentController::class, 'preferences'])->name('preferences');
     Route::put('/preferences', [StudentController::class, 'updatePreferences'])->name('preferences.update');
     Route::delete('/preferences', [StudentController::class, 'clearPreferences'])->name('preferences.clear');
+    Route::put('/preferences/items/{item}', [StudentController::class, 'confirmPreference'])->name('preferences.confirm');
+    Route::delete('/preferences/items/{item}', [StudentController::class, 'forgetPreference'])->name('preferences.forget');
     Route::get('/saved', [StudentController::class, 'saved'])->name('saved');
     Route::post('/majors/{major}/save', [StudentController::class, 'toggleSave'])->name('majors.save');
     Route::get('/settings', [StudentController::class, 'settings'])->name('settings');
@@ -65,12 +67,13 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::get('/chat', [CompanionController::class, 'chat'])->name('chat');
     Route::get('/chat/{chat}', [CompanionController::class, 'open'])->name('chat.open');
     Route::delete('/chat/{chat}', [CompanionController::class, 'forget'])->name('chat.forget');
+    Route::post('/chat/messages/{message}/report', [CompanionController::class, 'report'])->name('chat.report');
 
     Route::get('/calculator', [ToolsController::class, 'calculator'])->name('calculator');
     Route::post('/calculator', [ToolsController::class, 'calculate'])->name('calculator.run');
-    Route::get('/calculator/results/{result?}', [ToolsController::class, 'results'])->name('calculator.results');
+    Route::get('/calculator/results', [ToolsController::class, 'results'])->name('calculator.results');
+    Route::delete('/calculator/results', [ToolsController::class, 'forgetResults'])->name('calculator.results.forget');
     Route::get('/questionnaire', [ToolsController::class, 'questionnaire'])->name('questionnaire');
-    Route::post('/questionnaire', [ToolsController::class, 'storeQuestionnaire'])->name('questionnaire.store');
     Route::get('/recommendations', [ToolsController::class, 'recommendations'])->name('recommendations');
     Route::delete('/recommendations/{recommendation}', [ToolsController::class, 'forgetRecommendation'])->name('recommendations.forget');
 });
@@ -105,9 +108,11 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::put('/scholarships/{scholarship}', [AdminController::class, 'saveScholarship'])->name('scholarships.update');
     Route::delete('/scholarships/{scholarship}', [AdminController::class, 'deleteScholarship'])->name('scholarships.destroy');
 
+    Route::get('/reports', [AdminController::class, 'reports'])->name('reports');
+    Route::put('/reports/{message}', [AdminController::class, 'reviewReport'])->name('reports.review');
     Route::get('/tags', [AdminController::class, 'tags'])->name('tags');
     Route::put('/tags/{tag}', [AdminController::class, 'reviewTag'])->name('tags.review');
-    Route::put('/tag-links/{link}', [AdminController::class, 'reviewLink'])->name('tags.link');
+    Route::put('/tag-links/{major:id}/{tag}', [AdminController::class, 'reviewLink'])->name('tags.link');
     Route::get('/riasec', [AdminController::class, 'riasec'])->name('riasec');
     Route::put('/riasec/{mapping}', [AdminController::class, 'reviewRiasec'])->name('riasec.review');
 

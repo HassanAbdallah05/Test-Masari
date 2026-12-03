@@ -4,12 +4,12 @@
 @section('content')
 @php
 $apt = [['apt_english', __('English')], ['apt_math', __('Mathematics')]];
-$stage = old('stage', $profile->stage);
+$stage = old('stage', $profile->education_stage);
 $type = $stage === 'ku' ? 'ku' : ($stage ? 'school' : null);
 $schoolStages = collect(config('masari.stages'))->except('ku');
 @endphp
 <div class="wrap max-w-[640px] pt-8 sm:pt-14"
-    x-data="{ i: 0, init() { masariKeep(this, 'onboarding', ['i', 'type', 'stage', 'stream']) }, type: @js($type), stage: @js($stage), stream: @js(old('stream', $profile->stream ?? '')),
+    x-data="{ i: 0, init() { masariKeep(this, 'onboarding', ['i', 'type', 'stage', 'stream']) }, type: @js($type), stage: @js($stage), stream: @js(old('stream', $profile->actual_stream ?? '')),
         get canSit() { return this.stage === 'grade12' || this.stage === 'graduate' },
         get flow() {
             if (this.type === 'ku') return ['type', 'major', 'subjects', 'interests'];

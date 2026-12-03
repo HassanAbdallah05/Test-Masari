@@ -73,7 +73,7 @@ Alpine.data('assistant', ({ opener }) => ({
 // said. Tapped and typed answers go to the server, which replies with the next question or message.
 // Typing while it waits for a tap asks a free question. `start` is what the student tapped or typed
 // on another page to get here, and is sent as soon as the page opens.
-Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, name, renameUrl, pet, petUrl, skipped, none }) => ({
+Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, name, renameUrl, pet, petUrl, reportUrl, skipped, none }) => ({
     q: first, thread: history.length ? [...history] : [first], picked: [], input: '', busy: false, error: '', name, draft: name, renameUrl, naming: false, pet, choosing: !pet,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
 
@@ -117,6 +117,11 @@ Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, 
             this.busy = false;
             this.scroll();
         }
+    },
+    // The student flags a reply as wrong; an administrator sees that reply and the question before it.
+    async report(m) {
+        const res = await fetch(`${reportUrl}/${m.id}/report`, { method: 'POST', headers: this.headers });
+        if (res.ok) m.reported = true;
     },
     // Choosing a companion reloads the page, so its face changes everywhere at once.
     async pick(key) {

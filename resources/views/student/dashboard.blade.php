@@ -3,7 +3,7 @@
 
 @section('content')
 @php
-$stageLabel = $profile->stage ? __(config('masari.stages.'.$profile->stage)) : __('Not set');
+$stageLabel = $profile->education_stage ? __(config('masari.stages.'.$profile->education_stage)) : __('Not set');
 $val = fn ($v) => $v !== null ? rtrim(rtrim(number_format($v, 2), '0'), '.').'%' : '—';
 @endphp
 <div class="wrap">
@@ -20,10 +20,10 @@ $val = fn ($v) => $v !== null ? rtrim(rtrim(number_format($v, 2), '0'), '.').'%'
                 @foreach (array_merge([
                     [__('Academic stage'), $stageLabel],
                 ], $isKu ? [
-                    [__('College'), $profile->currentMajor?->college->t('name') ?? __('Not set')],
-                    [__('Current major'), $profile->currentMajor?->t('name') ?? __('Not set')],
+                    [__('College'), $profile->enrolledMajor?->college->t('name') ?? __('Not set')],
+                    [__('Current major'), $profile->enrolledMajor?->t('name') ?? __('Not set')],
                 ] : [
-                    [__('Academic stream'), $profile->stream ? __(config('masari.streams.'.$profile->stream)) : __('Not decided yet')],
+                    [__('Academic stream'), $profile->actual_stream ? __(config('masari.streams.'.$profile->actual_stream)) : __('Not decided yet')],
                     [__('High-school percentage'), $val($record->school_percentage)],
                 ], $canSit ? [
                     [__('English aptitude test'), $val($record->apt_english)],

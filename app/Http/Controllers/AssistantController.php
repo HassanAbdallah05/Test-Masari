@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Chat;
+use App\Models\Conversation;
 use App\Services\Assistant\AssistantDriver;
 use App\Services\Assistant\JourneyGuide;
 use Illuminate\Http\Request;
@@ -31,9 +31,10 @@ class AssistantController extends Controller
         $history[] = ['role' => 'user', 'text' => $data['message']];
         $history[] = $reply;
         $request->session()->put('assistant', array_slice($history, -(int) config('masari.assistant.history_limit', self::KEEP)));
-        Chat::keep($request);
+        Conversation::keep($request);
 
-        return response()->json($reply);
+        // The saved copy carries the message id, which the student needs to report a reply.
+        return response()->json(last($request->session()->get('assistant')) ?: $reply);
     }
 
     /** The next step of the guided journey, or the reply to one of its questions. */
@@ -48,9 +49,10 @@ class AssistantController extends Controller
         }
         $history[] = $reply;
         $request->session()->put('assistant', array_slice($history, -(int) config('masari.assistant.history_limit', self::KEEP)));
-        Chat::keep($request);
+        Conversation::keep($request);
 
-        return response()->json($reply);
+        // The saved copy carries the message id, which the student needs to report a reply.
+        return response()->json(last($request->session()->get('assistant')) ?: $reply);
     }
 
     public function clear(Request $request)

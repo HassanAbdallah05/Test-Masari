@@ -2,10 +2,12 @@
 
 namespace Database\Seeders;
 
-use App\Models\AdmissionRule;
 use App\Models\Career;
 use App\Models\College;
+use App\Models\Course;
 use App\Models\DataUpdate;
+use App\Models\KuRule;
+use App\Models\KuSource;
 use App\Models\Major;
 use App\Models\RiasecMapping;
 use App\Models\User;
@@ -18,33 +20,42 @@ use Illuminate\Support\Str;
  */
 class DatabaseSeeder extends Seeder
 {
+    /** Sample courses treated as electives in their major's plan; every other sample course is required. */
+    private const SAMPLE_ELECTIVES = ['Embedded Systems', 'Statics', 'Operating Systems', 'Business Law', 'Public Relations', 'Numerical Analysis'];
+
     public function run(): void
     {
         $this->call(ScholarshipSeeder::class);
 
-        $admin = new User(['name' => 'Masari Admin', 'first_name' => 'Masari', 'last_name' => 'Admin', 'username' => 'admin', 'email' => 'admin@masari.test', 'password' => env('DEMO_ADMIN_PASSWORD', Str::random(24))]);
+        $admin = new User(['name' => 'Masari Admin', 'first_name' => 'Masari', 'last_name' => 'Admin', 'email' => 'admin@masari.test', 'password' => env('DEMO_ADMIN_PASSWORD', Str::random(24))]);
         $admin->role = 'admin';
         $admin->save();
 
-        $student = User::create(['name' => 'Noura Al-Salem', 'first_name' => 'Noura', 'last_name' => 'Al-Salem', 'username' => 'noura', 'email' => 'student@masari.test', 'password' => env('DEMO_STUDENT_PASSWORD', Str::random(24))]);
-        $student->profile()->create([
-            'stage' => 'grade12', 'stream' => 'science',
-            'favorite_subjects' => ['Mathematics', 'Computer studies'], 'interests' => ['Technology', 'Science and research'],
-            'onboarded_at' => now(),
+        // The documents the admission figures were taken from, and the KU-wide minimum to apply by stream.
+        foreach (array_slice(config('masari.sources'), 0, 5) as $source) {
+            KuSource::create(['title' => $source['title'], 'publisher' => $source['publisher'], 'public_url' => $source['url']]);
+        }
+        $minimum = KuRule::create([
+            'rule_key' => KuRule::GENERAL_MINIMUM, 'rule_type' => 'admission', 'academic_year' => config('masari.admission.cycle'), 'version_number' => 1, 'scope' => 'ku',
+            'rule_definition' => ['minimum_by_stream' => config('masari.admission.general_min')],
+            'status' => 'approved', 'approved_at' => now(), 'approved_by_user_id' => $admin->id,
         ]);
-        $student->record()->create(['school_percentage' => 91.5, 'apt_english' => 78, 'apt_math' => 84]);
+        $minimum->sources()->attach(KuSource::where('public_url', config('masari.sources.4.url'))->value('id'));
 
-        $younger = User::create(['name' => 'Yousef Al-Ali', 'first_name' => 'Yousef', 'last_name' => 'Al-Ali', 'username' => 'yousef', 'email' => 'grade10@masari.test', 'password' => env('DEMO_STUDENT_PASSWORD', Str::random(24))]);
-        $younger->profile()->create(['stage' => 'grade10', 'favorite_subjects' => ['Physics'], 'onboarded_at' => now()]);
+        $student = User::create(['name' => 'Noura Al-Salem', 'first_name' => 'Noura', 'last_name' => 'Al-Salem', 'email' => 'student@masari.test', 'password' => env('DEMO_STUDENT_PASSWORD', Str::random(24))]);
+        $student->update(['education_stage' => 'grade12', 'actual_stream' => 'science', 'onboarded_at' => now()]);
+        $student->rememberLikes(['Mathematics', 'Computer studies'], ['Technology', 'Science and research'], null);
+        $student->saveScores(['school_percentage' => 91.5, 'apt_english' => 78, 'apt_math' => 84]);
+
+        $younger = User::create(['name' => 'Yousef Al-Ali', 'first_name' => 'Yousef', 'last_name' => 'Al-Ali', 'email' => 'grade10@masari.test', 'password' => env('DEMO_STUDENT_PASSWORD', Str::random(24))]);
+        $younger->update(['education_stage' => 'grade10', 'onboarded_at' => now()]);
+        $younger->rememberLikes(['Physics'], [], null);
 
         // A graduate with final results and every aptitude score.
-        $graduate = User::create(['name' => 'Mariam Al-Hasan', 'first_name' => 'Mariam', 'last_name' => 'Al-Hasan', 'username' => 'mariam', 'email' => 'graduate@masari.test', 'password' => env('DEMO_STUDENT_PASSWORD', Str::random(24))]);
-        $graduate->profile()->create([
-            'stage' => 'graduate', 'stream' => 'science',
-            'favorite_subjects' => ['Biology', 'English'], 'interests' => ['Health', 'Education'],
-            'onboarded_at' => now(),
-        ]);
-        $graduate->record()->create(['school_percentage' => 88, 'apt_english' => 74, 'apt_math' => 69, 'apt_arabic' => 81, 'apt_chemistry' => 66]);
+        $graduate = User::create(['name' => 'Mariam Al-Hasan', 'first_name' => 'Mariam', 'last_name' => 'Al-Hasan', 'email' => 'graduate@masari.test', 'password' => env('DEMO_STUDENT_PASSWORD', Str::random(24))]);
+        $graduate->update(['education_stage' => 'graduate', 'actual_stream' => 'science', 'onboarded_at' => now()]);
+        $graduate->rememberLikes(['Biology', 'English'], ['Health', 'Education'], null);
+        $graduate->saveScores(['school_percentage' => 88, 'apt_english' => 74, 'apt_math' => 69, 'apt_arabic' => 81, 'apt_chemistry' => 66]);
 
         // ── Careers ──────────────────────────────────────────────────────────
         $careers = [];
@@ -68,7 +79,12 @@ class DatabaseSeeder extends Seeder
                     'overview_en' => $m['overview'][0], 'overview_ar' => $m['overview'][1],
                 ]);
                 foreach ($m['courses'] as $c) {
-                    $major->courses()->create(['name_en' => $c[0], 'name_ar' => $c[1]]);
+                    // Codes, credit hours and the required/elective split are placeholders for the sample catalogue.
+                    $major->courses()->create(
+                        ['name_en' => $c[0], 'name_ar' => $c[1], 'course_code' => sprintf('SAMPLE-%03d', Course::count() + 1), 'credit_hours' => 3],
+                        ['plan_version' => 'sample-1', 'course_category' => in_array($c[0], self::SAMPLE_ELECTIVES, true) ? 'elective' : 'required',
+                            'source_reference' => 'Sample record. Not taken from a Kuwait University study plan.'],
+                    );
                 }
                 foreach ($m['skills'] as $s) {
                     $major->skills()->create(['name_en' => $s[0], 'name_ar' => $s[1]]);
@@ -76,10 +92,7 @@ class DatabaseSeeder extends Seeder
                 $major->careers()->sync(collect($m['careers'])->map(fn ($slug) => $careers[$slug]->id));
 
                 // College-level rule from KU's published table of aptitude tests and weights.
-                AdmissionRule::create($m['rule'] + [
-                    'major_id' => $major->id, 'cycle' => config('masari.admission.cycle'),
-                    'source' => config('masari.sources.0.url'), 'verified_at' => '2026-11-14', 'is_demo' => false,
-                ]);
+                KuRule::publishForMajor($major, config('masari.admission.cycle'), $m['rule'], config('masari.sources.0.url'), $admin);
 
                 [$weights, $status, $ev] = $m['riasec'];
                 $mapping = new RiasecMapping(array_combine(RiasecMapping::DIMS, $weights) + [
@@ -110,8 +123,8 @@ class DatabaseSeeder extends Seeder
             Major::where('slug', $slug)->update(['related_subjects' => json_encode($subjects), 'related_interests' => json_encode($interests)]);
         }
 
-        $kuStudent = User::create(['name' => 'Fahad Al-Mutairi', 'first_name' => 'Fahad', 'last_name' => 'Al-Mutairi', 'username' => 'fahad', 'email' => 'ku@masari.test', 'password' => env('DEMO_STUDENT_PASSWORD', Str::random(24))]);
-        $kuStudent->profile()->create(['stage' => 'ku', 'current_major_id' => Major::where('slug', 'mathematics')->value('id'), 'onboarded_at' => now()]);
+        $kuStudent = User::create(['name' => 'Fahad Al-Mutairi', 'first_name' => 'Fahad', 'last_name' => 'Al-Mutairi', 'email' => 'ku@masari.test', 'password' => env('DEMO_STUDENT_PASSWORD', Str::random(24))]);
+        $kuStudent->update(['education_stage' => 'ku', 'enrolled_major_id' => Major::where('slug', 'mathematics')->value('id'), 'onboarded_at' => now()]);
 
         // ── KU data-update queue ─────────────────────────────────────────────
         DataUpdate::create([

@@ -4,7 +4,7 @@
 @section('content')
 @php
 $kept = [
-    ['user', __('Your name and username'), __('To open your account and greet you.')],
+    ['user', __('Your name and email'), __('To open your account and greet you.')],
     ['list', __('Your stage and stream'), __('To choose which steps and which admission rules apply to you.')],
     ['calculator', __('Your school percentage and aptitude scores (English and mathematics)'), __('To check each major\'s published requirements. A missing score is never counted as zero.')],
     ['compass', __('Favourite subjects, interests and a career you name'), __('So Masari can keep them in mind. You can change or remove them at any time.')],
@@ -52,7 +52,7 @@ $made = [
                     <p class="font-semibold">{{ __('What is sent to an AI service') }}</p>
                     <ul class="mt-2 space-y-1.5">
                         <li class="flex gap-2"><x-icon name="arrow" :size="16" class="mt-1 shrink-0 text-iris" />{{ __('Sent to Claude, an AI service by Anthropic: what you type to the assistant about school and studying, the recent messages in that chat, and your stage, stream, favourite subjects and interests.') }}</li>
-                        <li class="flex gap-2"><x-icon name="x" :size="16" class="mt-1 shrink-0 text-muted" />{{ __('Never sent: your name, username, school percentage and aptitude scores.') }}</li>
+                        <li class="flex gap-2"><x-icon name="x" :size="16" class="mt-1 shrink-0 text-muted" />{{ __('Never sent: your name, email, school percentage and aptitude scores.') }}</li>
                         <li class="flex gap-2"><x-icon name="check" :size="16" class="mt-1 shrink-0 text-iris" />{{ __('Questions about majors, careers and admission are answered inside Masari, without the AI service.') }}</li>
                     </ul>
                 </div>
@@ -84,7 +84,7 @@ $made = [
         </section>
 
         @if (config('masari.open_access'))
-            <x-notice tone="warn" :title="__('Demo sign-in')">{{ __('During the demonstration there is no password, so anyone who knows a username can open that account. Enter sample grades if you prefer.') }}</x-notice>
+            <x-notice tone="warn" :title="__('Demo sign-in')">{{ __('During the demonstration there is no password, so anyone who knows an email can open that account. Enter sample grades if you prefer.') }}</x-notice>
         @endif
         <p class="text-sm text-muted">{{ __('Masari is a graduation project.') }}</p>
     </div>

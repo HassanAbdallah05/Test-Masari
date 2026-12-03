@@ -5,10 +5,10 @@
 @php
 $val = fn ($v) => rtrim(rtrim(number_format($v, 2), '0'), '.').'%';
 $tests = collect(['apt_english', 'apt_math'])->filter(fn ($c) => $record->{$c} !== null)->count();
-$isKu = $profile->stage === 'ku';
+$isKu = $profile->education_stage === 'ku';
 $saved = array_filter([
-    [__('Academic stage'), $profile->stage ? __(config('masari.stages.'.$profile->stage)) : null],
-    $isKu ? [__('Current major'), $profile->currentMajor?->t('name')] : [__('Academic stream'), $profile->stream ? __(config('masari.streams.'.$profile->stream)) : null],
+    [__('Academic stage'), $profile->education_stage ? __(config('masari.stages.'.$profile->education_stage)) : null],
+    $isKu ? [__('Current major'), $profile->enrolledMajor?->t('name')] : [__('Academic stream'), $profile->actual_stream ? __(config('masari.streams.'.$profile->actual_stream)) : null],
     $isKu ? null : [__('High-school percentage'), $record->school_percentage !== null ? $val($record->school_percentage) : null],
     $canSit ? [__('Aptitude test scores'), $tests ? __(':n of :total entered', ['n' => $tests, 'total' => 2]) : null] : null,
     [__('Favourite subjects'), count($profile->favorite_subjects ?? []) ?: null],

@@ -22,6 +22,12 @@ class ActivityTag extends Model
 
     public function links()
     {
-        return $this->hasMany(MajorTagLink::class);
+        return $this->hasMany(MajorTagLink::class, 'tag_id');
+    }
+
+    /** The label is stored once, in English, as tag_name; this lets the bilingual helper read it. */
+    public function getNameEnAttribute(): string
+    {
+        return (string) $this->tag_name;
     }
 }

@@ -86,7 +86,7 @@ class CatalogAssistant implements AssistantDriver
         }
         if ($is('minimum') || $is('requirements')) {
             return $this->answer(
-                __('To apply to Kuwait University you need at least :s% in the science stream or :a% in the arts stream. Each college then has its own weights. Ask me about a major to see them.', ['s' => config('masari.admission.general_min.science'), 'a' => config('masari.admission.general_min.arts')]),
+                __('To apply to Kuwait University you need at least :s% in the science stream or :a% in the arts stream. Each college then has its own weights. Ask me about a major to see them.', ['s' => AdmissionEvaluator::generalMinimum()['science'], 'a' => AdmissionEvaluator::generalMinimum()['arts']]),
                 [['label' => __('Explore majors'), 'url' => route('majors.index')]], ['label' => __('Kuwait University'), 'url' => config('masari.sources.3.url')], 'ku');
         }
         if ($is('list')) {
@@ -115,7 +115,7 @@ class CatalogAssistant implements AssistantDriver
      */
     private function studyGuidance(?User $user, ?Major $mentioned): array
     {
-        $major = $mentioned ?? ($user?->profile->stage === 'ku' ? $user->profile->currentMajor : null);
+        $major = $mentioned ?? ($user?->education_stage === 'ku' ? $user->enrolledMajor : null);
         if (! $major) {
             return $this->answer(__('I can help you plan. Which major are you studying, and is your question about a course, a semester or how to study?'));
         }
@@ -241,8 +241,8 @@ class CatalogAssistant implements AssistantDriver
         if (! $user || $user->isAdmin()) {
             return $this->answer(__('Log in and add your grades so I can check them against each major.'), [['label' => __('Log in'), 'url' => route('login')]]);
         }
-        if (! AdmissionEvaluator::canSitAptitude($user->profile->stage)) {
-            return $this->answer($user->profile->stage === 'ku' ? __('Transfer rules are not in Masari yet.') : __('Admission is checked from Grade 12'));
+        if (! AdmissionEvaluator::canSitAptitude($user->education_stage)) {
+            return $this->answer($user->education_stage === 'ku' ? __('Transfer rules are not in Masari yet.') : __('Admission is checked from Grade 12'));
         }
         $counts = $this->tools->eligibilitySummary($user);
         $text = __('With your saved information:')."\n".collect(['meets', 'insufficient', 'not_met'])

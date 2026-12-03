@@ -15,7 +15,7 @@ class CatalogController extends Controller
     {
         $user = $request->user();
         // A student who has not given a grade level yet does that first.
-        if ($user && ! $user->isAdmin() && ! $user->profile->onboarded_at) {
+        if ($user && ! $user->isAdmin() && ! $user->onboarded_at) {
             return redirect()->route('grade');
         }
 
@@ -56,7 +56,7 @@ class CatalogController extends Controller
         return view('scholarships.index', [
             // Open scholarships first, the nearest deadline at the top; closed ones last.
             'scholarships' => Scholarship::all()->sortBy(fn (Scholarship $s) => [$s->isClosed(), $s->deadline === null, $s->deadline?->timestamp])->values(),
-            'stage' => $user && ! $user->isAdmin() ? $user->profile->stage : null,
+            'stage' => $user && ! $user->isAdmin() ? $user->education_stage : null,
         ]);
     }
 

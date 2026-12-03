@@ -79,9 +79,9 @@ While editing the design, run `npm run dev` in a second PowerShell window so cha
 
 ## Accounts
 
-Demo accounts are created by the seeder, with these usernames: `noura` (Grade 12), `yousef` (Grade 10), `mariam` (graduate), `fahad` (current KU student) and `admin`. Their passwords are the `DEMO_STUDENT_PASSWORD` and `DEMO_ADMIN_PASSWORD` values in `.env`. Students log in at `/login`, administrators at `/admin/login`.
+Demo accounts are created by the seeder, with these emails: `student@masari.test` (Grade 12), `grade10@masari.test` (Grade 10), `graduate@masari.test` (graduate), `ku@masari.test` (current KU student) and `admin@masari.test`. Their passwords are the `DEMO_STUDENT_PASSWORD` and `DEMO_ADMIN_PASSWORD` values in `.env`. Students log in at `/login`, administrators at `/admin/login`.
 
-Sign-in is currently open: a student creates an account with a first name, last name and username, then logs in with the username alone, and the admin area opens with one click. There is no email or password check. Anyone who can reach the site can edit its data, so set `MASARI_OPEN_ACCESS=false` in `.env` before sharing or deploying it.
+Sign-in is currently open: a student creates an account with a first name, last name and email, then logs in with the email alone, and the admin area opens with one click. There is no email or password check. Anyone who can reach the site can edit its data, so set `MASARI_OPEN_ACCESS=false` in `.env` before sharing or deploying it.
 
 Tests: `php artisan test`.
 
@@ -110,11 +110,10 @@ Admission weights, minimums and aptitude-test eligibility come from Kuwait Unive
 ## Where things live
 
 - `app/Services/AdmissionEvaluator.php` — deterministic eligibility checks driven by `admission_rules` rows. A missing score is never treated as zero.
-- `app/Services/InterestMatcher.php` — Pearson correlation between a student's six RIASEC scores and each approved major profile. Undefined correlations return null and are never turned into a score.
-- `app/Services/RecommendationService.php` — Full RIASEC recommendations: correlation, ranking and backend verification. The same inputs return the saved ranking; a completed eligibility check narrows the candidates to majors that meet it.
-- `app/Services/QuickDiscovery.php` — preliminary suggestions that put interests and favourite subjects first; activities, field and a named career break ties.
+- `app/Services/MajorTagRanker.php` — ranks majors from a student's interests with fixed rules: approved major-tag links, Strong and Possible interests, required before elective courses. No AI, and grades play no part.
+- `app/Services/InterestReader.php` — finds the activity tags a student's words point to, from each tag's keyword list.
+- `app/Services/Assistant/InterestDiscovery.php` — the up-to-five-question interest conversation in the chat.
 - `app/Services/Assistant/` — the assistant, its allowlisted actions and the demo driver.
-- `app/Services/Ranking/MajorRanker.php` — the contract the AI API client will implement. `DemoRanker` is bound in `AppServiceProvider` until then.
 - `config/masari.php` — stages, streams, subject lists and questionnaire items.
 - `lang/ar.json` — Arabic interface strings (English strings are the keys).
 - `resources/css/app.css` — design tokens from `DESIGN.md` and the component classes.

@@ -38,25 +38,25 @@
 <h2 class="mt-10 font-semibold">{{ __('Links between majors and tags') }}</h2>
 <div class="table-wrap mt-3 overflow-x-auto">
     <table class="table">
-        <thead><tr><th>{{ __('Major') }}</th><th>{{ __('Tag') }}</th><th>{{ __('Supporting course') }}</th><th>{{ __('Source') }}</th><th>{{ __('Status') }}</th><th></th></tr></thead>
+        <thead><tr><th>{{ __('Major') }}</th><th>{{ __('Tag') }}</th><th>{{ __('Supporting course') }}</th><th>{{ __('Status') }}</th><th></th></tr></thead>
         <tbody>
             @foreach ($links as $link)
                 <tr>
                     <td class="font-medium">{{ $link->major->t('name') }}</td>
                     <td>{{ $link->tag->t('name') }}</td>
-                    <td>{{ $link->course->t('name') }}</td>
-                    <td class="max-w-xs text-muted">{{ $link->is_sample ? __('Sample record') : $link->source }}</td>
-                    <td><x-review-status :status="$link->status" /></td>
                     <td>
-                        <form method="POST" action="{{ route('admin.tags.link', $link) }}" class="flex flex-wrap items-center justify-end gap-2">
+                        @foreach ($link->supporting_course_evidence as $course)
+                            <p>{{ app()->getLocale() === 'ar' ? ($course['name_ar'] ?? $course['name_en']) : $course['name_en'] }}
+                                <span class="badge badge-neutral ms-1">{{ __(ucfirst($course['category'])) }}</span></p>
+                            <p class="text-xs text-muted">{{ ($course['is_sample'] ?? false) ? __('Sample record') : ($course['source'] ?? '') }}</p>
+                        @endforeach
+                    </td>
+                    <td><x-review-status :status="$link->review_status" /></td>
+                    <td>
+                        <form method="POST" action="{{ route('admin.tags.link', [$link->major_id, $link->tag_id]) }}" class="flex flex-wrap items-center justify-end gap-2">
                             @csrf @method('PUT')
-                            <label class="sr-only" for="cat-{{ $link->id }}">{{ __('Required or elective') }}</label>
-                            <select id="cat-{{ $link->id }}" name="course_category" class="field h-9 w-32">
-                                <option value="required" @selected($link->course_category === 'required')>{{ __('Required') }}</option>
-                                <option value="elective" @selected($link->course_category === 'elective')>{{ __('Elective') }}</option>
-                            </select>
-                            @if ($link->status !== 'approved')<button name="decision" value="approved" class="btn btn-primary btn-sm">{{ __('Approve') }}</button>@endif
-                            @if ($link->status !== 'rejected')<button name="decision" value="rejected" class="btn btn-white btn-sm">{{ __('Reject') }}</button>@endif
+                            @if ($link->review_status !== 'approved')<button name="decision" value="approved" class="btn btn-primary btn-sm">{{ __('Approve') }}</button>@endif
+                            @if ($link->review_status !== 'rejected')<button name="decision" value="rejected" class="btn btn-white btn-sm">{{ __('Reject') }}</button>@endif
                         </form>
                     </td>
                 </tr>

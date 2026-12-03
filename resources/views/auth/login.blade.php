@@ -9,7 +9,7 @@
     @if ($admin && config('masari.open_access'))
         <p class="rounded-card bg-warn-bg px-4 py-3 text-sm text-warn">{{ __('Password check is off for now. Anyone can open the admin area.') }}</p>
     @elseif ($open)
-        <x-input name="username" :label="__('Username')" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required autofocus />
+        <x-input name="email" type="email" :label="__('Email')" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required autofocus />
     @else
         <x-input name="email" type="email" :label="__('Email')" autocomplete="username" required autofocus />
         <x-input name="password" type="password" :label="__('Password')" autocomplete="current-password" required />
