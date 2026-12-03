@@ -8,7 +8,10 @@ use App\Models\StudentProfileItem;
 use App\Services\AdmissionEvaluator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
@@ -84,15 +87,17 @@ class StudentController extends Controller
             // Aptitude tests and the admission check start in Grade 12.
             $canSit ? ['done' => collect(AdmissionEvaluator::fields())->keys()->reject(fn ($c) => $c === 'school_percentage')->contains(fn ($c) => $record->{$c} !== null), 'label' => __('Add aptitude test scores'), 'sticker' => 'flame', 'route' => 'profile'] : null,
             ['done' => ! empty($profile->favorite_subjects), 'label' => __('Pick favourite subjects'), 'sticker' => 'sparkles', 'route' => 'profile'],
-            $canSit ? ['done' => (bool) $result, 'label' => __('Run the admission calculator'), 'sticker' => 'nori-laptop', 'route' => 'calculator'] : null,
+            $canSit ? ['done' => (bool) $result, 'label' => __('Save a calculator result'), 'sticker' => 'nori-laptop', 'route' => 'calculator'] : null,
             ['done' => $user->savedMajors->isNotEmpty(), 'label' => __('Save a major'), 'sticker' => 'heart', 'route' => 'majors.index'],
             ['done' => (bool) $assessment, 'label' => __('Complete the interest questionnaire'), 'sticker' => 'pip-wizard', 'route' => 'questionnaire'],
         ]));
 
         $activity = collect()
-            ->merge(collect(array_filter([$result]))->map(fn ($r) => ['at' => $r->saved_at, 'text' => __('Ran the admission calculator'), 'url' => route('calculator.results')]))
+            ->merge(collect(array_filter([$result]))->map(fn ($r) => ['at' => $r->saved_at, 'text' => __('Saved a calculator result'), 'url' => route('calculator.results')]))
             ->merge($user->savedMajors->map(fn ($m) => ['at' => Carbon::parse($m->pivot->created_at), 'text' => __('Saved :major', ['major' => $m->t('name')]), 'url' => route('majors.show', $m)]))
             ->sortByDesc('at')->take(5)->values();
+
+        $gpaSaved = $isKu ? $user->calculatorResults()->where('calculator_type', 'gpa')->count() : 0;
 
         return view('student.dashboard', [
             'user' => $user, 'profile' => $profile, 'record' => $record, 'steps' => $steps, 'canSit' => $canSit, 'isKu' => $isKu,
@@ -104,14 +109,30 @@ class StudentController extends Controller
                     : ($canSit
                         ? ['url' => $result ? route('calculator.results') : route('calculator'), 'icon' => 'calculator', 'title' => __('My eligibility'), 'done' => (bool) $result,
                             'status' => $result ? trans_choice('{0} No major met yet|{1} Meets :count major|[2,*] Meets :count majors', $result->summary['meets'] ?? 0, ['count' => $result->summary['meets'] ?? 0]) : __('Not checked yet')]
-                        : ['url' => route('calculator'), 'icon' => 'calculator', 'title' => __('Plan ahead for admission'), 'status' => __('See what each major asks for'), 'done' => false]),
-                ['url' => route('recommendations'), 'icon' => 'list', 'title' => __('My matches'), 'done' => $user->recommendations()->exists(),
+                        : ['url' => route('calculator'), 'icon' => 'calculator', 'title' => __('Calculator'), 'status' => __('Try the grades you expect'), 'done' => false]),
+                $isKu ? ['url' => route('calculator.gpa'), 'icon' => 'calculator', 'title' => __('GPA calculator'), 'done' => $gpaSaved > 0,
+                    'status' => trans_choice('{0} Nothing saved yet|{1} :count saved|[2,*] :count saved', $gpaSaved, ['count' => $gpaSaved])] : null,
+                ['url' => route('recommendations'), 'icon' => 'list', 'title' => __('My recommendations'), 'done' => $user->recommendations()->exists(),
                     'status' => $user->recommendations()->exists() ? __('Ranking ready') : ($assessment ? __('Questionnaire done') : __('Not started yet'))],
                 ['url' => route('saved'), 'icon' => 'bookmark', 'title' => __('Saved majors'), 'done' => $user->savedMajors->isNotEmpty(),
                     'status' => trans_choice('{0} Nothing saved yet|{1} :count saved|[2,*] :count saved', $user->savedMajors->count(), ['count' => $user->savedMajors->count()])],
             ])),
             'result' => $result, 'assessment' => $assessment, 'activity' => $activity,
             'recommendation' => $user->recommendations()->first(),
+        ]);
+    }
+
+    /** The profile hub: one page that links to each part of what the student keeps in Masari. */
+    public function hub(Request $request)
+    {
+        $user = $request->user();
+
+        return view('student.hub', [
+            'user' => $user, 'pending' => $user->pendingSuggestions(),
+            'runs' => $user->recommendations()->count(),
+            // A current KU student keeps GPA results; everyone else keeps eligibility results.
+            'results' => $user->calculatorResults()->where('calculator_type', $user->education_stage === 'ku' ? 'gpa' : 'admission')->count(),
+            'chats' => $user->chats()->count(),
         ]);
     }
 
@@ -154,6 +175,14 @@ class StudentController extends Controller
         $request->user()->profileItems()->delete();
 
         return back()->with('status', __('Everything was removed.'));
+    }
+
+    /** Turns automatic interest saving on or off. Off stops new saving only; chat and manual entries carry on. */
+    public function updateProfiling(Request $request)
+    {
+        $request->user()->update(['profiling_enabled' => $request->boolean('profiling_enabled')]);
+
+        return back()->with('status', $request->boolean('profiling_enabled') ? __('Masari will save interests it notices.') : __('Masari will no longer save interests from your chats.'));
     }
 
     /** The student confirms an interest the companion inferred, so it is no longer provisional. */
@@ -217,9 +246,10 @@ class StudentController extends Controller
     {
         $changes = $request->user()->savedMajors()->toggle([$major->id => ['created_at' => now()]]);
 
-        return back()->with('status', count($changes['attached'])
-            ? __(':major saved to your list.', ['major' => $major->t('name')])
-            : __(':major removed from your list.', ['major' => $major->t('name')]));
+        // Saving says where the major went and links there; removing just confirms.
+        return count($changes['attached'])
+            ? back()->with('status', __(':major saved to your list.', ['major' => $major->t('name')]))->with('status_link', ['label' => __('View saved majors'), 'url' => route('saved')])
+            : back()->with('status', __(':major removed from your list.', ['major' => $major->t('name')]));
     }
 
     public function settings(Request $request)
@@ -231,12 +261,9 @@ class StudentController extends Controller
     {
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:100'], 'last_name' => ['required', 'string', 'max:100'],
-            'locale' => ['required', Rule::in(['en', 'ar'])],
-            'profiling_enabled' => ['nullable', 'boolean'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($request->user()->id)],
         ]);
-        $request->user()->update($data + ['name' => trim($data['first_name'].' '.$data['last_name'])]);
-        $request->session()->put('locale', $data['locale']);
-        app()->setLocale($data['locale']);
+        $request->user()->update(['email' => Str::lower($data['email']), 'name' => trim($data['first_name'].' '.$data['last_name'])] + $data);
 
         return back()->with('status', __('Settings saved.'));
     }
@@ -253,5 +280,26 @@ class StudentController extends Controller
         $request->user()->update(['password' => $data['password']]);
 
         return back()->with('status', __('Password changed.'));
+    }
+
+    /**
+     * The student deletes their account. The current password is asked for again, and everything
+     * that belongs to the student goes with the account: profile items, grades, test attempts,
+     * answers, chats, recommendations, saved results and favourites. Shared KU data is untouched.
+     */
+    public function deleteAccount(Request $request)
+    {
+        $data = $request->validate(['current_password' => ['required', 'string']]);
+        $user = $request->user();
+        if (! Hash::check($data['current_password'], $user->password)) {
+            throw ValidationException::withMessages(['current_password' => __('The current password is not correct.')]);
+        }
+
+        Auth::logout();
+        DB::transaction(fn () => $user->delete());
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home')->with('status', __('Your account and everything in it were deleted.'));
     }
 }

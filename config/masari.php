@@ -37,11 +37,6 @@ $items = [
 ];
 
 return [
-    // Temporary: students enter with a name or email only, and the admin area opens with one click,
-    // with no email or password check. Anyone who can reach the site can edit its data while this is on.
-    // Set MASARI_OPEN_ACCESS=false before the site is shared or deployed.
-    'open_access' => (bool) env('MASARI_OPEN_ACCESS', true),
-
     // The four AI functions of the agreed approach. They may share one provider but each has its own
     // prompt, context and backend permissions. None is connected to an AI API yet: 'demo' means a
     // transparent rule-based stand-in runs, 'manual' means an administrator does the work by hand.
@@ -59,6 +54,13 @@ return [
             'data_update' => ['label' => 'AI Data-Update Agent', 'mode' => 'manual'],
             'riasec_mapping' => ['label' => 'AI RIASEC Major Mapping', 'mode' => 'manual'],
         ],
+    ],
+
+    // The admin area normally needs the administrator's email and password. Setting
+    // MASARI_ADMIN_LOGIN=false opens /admin with no log-in, as the administrator account. It only
+    // takes effect on a local machine (APP_ENV=local): anyone who can reach the site could edit its data.
+    'admin' => [
+        'open' => env('MASARI_ADMIN_LOGIN', true) === false && env('APP_ENV') === 'local',
     ],
 
     // What the companion asks after sign-up, in this order. For now it asks the grade level only.
@@ -89,7 +91,7 @@ return [
     ],
 
     // What the assistant may ask Laravel to do (FR-28.7). Read-only or calculation actions only;
-    // anything not listed here is refused. The GPA calculator is a candidate but is not built.
+    // anything not listed here is refused.
     'assistant' => [
         'actions' => ['major_details', 'major_requirements', 'transfer_requirements', 'compare_two_majors', 'career_paths', 'explain_recommendations', 'eligibility_summary'],
         'history_limit' => 40,
@@ -107,6 +109,17 @@ return [
         'aptitude_stages' => ['grade12', 'graduate'],
         // Aptitude tests Masari asks students for. Majors that also count another test are not checked yet.
         'tests' => ['english', 'math'],
+        // Who the calculator is for. Grade 10 and 11 students enter the grades they expect.
+        'calculator_stages' => ['grade10', 'grade11', 'grade12', 'graduate'],
+    ],
+
+    // GPA calculator for current KU students: letter grades and their points, as set out in Kuwait
+    // University's Credit System Bylaw. Pass / Not Pass courses carry no points and are left out.
+    'gpa' => [
+        'scale' => ['A' => 4.0, 'A-' => 3.67, 'B+' => 3.33, 'B' => 3.0, 'B-' => 2.67, 'C+' => 2.33, 'C' => 2.0, 'C-' => 1.67, 'D+' => 1.33, 'D' => 1.0, 'F' => 0.0],
+        'max_courses' => 12,
+        'source' => ['title' => 'Kuwait University Credit System Bylaw (grades, points and GPA)', 'publisher' => 'Kuwait University',
+            'url' => 'https://www.ku.edu.kw/sites/default/files/2024-11/kuw118669.pdf'],
     ],
 
     'sources' => [
@@ -160,17 +173,6 @@ return [
         'version' => 'demo-items-v1',
         'is_demo' => true,
         'scale' => ['Strongly dislike', 'Dislike', 'Unsure', 'Like', 'Strongly like'],
-        // The activity tags each item points to, by item number. A sample mapping written by the team,
-        // like the items themselves. An item with no entry tells Masari nothing about majors.
-        'tags' => [
-            1 => ['Electronics'], 2 => ['Research and experiments'], 3 => ['Writing', 'Reading and literature'], 4 => ['Understanding people'],
-            5 => ['Business'], 6 => ['Accounting'], 7 => ['Building and construction'], 8 => ['Research and experiments'],
-            9 => ['Media and content'], 10 => ['Understanding people'], 11 => ['Law and justice'], 12 => ['Accounting', 'Money and investing'],
-            13 => ['Electronics', 'Networks and security'], 14 => ['Mathematics'], 16 => ['Understanding people'], 17 => ['Business', 'Money and investing'],
-            18 => ['Accounting'], 19 => ['Building and construction'], 20 => ['Data analysis'], 21 => ['Media and content'],
-            22 => ['Teaching'], 23 => ['Business', 'Law and justice'], 24 => ['Data analysis'], 25 => ['Building and construction'],
-            26 => ['Research and experiments'], 27 => ['Media and content'], 28 => ['Understanding people'], 29 => ['Business'],
-        ],
         'items' => array_map(
             fn ($row, $i) => ['id' => $i + 1, 'dim' => $row[0], 'en' => $row[1], 'ar' => $row[2]],
             $items, array_keys($items)

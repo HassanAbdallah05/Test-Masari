@@ -21,9 +21,10 @@
     {{-- Confirmation messages --}}
     @if (session('status'))
         <div x-data="{ show: true }" x-init="setTimeout(() => show = false, 4500)" x-show="show" x-transition.opacity.duration.300ms
-            class="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-center gap-3 rounded-card bg-band px-4 py-3 text-sm text-white shadow-md lg:bottom-6" role="status">
+            class="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-center gap-3 rounded-card bg-band px-4 py-3 text-sm text-white shadow-md lg:bottom-6 print:hidden" role="status">
             <x-icon name="check" :size="18" class="text-[#5eead4]" />
             <span class="grow">{{ session('status') }}</span>
+            @if (session('status_link'))<a href="{{ session('status_link')['url'] }}" class="shrink-0 font-semibold underline underline-offset-4">{{ session('status_link')['label'] }}</a>@endif
             <button type="button" @click="show = false" class="rounded-full p-1 hover:bg-white/10" aria-label="{{ __('Dismiss') }}"><x-icon name="x" :size="16" /></button>
         </div>
     @endif

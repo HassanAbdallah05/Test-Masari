@@ -79,9 +79,9 @@ While editing the design, run `npm run dev` in a second PowerShell window so cha
 
 ## Accounts
 
-Demo accounts are created by the seeder, with these emails: `student@masari.test` (Grade 12), `grade10@masari.test` (Grade 10), `graduate@masari.test` (graduate), `ku@masari.test` (current KU student) and `admin@masari.test`. Their passwords are the `DEMO_STUDENT_PASSWORD` and `DEMO_ADMIN_PASSWORD` values in `.env`. Students log in at `/login`, administrators at `/admin/login`.
+Demo accounts are created by the seeder, with these emails: `student@masari.test` (Grade 12), `grade10@masari.test` (Grade 10), `graduate@masari.test` (graduate), `ku@masari.test` (current KU student) and `admin@masari.test`. Their passwords are the `DEMO_STUDENT_PASSWORD` and `DEMO_ADMIN_PASSWORD` values in `.env`. Students log in at `/login`, administrators at `/admin/login`, which the student site does not link to.
 
-Sign-in is currently open: a student creates an account with a first name, last name and email, then logs in with the email alone, and the admin area opens with one click. There is no email or password check. Anyone who can reach the site can edit its data, so set `MASARI_OPEN_ACCESS=false` in `.env` before sharing or deploying it.
+Students and administrators sign in with an email and password. A student creates an account at `/register`; an administrator logs in at `/admin/login` (or the ordinary log-in page) and cannot be created by sign-up.
 
 Tests: `php artisan test`.
 
@@ -95,7 +95,8 @@ Local development uses SQLite so the project runs with no setup. The schema is p
 | --- | --- |
 | Accounts, onboarding, academic profile, save and resume | Working |
 | Colleges, majors, careers, two-way major and career links | Working, on sample records |
-| Admission calculator and results | Working rule engine on Kuwait University's published 2026/2027 weights table (college level). Grade 12 and graduates only |
+| Calculator and results | Working rule engine on Kuwait University's published 2026/2027 weights table (college level). Open from Grade 10 with expected grades; only Grade 12 students and graduates can save a result |
+| GPA calculator | Semester and cumulative GPA for current KU students on the grade points in KU's Credit System Bylaw. Results are saved only when the student asks. Repeated and Pass / Not Pass courses are not handled |
 | Admin: colleges, majors, careers, RIASEC review, data-update review | Working |
 | Scholarships | Working list with stage filter and admin editing, on placeholder records. A record can be marked as checked only with its official page |
 | Assistant guide | Working. Asks where the student is and offers the next step from their saved progress |

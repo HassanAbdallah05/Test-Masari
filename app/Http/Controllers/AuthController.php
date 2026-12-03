@@ -20,6 +20,11 @@ class AuthController extends Controller
 
     public function showAdminLogin()
     {
+        // With the admin log-in switched off there is nothing to enter: the admin area opens directly.
+        if (config('masari.admin.open')) {
+            return redirect()->route('admin.dashboard');
+        }
+
         return view('auth.login', ['admin' => true]);
     }
 
@@ -38,23 +43,18 @@ class AuthController extends Controller
         return view('auth.reset', ['token' => $token, 'email' => $request->query('email')]);
     }
 
-    /**
-     * Who the person is, asked the same way whether or not sign-in is open.
-     *
-     * @return array<string,array<int,mixed>>
-     */
     public function register(Request $request)
     {
         $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
-        $open = config('masari.open_access');
         // Accepting the Terms and Privacy Policy is required. Interest profiling is a separate, optional choice.
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'confirmed', PasswordRule::min(8)],
             'terms' => ['accepted'],
             'profiling' => ['nullable', 'boolean'],
-        ] + ($open ? [] : ['password' => ['required', 'confirmed', PasswordRule::min(8)]]), [
+        ], [
             'email.unique' => __('This email already has an account. Log in instead.'),
             'terms.accepted' => __('Accept the Terms and Privacy Policy to create an account.'),
         ]);
@@ -62,13 +62,11 @@ class AuthController extends Controller
         // Public sign-up always creates a student; the role column is never read from the request.
         $user = User::create([
             'first_name' => $data['first_name'], 'last_name' => $data['last_name'], 'name' => trim($data['first_name'].' '.$data['last_name']),
-            'email' => $data['email'],
-            // Open access asks for no password, so the account gets one nobody knows.
-            'password' => $data['password'] ?? Str::random(40), 'locale' => app()->getLocale(),
+            'email' => $data['email'], 'password' => $data['password'], 'locale' => app()->getLocale(),
             'profiling_enabled' => (bool) ($data['profiling'] ?? false),
         ]);
         $user->forceFill(['terms_accepted_at' => now()])->save();
-        Auth::login($user, $open);
+        Auth::login($user);
         $request->session()->regenerate();
         $request->session()->put('locale', $user->locale);
 
@@ -76,55 +74,29 @@ class AuthController extends Controller
         return redirect()->route('grade');
     }
 
+    /** The log-in page takes students and administrators; each lands in their own area. */
     public function login(Request $request)
     {
-        if (! config('masari.open_access')) {
-            return $this->attempt($request, admin: false);
-        }
-
-        // Open access: the email alone opens the account. No password is asked for.
-        $typed = Str::lower(trim((string) $request->validate(['email' => ['required', 'email', 'max:255']])['email']));
-        $user = User::where('email', $typed)->first();
-        if ($user?->isAdmin()) {
-            throw ValidationException::withMessages(['email' => __('These details do not match an account.')]);
-        }
-        if (! $user) {
-            return redirect()->route('register')->withInput(['email' => $typed])
-                ->with('status', __('No account uses that email yet. Create one below.'));
-        }
-
-        Auth::login($user, true);
-        $request->session()->regenerate();
-        $request->session()->put('locale', $user->locale);
-
-        return redirect()->intended(route('dashboard'));
+        return $this->attempt($request, adminOnly: false);
     }
 
+    /** The administrator log-in page opens the admin area only. */
     public function adminLogin(Request $request)
     {
-        // Open access (temporary): the admin area opens without an email or password.
-        if (config('masari.open_access')) {
-            $admin = User::where('role', 'admin')->orderBy('id')->firstOrFail();
-            Auth::login($admin);
-            $request->session()->regenerate();
-            $request->session()->put('locale', $admin->locale);
-
-            return redirect()->route('admin.dashboard');
-        }
-
-        return $this->attempt($request, admin: true);
+        return $this->attempt($request, adminOnly: true);
     }
 
-    private function attempt(Request $request, bool $admin)
+    private function attempt(Request $request, bool $adminOnly)
     {
         $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
+        $credentials['email'] = Str::lower(trim($credentials['email']));
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             throw ValidationException::withMessages(['email' => __('These details do not match an account.')]);
         }
 
-        // Each door only opens for its own role, with the same error so roles are not revealed.
-        if ($request->user()->isAdmin() !== $admin) {
+        // The admin page turns a student away with the same error, so it does not reveal which accounts exist.
+        if ($adminOnly && ! $request->user()->isAdmin()) {
             Auth::logout();
             throw ValidationException::withMessages(['email' => __('These details do not match an account.')]);
         }
@@ -132,7 +104,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $request->session()->put('locale', $request->user()->locale);
 
-        return $admin ? redirect()->route('admin.dashboard') : redirect()->intended(route('dashboard'));
+        return $request->user()->isAdmin() ? redirect()->route('admin.dashboard') : redirect()->intended(route('dashboard'));
     }
 
     public function logout(Request $request)

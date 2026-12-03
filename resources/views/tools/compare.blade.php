@@ -23,7 +23,7 @@ $pct = fn ($v) => rtrim(rtrim(number_format($v, 1), '0'), '.').'%';
                                         <a href="{{ route('majors.show', $m) }}" class="text-lg leading-6 font-semibold text-ink hover:text-iris">{{ $m->t('name') }}</a>
                                         <p class="mt-1 text-sm font-normal text-muted">{{ $m->college->t('name') }}</p>
                                     </div>
-                                    <a href="{{ route('majors.index', ['compare' => $selected[1 - $i]->id]) }}" class="link shrink-0 text-sm font-medium" aria-label="{{ __('Change :name', ['name' => $m->t('name')]) }}">{{ __('Change') }}</a>
+                                    @if ($i === 1)<a href="{{ route('majors.index', ['compare' => $selected[0]->id]) }}" class="link shrink-0 text-sm font-medium">{{ __('Change second major') }}</a>@endif
                                 </div>
                             </th>
                         @endforeach

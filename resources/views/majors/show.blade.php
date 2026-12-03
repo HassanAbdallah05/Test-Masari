@@ -6,19 +6,17 @@
 $rule = $major->rule; $na = __('Not yet available');
 $tabs = ['overview' => [__('Overview'), 'book'], 'admission' => [__('Admission'), 'calculator'], 'careers' => [__('Careers'), 'briefcase']];
 @endphp
-<div class="wrap max-w-[920px] pb-12" x-data="{ tab: @js(array_keys($tabs)).includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview', go(t) { this.tab = t; history.replaceState(null, '', '#' + t); } }">
+<div class="wrap wrap-read pb-12" x-data="{ tab: @js(array_keys($tabs)).includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview', go(t) { this.tab = t; history.replaceState(null, '', '#' + t); } }">
     <x-page-head :title="$major->t('name')" :lead="$major->t('summary')" :back="route('majors.index')" :backLabel="__('All majors')" class="sm:pb-5" />
 
     <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
-        <span lang="{{ app()->getLocale() === 'ar' ? 'en' : 'ar' }}" class="font-medium text-deep">{{ app()->getLocale() === 'ar' ? $major->name_en : $major->name_ar }}</span>
-        <span aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><x-icon name="building" :size="16" />{{ $major->college->t('name') }}</span>
+        <span class="inline-flex items-center gap-1.5"><x-icon name="building" :size="16" />{{ $major->college->t('name') }}</span>
         @if ($major->t('field'))<span class="badge badge-iris">{{ $major->t('field') }}</span>@endif
-        @if ($major->is_sample)<x-sample />@endif
     </div>
 
     {{-- What the student can do with this major: one main action, two quiet ones --}}
     <div class="mt-6 flex flex-wrap items-center gap-2">
-        <a href="{{ route('calculator') }}" class="btn btn-primary"><x-icon name="calculator" :size="18" />{{ __('Check my eligibility') }}</a>
+        <a href="{{ route('calculator', ['major' => $major->slug]) }}" class="btn btn-primary"><x-icon name="calculator" :size="18" />{{ __('Check my eligibility') }}</a>
         <x-save-button :major="$major" :saved="$saved" />
         <a href="{{ route('majors.index', ['compare' => $major->id]) }}" class="btn btn-white"><x-icon name="columns" :size="16" />{{ __('Compare with another major') }}</a>
     </div>

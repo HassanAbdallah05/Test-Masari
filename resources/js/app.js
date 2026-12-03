@@ -73,8 +73,8 @@ Alpine.data('assistant', ({ opener }) => ({
 // said. Tapped and typed answers go to the server, which replies with the next question or message.
 // Typing while it waits for a tap asks a free question. `start` is what the student tapped or typed
 // on another page to get here, and is sent as soon as the page opens.
-Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, name, renameUrl, pet, petUrl, reportUrl, skipped, none }) => ({
-    q: first, thread: history.length ? [...history] : [first], picked: [], input: '', busy: false, error: '', name, draft: name, renameUrl, naming: false, pet, choosing: !pet,
+Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, name, renameUrl, pet, petUrl, reportUrl, skipped, none, unavailable }) => ({
+    q: first, thread: history.length ? [...history] : [first], picked: [], input: '', busy: false, error: '', failed: null, name, draft: name, renameUrl, naming: false, pet, choosing: !pet,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
 
     init() {
@@ -102,17 +102,20 @@ Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, 
         if (this.typed()) this.post(url, { key: this.q.key, value: text, label: text });
         else this.post(askUrl, { message: text }, false);
     },
+    // A request that fails keeps what the student said on screen and can be sent again with Retry.
+    // An answer the server turns down (422) is the student's to change, so it is taken back instead.
     async post(to, body, moves = true) {
-        this.busy = true; this.error = '';
+        this.busy = true; this.error = ''; this.failed = null;
         try {
             const res = await fetch(to, { method: 'POST', headers: this.headers, body: JSON.stringify(body) });
-            const reply = await res.json();
-            if (!res.ok) throw new Error(reply.message || res.status);
+            const reply = await res.json().catch(() => ({}));
+            if (res.status === 422) { this.thread.pop(); this.error = reply.message || unavailable; return; }
+            if (!res.ok) throw new Error(reply.message || unavailable);
             this.thread.push(reply);
             if (moves) { this.q = reply; this.picked = []; }
         } catch (e) {
-            this.thread.pop();
-            this.error = e.message;
+            this.error = e.message === 'Failed to fetch' ? unavailable : (e.message || unavailable);
+            this.failed = { to, body, moves };
         } finally {
             this.busy = false;
             this.scroll();
@@ -133,6 +136,7 @@ Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, 
         const res = await fetch(renameUrl, { method: 'PUT', headers: this.headers, body: JSON.stringify({ name: this.draft }) });
         if (res.ok) { this.name = this.draft = (await res.json()).name; this.naming = false; }
     },
+    retry() { if (this.failed) this.post(this.failed.to, this.failed.body, this.failed.moves); },
     scroll() { this.$nextTick(() => { const log = this.$refs.log; if (log) log.scrollTop = log.scrollHeight; }); },
 }));
 
@@ -200,4 +204,22 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.addEventListener('submit', (e) => { if (!e.defaultPrevented && e.target.method !== 'dialog') start(); });
     window.addEventListener('pageshow', () => bar.classList.remove('is-loading'));
+});
+
+// Feedback for every form: once it is sent, its button shows it is working and cannot be pressed
+// twice. A form that was stopped (a declined confirmation, a browser validation message) is left alone.
+document.addEventListener('submit', (e) => {
+    setTimeout(() => {
+        if (e.defaultPrevented) return;
+        e.target.querySelectorAll('button:not([type="button"])').forEach((b) => { b.setAttribute('aria-busy', 'true'); b.disabled = true; });
+    }, 0);
+});
+// Coming back with the browser's Back button restores the page as it was left: make its buttons usable again.
+window.addEventListener('pageshow', () => document.querySelectorAll('button[aria-busy="true"]').forEach((b) => { b.removeAttribute('aria-busy'); b.disabled = false; }));
+
+// A shortcut for people who know the site: "/" puts the cursor in the page's search box.
+document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
+    const search = document.querySelector('input[type="search"]');
+    if (search) { e.preventDefault(); search.focus(); }
 });

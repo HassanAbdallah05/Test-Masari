@@ -2,18 +2,15 @@
 
 namespace App\Services\Assistant;
 
-use App\Models\ActivityTag;
-use App\Models\RecommendationRun;
 use App\Models\User;
-use App\Services\MajorTagRanker;
 use App\Services\RiasecScorer;
 
 /**
  * The interest interview: the companion asks the 30 fixed questionnaire items in the chat, one at
  * a time, and works out the student's interests from what they answer. An answer can be tapped
  * (five choices) or typed in the student's own words; a typed answer is read into the same 0-4
- * scale. The finished answers show which activities the student likes; those are turned into
- * activity tags and the majors are ranked from them with the fixed tag rules.
+ * scale. The finished answers are scored into six interest areas for the student's own reflection;
+ * the profiler is optional and never affects the major recommendations.
  */
 class InterestInterview
 {
@@ -26,7 +23,7 @@ class InterestInterview
         3 => ['like', 'enjoy', 'yes', 'yeah', 'sure', 'ok', 'okay', 'fun', 'interesting', 'أحب', 'احب', 'نعم', 'ايه', 'إي', 'ممتع', 'يعجبني', 'تمام'],
     ];
 
-    public function __construct(private RiasecScorer $scorer, private MajorTagRanker $ranker) {}
+    public function __construct(private RiasecScorer $scorer) {}
 
     /**
      * The question the interview is at, or null when every item has an answer.
@@ -92,46 +89,8 @@ class InterestInterview
     }
 
     /**
-     * What the answers say about the student's interests, as activity tags. Liking an activity
-     * strongly, or liking two activities of the same tag, is a Strong interest; liking one is a
-     * Possible interest; disliking every activity of a tag marks it as something to avoid.
-     *
-     * @param  array<int|string,int>  $answers
-     * @return array<int,array{strength:string,stance:string,said:array<int,string>}> tag id => interest
-     */
-    public function interests(array $answers): array
-    {
-        $locale = app()->getLocale() === 'ar' ? 'ar' : 'en';
-        $items = collect(config('masari.questionnaire.items'))->keyBy('id');
-        $ids = ActivityTag::where('status', 'active')->pluck('id', 'tag_name');
-        $byTag = [];
-        foreach (config('masari.questionnaire.tags', []) as $item => $tags) {
-            foreach ($tags as $tag) {
-                if (isset($ids[$tag], $answers[$item])) {
-                    $byTag[$ids[$tag]][$item] = (int) $answers[$item];
-                }
-            }
-        }
-
-        $interests = [];
-        foreach ($byTag as $tagId => $ratings) {
-            $liked = array_filter($ratings, fn ($v) => $v >= 3);
-            $said = array_values(array_map(fn ($item) => $items[$item][$locale], array_keys($liked)));
-            if (max($ratings) === 4 || count($liked) >= 2) {
-                $interests[$tagId] = ['strength' => 'strong', 'stance' => 'like', 'said' => $said];
-            } elseif ($liked) {
-                $interests[$tagId] = ['strength' => 'possible', 'stance' => 'like', 'said' => $said];
-            } elseif (max($ratings) <= 1) {
-                $interests[$tagId] = ['strength' => 'strong', 'stance' => 'avoid', 'said' => []];
-            }
-        }
-
-        return $interests;
-    }
-
-    /**
-     * Once all 30 answers are in: names the student's strongest interest areas, ranks the majors
-     * from the interests the answers show, and saves the result. Returns what the companion says.
+     * Once all 30 answers are in: names the student's strongest interest areas. The profiler is
+     * optional self-discovery; its result never creates or changes major recommendations.
      *
      * @param  array<int|string,int>  $answers
      * @return array<string,mixed>
@@ -139,30 +98,9 @@ class InterestInterview
     public function finish(User $user, array $answers): array
     {
         $areas = collect(RiasecScorer::top($this->scorer->score($answers), 2))->map(fn ($d) => __(config("masari.riasec.$d.0")))->join(__(', '));
-        $lines = [__('Thank you. From your answers, your strongest interest areas are: :areas.', ['areas' => $areas])];
 
-        // The ranking uses the fixed tag rules; grades and eligibility play no part.
-        $items = $this->ranker->rank($this->interests($answers), [], $user->education_stage === 'ku' ? $user->enrolled_major_id : null);
-        if (! $items) {
-            $lines[] = __('Your answers did not point clearly to any major yet. You can look through the majors, or answer again.');
-
-            return $this->reply($lines, [['label' => __('Explore KU majors'), 'url' => route('majors.index')], ['label' => __('Answer again'), 'answer' => 'profiler_again'], ['label' => __('Something else'), 'answer' => 'restart']]);
-        }
-
-        $lines[] = __('Preliminary suggestions, based on what you told me:');
-        $lines = array_merge($lines, array_slice(RecommendationRun::record($user, $items), 0, 3), [__('Suitability is separate from admission. Your grades did not affect this list.')]);
-
-        return $this->reply($lines, [
-            ['label' => __('See my matches'), 'url' => route('recommendations')],
-            $user->education_stage === 'ku' ? ['label' => __('Explore KU majors'), 'url' => route('majors.index')] : ['label' => __('Check my eligibility'), 'url' => route('calculator')],
-            ['label' => __('Something else'), 'answer' => 'restart'],
-        ]);
-    }
-
-    /** @return array<string,mixed> */
-    private function reply(array $lines, array $options): array
-    {
         return ['role' => 'assistant', 'tag' => 'interest', 'links' => [], 'source' => null, 'key' => null, 'type' => 'done', 'skip' => false,
-            'text' => implode("\n\n", array_filter($lines)), 'options' => $options];
+            'text' => __('Thank you. From your answers, your strongest interest areas are: :areas.', ['areas' => $areas])."\n\n".__('This profile is for your own reflection. It does not change your major recommendations.'),
+            'options' => [['label' => __('See my six interest areas'), 'url' => route('questionnaire')], ['label' => __('Find majors that match me'), 'answer' => 'discover_start'], ['label' => __('Something else'), 'answer' => 'restart']]];
     }
 }

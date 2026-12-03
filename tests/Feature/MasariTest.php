@@ -2,21 +2,23 @@
 
 namespace Tests\Feature;
 
+use App\Models\AcademicResult;
 use App\Models\ActivityTag;
+use App\Models\AptitudeAttempt;
+use App\Models\CalculatorResult;
+use App\Models\College;
 use App\Models\KuRule;
 use App\Models\Major;
 use App\Models\MajorTagLink;
-use App\Models\RiasecMapping;
-use App\Models\Scholarship;
 use App\Models\User;
 use App\Services\AdmissionEvaluator;
 use App\Services\Assistant\AssistantTools;
 use App\Services\Assistant\ClaudeChat;
-use App\Services\Assistant\InterestInterview;
 use App\Services\MajorTagRanker;
 use App\Services\QuickDiscovery;
 use App\Services\RiasecScorer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -38,7 +40,7 @@ class MasariTest extends TestCase
 
     public function test_public_pages_render_in_both_languages(): void
     {
-        foreach (['/', '/majors', '/majors/computer-science', '/majors/law', '/careers', '/careers/software-developer', '/compare?ids=1,2', '/about', '/data', '/scholarships', '/login', '/register', '/admin/login'] as $url) {
+        foreach (['/', '/majors', '/majors/computer-science', '/majors/law', '/careers', '/careers/software-developer', '/compare?ids=1,2', '/about', '/data', '/login', '/register', '/admin/login'] as $url) {
             $this->get($url)->assertOk();
             $this->withSession(['locale' => 'ar'])->get($url)->assertOk()->assertSee('dir="rtl"', false);
         }
@@ -52,18 +54,25 @@ class MasariTest extends TestCase
 
     public function test_guests_are_sent_to_log_in_for_personal_features(): void
     {
-        foreach (['/dashboard', '/calculator', '/recommendations', '/saved', '/profile'] as $url) {
+        foreach (['/dashboard', '/calculator/results', '/recommendations', '/saved', '/profile'] as $url) {
             $this->get($url)->assertRedirect('/login');
         }
         $this->post('/majors/computer-science/save')->assertRedirect('/login');
         $this->get('/admin')->assertRedirect('/admin/login');
-        $this->get('/')->assertSee('Admin area')->assertSee('/admin/login');
+        // The admin log-in page is reached by its address; the student site does not link to it.
+        $this->get('/')->assertOk()->assertDontSee('Admin area')->assertDontSee('/admin/login');
+        $this->get('/scholarships')->assertNotFound();
     }
 
-    public function test_open_access_lets_a_student_in_without_email_or_password_checks(): void
+    public function test_a_student_signs_up_and_logs_in_with_an_email_and_password(): void
     {
-        $sara = ['first_name' => 'Sara', 'last_name' => 'Al-Ali', 'email' => 'Sara@Example.test', 'terms' => 1];
-        // An account cannot be created without accepting the Terms and Privacy Policy.
+        // This test signs in many times in a row, more than the rate limit allows a real visitor.
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $sara = ['first_name' => 'Sara', 'last_name' => 'Al-Ali', 'email' => 'Sara@Example.test', 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password', 'terms' => 1];
+        // An account needs a password of at least 8 characters, repeated, and the accepted Terms and Privacy Policy.
+        $this->post('/register', ['password' => null, 'password_confirmation' => null] + $sara)->assertSessionHasErrors('password');
+        $this->post('/register', ['password' => 'short', 'password_confirmation' => 'short'] + $sara)->assertSessionHasErrors('password');
+        $this->post('/register', ['password_confirmation' => 'something-else'] + $sara)->assertSessionHasErrors('password');
         $this->post('/register', ['terms' => null] + $sara)->assertSessionHasErrors('terms');
         $this->assertDatabaseMissing('users', ['email' => 'sara@example.test']);
         $this->post('/register', $sara)->assertRedirect('/grade');
@@ -79,42 +88,93 @@ class MasariTest extends TestCase
         $this->get('/dashboard')->assertOk();
         $this->post('/logout');
 
-        // An email belongs to one account. Returning with it opens that account; the admin account stays closed.
+        // An email belongs to one account, and only the right password opens it.
         $this->post('/register', $sara)->assertSessionHasErrors('email');
-        $this->post('/login', ['email' => 'sara@example.test'])->assertRedirect('/dashboard');
+        $this->get('/login')->assertOk()->assertSee('name="password"', false);
+        $this->post('/login', ['email' => 'sara@example.test'])->assertSessionHasErrors('password');
+        $this->post('/login', ['email' => 'sara@example.test', 'password' => 'wrong-password'])->assertSessionHasErrors('email');
+        $this->post('/login', ['email' => 'nobody@example.test', 'password' => 'a-long-password'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->post('/login', ['email' => 'Sara@Example.test', 'password' => 'a-long-password'])->assertRedirect('/dashboard');
+
+        // The student can change their email, but not to one another account uses.
+        $settings = ['first_name' => 'Sara', 'last_name' => 'Al-Ali'];
+        $this->get('/settings')->assertOk()->assertSee('name="email"', false)->assertDontSee('Interface language');
+        $this->put('/settings', $settings + ['email' => 'student@masari.test'])->assertSessionHasErrors('email');
+        $this->put('/settings', $settings + ['email' => 'Sara.New@Example.test'])->assertRedirect();
         $this->post('/logout');
-        $this->post('/login', ['email' => 'nobody@example.test'])->assertRedirect('/register');
-        $this->post('/login', ['email' => 'admin@masari.test'])->assertSessionHasErrors('email');
+        $this->post('/login', ['email' => 'sara@example.test', 'password' => 'a-long-password'])->assertSessionHasErrors('email');
+        $this->post('/login', ['email' => 'sara.new@example.test', 'password' => 'a-long-password'])->assertRedirect('/dashboard');
+        $this->post('/logout');
 
         // Interest profiling is optional and off unless the student ticks it; it can be changed in settings.
-        $this->assertFalse((bool) User::where('email', 'sara@example.test')->value('profiling_enabled'));
-        $this->post('/register', ['first_name' => 'Huda', 'last_name' => 'Al-Omar', 'email' => 'huda@example.test', 'terms' => 1, 'profiling' => 1])->assertRedirect('/grade');
+        $this->assertFalse((bool) User::where('email', 'sara.new@example.test')->value('profiling_enabled'));
+        $this->post('/register', ['first_name' => 'Huda', 'last_name' => 'Al-Omar', 'email' => 'huda@example.test', 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password', 'terms' => 1, 'profiling' => 1])->assertRedirect('/grade');
         $huda = User::where('email', 'huda@example.test')->firstOrFail();
         $this->assertTrue($huda->profiling_enabled);
         $this->post('/grade', ['stage' => 'grade12'])->assertRedirect();
-        $this->put('/settings', ['first_name' => 'Huda', 'last_name' => 'Al-Omar', 'locale' => 'en', 'profiling_enabled' => 0])->assertRedirect();
+        $this->put('/preferences/profiling', ['profiling_enabled' => 0])->assertRedirect();
         $this->assertFalse($huda->fresh()->profiling_enabled);
-        $this->post('/logout');
+        $this->put('/preferences/profiling', ['profiling_enabled' => 1])->assertRedirect();
+        $this->assertTrue($huda->fresh()->profiling_enabled);
+
+        // The profile hub links to each part of the profile; pages are read-only until the student edits.
+        $this->get('/profile')->assertOk()->assertSeeInOrder(['Personal information', 'Academic information', 'My interests and preferences', 'Recommendation history', 'My eligibility results', 'Chat history', 'Privacy and settings']);
+        $this->get('/profile/academic')->assertOk()->assertSee('Edit information')->assertSee('Save changes')->assertSee('Cancel');
+        $this->get('/settings')->assertOk()->assertSee('Edit information')->assertSee('Delete account');
+
+        // Deleting the account asks for the current password and removes everything the student owns.
+        $huda->rememberLikes(['Physics'], ['Health'], 'Doctor');
+        $huda->saveScores(['school_percentage' => 90, 'apt_english' => 70]);
+        $huda->answers()->create(['item_id' => '1', 'response_value' => 3]);
+        $this->postJson('/companion', ['answer' => 'checkin', 'label' => 'Study help'])->assertOk();
+        $this->post('/majors/law/save')->assertRedirect();
+        $this->post('/calculator', ['major_id' => Major::where('slug', 'law')->value('id'), 'stage' => 'grade12', 'stream' => 'science', 'school_percentage' => 90, 'save' => 1])->assertRedirect();
+        $this->delete('/settings/account', ['current_password' => 'wrong-password'])->assertSessionHasErrors('current_password');
+        $this->assertNotNull($huda->fresh());
+        $majors = Major::count();
+        $rules = KuRule::count();
+        $this->delete('/settings/account', ['current_password' => 'a-long-password'])->assertRedirect('/');
+        $this->assertGuest();
+        $this->assertNull(User::find($huda->id));
+        foreach (['student_profile_items', 'academic_results', 'aptitude_attempts', 'student_answers', 'conversations', 'calculator_results', 'favorite_majors'] as $table) {
+            $this->assertDatabaseMissing($table, ['user_id' => $huda->id]);
+        }
+        // Shared KU data stays, and the deleted account can no longer log in.
+        $this->assertSame([$majors, $rules], [Major::count(), KuRule::count()]);
+        $this->post('/login', ['email' => 'huda@example.test', 'password' => 'a-long-password'])->assertSessionHasErrors('email');
         $this->assertGuest();
     }
 
     public function test_public_sign_up_only_creates_students(): void
     {
-        config(['masari.open_access' => false]);
-        $this->post('/register', ['first_name' => 'Test', 'last_name' => 'User', 'terms' => 1, 'email' => 'new@masari.test', 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password', 'privacy' => '1', 'role' => 'admin'])
+        $this->post('/register', ['first_name' => 'Test', 'last_name' => 'User', 'terms' => 1, 'email' => 'new@masari.test', 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password', 'role' => 'admin'])
             ->assertRedirect('/grade');
         $this->assertSame('student', User::where('email', 'new@masari.test')->value('role'));
         $this->get('/admin')->assertForbidden();
         $this->get('/dashboard')->assertRedirect('/grade');
     }
 
-    public function test_admin_cannot_use_the_student_door_and_student_cannot_use_the_admin_door(): void
+    public function test_an_admin_logs_in_with_a_password_and_lands_in_the_admin_area(): void
     {
-        config(['masari.open_access' => false]);
-        $this->post('/login', ['email' => 'admin@masari.test', 'password' => env('DEMO_ADMIN_PASSWORD')])->assertSessionHasErrors('email');
-        $this->assertGuest();
+        $admin = ['email' => 'admin@masari.test', 'password' => env('DEMO_ADMIN_PASSWORD')];
+
+        // The admin log-in page asks for an email and password, and turns a student away.
+        $this->get('/admin/login')->assertOk()->assertSee('Administrator log in')->assertSee('name="password"', false)->assertDontSee('Password check is off');
+        $this->post('/admin/login')->assertSessionHasErrors('email');
+        $this->post('/admin/login', ['email' => 'admin@masari.test', 'password' => 'wrong-password'])->assertSessionHasErrors('email');
         $this->post('/admin/login', ['email' => 'student@masari.test', 'password' => env('DEMO_STUDENT_PASSWORD')])->assertSessionHasErrors('email');
         $this->assertGuest();
+        $this->post('/admin/login', $admin)->assertRedirect('/admin');
+        $this->get('/admin')->assertOk();
+        $this->post('/logout');
+
+        // An administrator can also enter from the ordinary log-in page; a student there goes to the student site.
+        $this->post('/login', $admin)->assertRedirect('/admin');
+        $this->assertTrue(auth()->user()->isAdmin());
+        $this->post('/logout');
+        $this->post('/login', ['email' => 'student@masari.test', 'password' => env('DEMO_STUDENT_PASSWORD')])->assertRedirect('/dashboard');
+        $this->get('/admin')->assertForbidden();
     }
 
     public function test_admission_checks_follow_the_published_ku_rules(): void
@@ -161,10 +221,15 @@ class MasariTest extends TestCase
         $this->assertNull($student->fresh()->record->apt_english);
         $this->assertSame(88.0, $student->fresh()->record->school_percentage);
 
-        // Before Grade 12 the page explains each major's requirements and what will be needed later.
-        $this->get('/calculator')->assertOk()->assertSee('What you will need later')->assertSee('Final high-school percentage')->assertSee('Admission: Not checked')->assertDontSee('Check requirements');
-        $this->post('/calculator', ['stage' => 'grade10', 'school_percentage' => 88])->assertSessionHasErrors('stage');
-        $this->get('/dashboard')->assertOk()->assertSee('Plan ahead for admission')->assertDontSee('My eligibility')->assertDontSee('English aptitude test');
+        // Before Grade 12 the calculator works on the grades the student expects: the result is shown as expected and never saved.
+        $this->get('/calculator')->assertOk()->assertSee('Calculate')->assertSee('Grade 10')->assertDontSee('opens in Grade 12')->assertDontSee('GPA calculator')->assertDontSee('What-if');
+        $this->post('/calculator', ['major_id' => Major::where('slug', 'law')->value('id'), 'stage' => 'grade10', 'stream' => 'science', 'school_percentage' => 88, 'apt_english' => 80, 'save' => 1])->assertOk()
+            ->assertSee('Expected grades')->assertSee('Not final')->assertSee('Meets checked requirements')->assertDontSee('Save this result');
+        $this->assertSame(0, $student->calculatorResults()->count());
+        $this->assertNull($student->fresh()->record->apt_english);
+        // "Edit inputs" brings back what was typed.
+        $this->get('/calculator?major=law&edit=1')->assertOk()->assertSee('apt_english\u0022:80', false);
+        $this->get('/dashboard')->assertOk()->assertSee('Try the grades you expect')->assertDontSee('My eligibility')->assertDontSee('English aptitude test');
 
         $answers = [];
         foreach (config('masari.questionnaire.items') as $item) {
@@ -177,7 +242,7 @@ class MasariTest extends TestCase
         $this->assertSame(20, $student->interestScores()['A']);
         $this->post('/questionnaire', ['answers' => $answers])->assertStatus(405);
         $this->assertSame(0, $student->recommendations()->count());
-        $this->get('/recommendations')->assertOk()->assertSee('No suggestions yet')->assertDontSee('Interest suitability: Available');
+        $this->get('/recommendations')->assertOk()->assertSee('No recommendations yet')->assertDontSee('Interest suitability: Available');
     }
 
     public function test_student_journey_calculator_questionnaire_recommendations(): void
@@ -188,9 +253,18 @@ class MasariTest extends TestCase
             $this->get($url)->assertOk();
         }
 
-        $this->post('/calculator', ['stage' => 'grade12', 'stream' => 'science', 'school_percentage' => 91.5, 'apt_english' => 78, 'apt_math' => 84, 'apt_chemistry' => ''])
-            ->assertRedirect();
-        $this->get('/calculator/results')->assertOk()->assertSee('Meets checked requirements');
+        // The student picks a major, checks it with actual scores, and lands on that major's result page.
+        $cs = Major::where('slug', 'computer-science')->firstOrFail();
+        $this->post('/calculator', ['stage' => 'grade12', 'stream' => 'science', 'school_percentage' => 91.5, 'apt_english' => 78, 'apt_math' => 84])->assertSessionHasErrors('major_id');
+        $this->post('/calculator', ['major_id' => $cs->id, 'stage' => 'grade12', 'stream' => 'science', 'school_percentage' => 91.5, 'apt_english' => 78, 'apt_math' => 84, 'apt_chemistry' => '', 'save' => 1])
+            ->assertRedirect('/calculator/results/computer-science');
+        // A Grade 12 result is labelled as not final, and every result says it is no guarantee.
+        $this->get('/calculator/results/computer-science')->assertOk()->assertSee('Meets checked requirements')->assertSee('Saved result')->assertSee('Not final')
+            ->assertSee('Meeting the published conditions is not a guarantee of admission.')->assertSee('Rule version')
+            ->assertSee('Edit inputs')->assertSee('Check another major')->assertSee('Discuss with Masari')->assertSee('My eligibility results');
+        // Opened from a major, the calculator has that major already chosen.
+        $this->get('/majors/law')->assertOk()->assertSee('/calculator?major=law', false);
+        $this->get('/calculator?major=law')->assertOk()->assertSee('<option value="'.Major::where('slug', 'law')->value('id').'" selected', false);
 
         $this->post('/majors/computer-science/save')->assertRedirect();
         $this->get('/saved')->assertSee('Computer Science');
@@ -205,24 +279,38 @@ class MasariTest extends TestCase
 
         // Neither the profiler nor the eligibility check creates or changes recommendations.
         $this->assertSame(0, $this->student()->recommendations()->count());
-        $this->post('/recommendations')->assertStatus(405);
+        // New suggestions can be made straight from the interests the student has saved, with no new conversation.
+        $this->get('/recommendations')->assertOk()->assertSee('Use my saved interests')->assertSee('Update my interests')->assertSee('No recommendations yet');
+        $this->post('/recommendations')->assertRedirect('/recommendations');
+        $this->assertSame(1, $this->student()->recommendations()->count());
+        $this->get('/recommendations')->assertOk()->assertSee('Your recommended majors')->assertSee('Mathematics')->assertDontSee('>Compare<', false);
+        // When the saved interests point to no major, nothing is invented: the student is sent to change them.
+        $this->student()->rememberLikes([], ['Health'], null);
+        $this->actingAs($this->student())->post('/recommendations')->assertRedirect('/preferences');
+        $this->assertSame(1, $this->student()->recommendations()->count());
         $this->get('/dashboard')->assertOk();
     }
 
     public function test_admin_can_manage_catalogue_and_review_queues(): void
     {
         $this->actingAs($this->admin());
-        foreach (['/admin', '/admin/colleges', '/admin/majors', '/admin/majors/create', '/admin/majors/1/edit', '/admin/careers', '/admin/careers/create', '/admin/careers/1/edit', '/admin/riasec', '/admin/updates', '/admin/updates/1'] as $url) {
+        foreach (['/admin', '/admin/colleges', '/admin/majors', '/admin/majors/create', '/admin/majors/1/edit', '/admin/careers', '/admin/careers/create', '/admin/careers/1/edit', '/admin/tags', '/admin/reports', '/admin/updates', '/admin/updates/1'] as $url) {
             $this->get($url)->assertOk();
         }
 
-        $this->post('/admin/colleges', ['name_en' => 'College of Education', 'name_ar' => 'كلية التربية'])->assertRedirect('/admin/colleges');
-        $this->assertDatabaseHas('colleges', ['name_en' => 'College of Education']);
+        // Colleges are a fixed list: one can be corrected, none can be added or deleted.
+        $college = College::firstOrFail();
+        $this->get('/admin/colleges')->assertOk()->assertDontSee('Add college')->assertDontSee('Delete');
+        $this->put("/admin/colleges/{$college->id}", ['name_en' => 'College of Renamed Studies', 'name_ar' => $college->name_ar])->assertRedirect('/admin/colleges');
+        $this->assertSame('College of Renamed Studies', $college->fresh()->name_en);
+        $this->post('/admin/colleges', ['name_en' => 'College of Education', 'name_ar' => 'كلية التربية'])->assertStatus(405);
+        $this->delete("/admin/colleges/{$college->id}")->assertStatus(405);
+        $this->assertDatabaseMissing('colleges', ['name_en' => 'College of Education']);
 
-        $pending = RiasecMapping::where('status', 'pending')->first();
-        $this->put("/admin/riasec/{$pending->id}", ['decision' => 'approved', 'r' => 50, 'i' => 50, 'a' => 50, 's' => 50, 'e' => 50, 'c' => 50])->assertRedirect('/admin/riasec');
-        $this->assertSame('approved', $pending->fresh()->status);
-        $this->assertSame(2, $pending->fresh()->version);
+        // The admin menu no longer offers scholarships or RIASEC mappings, and the majors list has no sample or rule labels.
+        $this->get('/admin/majors')->assertOk()->assertDontSee('Sample record')->assertDontSee('Verified rule')->assertDontSee('RIASEC mappings')->assertDontSee('Scholarships')->assertDontSee('View the student site');
+        $this->get('/admin/riasec')->assertNotFound();
+        $this->get('/admin/scholarships')->assertNotFound();
 
         $this->put('/admin/updates/1', ['decision' => 'approved'])->assertRedirect('/admin/updates');
         $this->assertDatabaseHas('data_updates', ['id' => 1, 'status' => 'approved']);
@@ -237,7 +325,7 @@ class MasariTest extends TestCase
 
     public function test_current_ku_student_only_needs_a_major_and_gets_interest_recommendations(): void
     {
-        $this->post('/register', ['first_name' => 'Dana', 'last_name' => 'Al-Sabah', 'email' => 'dana@example.test', 'terms' => 1])->assertRedirect('/grade');
+        $this->post('/register', ['first_name' => 'Dana', 'last_name' => 'Al-Sabah', 'email' => 'dana@example.test', 'terms' => 1, 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password'])->assertRedirect('/grade');
         $this->get('/onboarding')->assertOk()->assertSee('Are you in high school or at Kuwait University?')->assertSee('Which college and major are you in?')->assertSee('Choose a college');
 
         $major = Major::where('slug', 'finance')->first();
@@ -248,9 +336,10 @@ class MasariTest extends TestCase
         $this->assertNull($user->actual_stream);
         $this->assertNull($user->record->apt_english);
 
-        $this->get('/profile')->assertOk()->assertSee('Current college and major');
+        $this->get('/profile/academic')->assertOk()->assertSee('Current college and major');
         $this->get('/dashboard')->assertOk()->assertSee('Finance')->assertSee('College of Business Administration')->assertSee('My major')->assertDontSee('High-school percentage');
-        $this->get('/calculator')->assertOk()->assertSee('This calculator is for high-school applicants');
+        // A KU student has no admission to check: the calculator takes them to the GPA calculator.
+        $this->get('/calculator')->assertRedirect('/calculator/gpa');
         $this->get('/majors/law')->assertOk()->assertSee('Transfer requirements');
 
         $this->assertSame(0, $user->recommendations()->count());
@@ -270,12 +359,15 @@ class MasariTest extends TestCase
     {
         $this->actingAs(User::where('email', 'graduate@masari.test')->firstOrFail());
 
-        $this->post('/calculator', ['stage' => 'graduate', 'stream' => 'science', 'school_percentage' => 88, 'apt_english' => 74])->assertRedirect();
-        $this->get('/calculator/results')->assertOk()
-            ->assertSee('Still needed')->assertSee('Mathematics aptitude test')
-            // Only English and mathematics are collected; a major that also counts another test is not judged.
-            ->assertSee('which Masari does not collect yet')
-            ->assertSee('Eligibility not yet determined')->assertSee('Masari still needs information from you to finish this check.');
+        // A missing score gives Cannot determine, never a pass or a fail, and names what is missing.
+        $ce = Major::where('slug', 'computer-engineering')->firstOrFail();
+        $this->post('/calculator', ['major_id' => $ce->id, 'stage' => 'graduate', 'stream' => 'science', 'school_percentage' => 88, 'apt_english' => 74, 'save' => 1])->assertRedirect('/calculator/results/computer-engineering');
+        $this->get('/calculator/results/computer-engineering')->assertOk()
+            ->assertSee('Cannot determine')->assertSee('Missing information:')->assertSee('Mathematics aptitude test')
+            ->assertSee('Masari still needs information from you to finish this check.')->assertSee('Met')->assertDontSee('Not final');
+        // Only English and mathematics are collected; a major that also counts another test is not judged.
+        $this->post('/calculator', ['major_id' => Major::where('slug', 'psychology')->value('id'), 'stage' => 'graduate', 'stream' => 'science', 'school_percentage' => 88, 'save' => 1])->assertRedirect();
+        $this->get('/calculator/results/psychology')->assertOk()->assertSee('which Masari does not collect yet')->assertSee('Not checked');
         $this->get('/calculator')->assertOk()->assertSee('name="apt_math"', false)->assertDontSee('name="apt_arabic"', false)->assertDontSee('name="apt_chemistry"', false);
         $this->get('/compare?ids=1,2')->assertOk()->assertSee('Your eligibility');
 
@@ -290,37 +382,6 @@ class MasariTest extends TestCase
         $this->get('/compare?ids=1,2')->assertOk()->assertDontSee('Your eligibility');
     }
 
-    public function test_scholarships_are_listed_for_everyone_and_managed_by_admins(): void
-    {
-        $open = Scholarship::factory()->verified()->create(['title_en' => 'Open award']);
-        Scholarship::factory()->closed()->create(['title_en' => 'Past award']);
-
-        // Guests can browse; sample records are labelled and a closed one is marked.
-        $this->get('/scholarships')->assertOk()
-            ->assertSeeInOrder(['Open award', 'Past award'])->assertSee('Closed')->assertSee('Sample record')
-            ->assertSee('https://example.com/scholarship')->assertDontSee('Filter by stage');
-        $this->assertTrue($open->isOpenTo('graduate'));
-        $this->assertFalse($open->isOpenTo('grade10'));
-
-        // Students cannot manage them.
-        $this->actingAs(User::where('email', 'student@masari.test')->firstOrFail());
-        $this->post('/admin/scholarships', ['title_en' => 'X', 'title_ar' => 'X'])->assertForbidden();
-        $this->assertDatabaseMissing('scholarships', ['title_en' => 'X']);
-
-        // An admin cannot mark a record as checked without the official page it was checked against.
-        $this->actingAs(User::where('email', 'admin@masari.test')->firstOrFail());
-        $fields = ['title_en' => 'Merit grant', 'title_ar' => 'منحة', 'eligibility_en' => "First rule\nSecond rule", 'verified' => '1'];
-        $this->post('/admin/scholarships', $fields)->assertSessionHasErrors('url');
-        $this->post('/admin/scholarships', $fields + ['url' => 'https://example.com/grant'])->assertRedirect('/admin/scholarships');
-
-        $saved = Scholarship::where('title_en', 'Merit grant')->firstOrFail();
-        $this->assertFalse($saved->is_sample);
-        $this->assertSame(['graduate'], $saved->stages);
-        $this->assertSame(['First rule', 'Second rule'], $saved->eligibility_en);
-        $this->delete("/admin/scholarships/{$saved->id}")->assertRedirect('/admin/scholarships');
-        $this->assertModelMissing($saved);
-    }
-
     public function test_home_and_dashboard_offer_options_without_a_fixed_order(): void
     {
         // A visitor's home page introduces Masari, and its four functions. No chat, no AI, no companions.
@@ -333,12 +394,12 @@ class MasariTest extends TestCase
         // A student sees every option at once, each with where it stands, and no step numbers.
         $this->actingAs(User::where('email', 'graduate@masari.test')->firstOrFail());
         $this->get('/onboarding')->assertOk()->assertSee('agent-bubble', false);
-        $this->get('/dashboard')->assertOk()->assertSeeInOrder(['My academic profile', 'High-school percentage', 'My eligibility', 'Not checked yet', 'My matches', 'Saved majors'])
+        $this->get('/dashboard')->assertOk()->assertSeeInOrder(['My academic profile', 'High-school percentage', 'My eligibility', 'Not checked yet', 'My recommendations', 'Saved majors'])
             ->assertDontSee('Your next step')->assertDontSee('aria-current="step"', false);
 
         // Grade 10 plans ahead instead of checking; a KU student sees their major instead of admission.
         $this->actingAs(User::where('email', 'grade10@masari.test')->firstOrFail());
-        $this->get('/dashboard')->assertOk()->assertSee('Plan ahead for admission')->assertDontSee('My eligibility');
+        $this->get('/dashboard')->assertOk()->assertSee('Try the grades you expect')->assertDontSee('My eligibility');
         $this->actingAs(User::where('email', 'ku@masari.test')->firstOrFail());
         $this->get('/dashboard')->assertOk()->assertSee('My major')->assertSee('Mathematics')->assertDontSee('My eligibility');
     }
@@ -388,7 +449,7 @@ class MasariTest extends TestCase
         $this->postJson('/companion', ['key' => 'stage', 'value' => 'grade12'])->assertOk()->assertJsonPath('options.0.url', route('register'));
 
         // After first name, last name and email, the next screen asks for the grade level, and nothing else opens first.
-        $this->post('/register', ['first_name' => 'Lulwa', 'last_name' => 'Al-Fahad', 'email' => 'lulwa@example.test', 'terms' => 1])->assertRedirect('/grade');
+        $this->post('/register', ['first_name' => 'Lulwa', 'last_name' => 'Al-Fahad', 'email' => 'lulwa@example.test', 'terms' => 1, 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password'])->assertRedirect('/grade');
         $this->get('/')->assertRedirect('/grade');
         $this->get('/chat')->assertRedirect('/grade');
         $this->get('/grade')->assertOk()->assertSee('Hi Lulwa. Which one are you?')->assertSeeInOrder(['High-school student', 'High-school graduate', 'University student'])->assertDontSee('Grade 12');
@@ -430,7 +491,7 @@ class MasariTest extends TestCase
     public function test_the_fuller_question_set_builds_a_profile_and_typed_questions_get_prototype_replies(): void
     {
         config(['masari.companion.questions' => ['who', 'stage', 'stream', 'school_percentage', 'apt_english', 'apt_math', 'subjects', 'interests', 'goal', 'challenge']]);
-        $this->post('/register', ['first_name' => 'Ali', 'last_name' => 'Saleh', 'email' => 'ali@example.test', 'terms' => 1])->assertRedirect('/grade');
+        $this->post('/register', ['first_name' => 'Ali', 'last_name' => 'Saleh', 'email' => 'ali@example.test', 'terms' => 1, 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password'])->assertRedirect('/grade');
         $say = fn (string $key, mixed $value) => $this->postJson('/companion', ['key' => $key, 'value' => $value]);
 
         $say('who', 'school')->assertOk()->assertJsonPath('key', 'stage')->assertJsonMissing(['value' => 'ku']);
@@ -468,9 +529,9 @@ class MasariTest extends TestCase
 
         $this->actingAs(User::where('email', 'graduate@masari.test')->firstOrFail());
 
-        // The search box sits under the four cards, not between Masari and them. Comparing, scholarships and files are not offered.
-        $this->get('/')->assertSeeInOrder(['What can I help with?', 'Explore majors', 'Explore careers', 'name="q" type="search"'], false)
-            ->assertDontSee('Find scholarships')->assertDontSee('Compare majors');
+        // Masari's question comes first, then the four cards. Search, comparing, scholarships and files are not offered here.
+        $this->get('/')->assertSeeInOrder(['What can I help with?', 'Explore majors', 'Explore careers'], false)
+            ->assertDontSee('name="q" type="search"', false)->assertDontSee('Find scholarships')->assertDontSee('Compare majors')->assertDontSee('Sample data');
         $this->get('/dashboard')->assertOk()->assertDontSee('My files');
         $this->get('/discovery')->assertNotFound();
 
@@ -478,8 +539,8 @@ class MasariTest extends TestCase
         $this->get('/')->assertOk()->assertSee('Hi Mariam. What can I help with?')
             ->assertSee('/chat?answer=ku', false)->assertSee('action="'.route('chat').'"', false)->assertDontSee('x-data="companion', false);
 
-        // The corner companion on other pages links there too; it is left out on the chat page itself.
-        $this->get('/majors')->assertOk()->assertSee('mascot-dock', false)->assertSee(route('chat'), false);
+        // There is no floating chat robot on other pages; the chat is opened from the home page.
+        $this->get('/majors')->assertOk()->assertDontSee('mascot-dock', false);
         $this->get('/chat?answer=ku&label=KU+guidance')->assertOk()->assertSee('x-data="companion', false)
             ->assertSee('KU guidance')->assertDontSee('mascot-dock', false);
 
@@ -500,7 +561,8 @@ class MasariTest extends TestCase
 
         // A student is asked how studying is going; the follow-ups are general study advice.
         $this->actingAs(User::where('email', 'graduate@masari.test')->firstOrFail());
-        $this->get('/dashboard')->assertOk()->assertSee('How is studying going this week?');
+        // The floating chat robot is gone; the dashboard carries no chat prompt of its own.
+        $this->get('/dashboard')->assertOk()->assertDontSee('How is studying going this week?');
         $step('study_stress')->assertSee('When is your next exam?')->assertJsonPath('options.0.answer', 'stress_week');
         $step('stress_week')->assertSee('past papers')->assertJsonPath('options.0.answer', 'restart');
         $step('good_grades')->assertJsonPath('options.0.answer', 'check');
@@ -508,8 +570,9 @@ class MasariTest extends TestCase
         // Study planning leads to the same advice by another door.
         $step('planning')->assertSee('What are you planning for?')->assertJsonPath('options.0.answer', 'tip_time');
 
-        // On a major's page the opening question is about that major.
-        $this->get('/majors/law')->assertOk()->assertSee('Thinking about Law?');
+        // A major's page shows the major in the page's language only, with no floating chat prompt.
+        $this->get('/majors/law')->assertOk()->assertDontSee('Thinking about Law?')->assertDontSee('الحقوق');
+        $this->get('/majors')->assertOk()->assertSee('Search by name')->assertDontSee('المحاسبة</p>', false);
 
         // A KU student gets the same check-in, and is never pushed back to admission.
         $this->actingAs(User::where('email', 'ku@masari.test')->firstOrFail());
@@ -529,18 +592,18 @@ class MasariTest extends TestCase
         $step()->assertJsonMissingPath('step')->assertJsonCount(4, 'options')
             ->assertJsonPath('options.0.answer', 'checkin')->assertJsonPath('options.1.answer', 'match')
             ->assertJsonPath('options.2.answer', 'ku')->assertJsonPath('options.3.answer', 'planning');
-        // Interest discovery is the 30 questions; with matches saved already it offers them or a fresh start.
-        $step('match')->assertDontSee('Quick Discovery')->assertSee('profiler_');
+        // Interest discovery is a conversation; with matches saved already it offers them or a fresh start.
+        $step('match')->assertDontSee('Quick Discovery')->assertSee('discover_');
         $step('ku')->assertJsonPath('options.0.answer', 'check')->assertDontSee('Find scholarships');
         $step('check')->assertJsonPath('options.0.answer', 'have_scores');
         $step('no_scores')->assertSee('never counted as zero')->assertJsonPath('options.0.url', route('calculator'));
         $this->assertSame('My answer', session('assistant')[count(session('assistant')) - 2]['text']);
 
-        // Grade 10 cannot run the check yet; a current KU student is not offered admission at all.
+        // Grade 10 tries expected grades; a current KU student is offered the GPA calculator, not admission.
         $this->actingAs(User::where('email', 'grade10@masari.test')->firstOrFail());
-        $step('ku')->assertJsonPath('options.0.url', route('calculator'))->assertSee('See what I will need later');
+        $step('ku')->assertJsonPath('options.0.url', route('calculator'))->assertSee('Try the grades I expect');
         $this->actingAs(User::where('email', 'ku@masari.test')->firstOrFail());
-        $step('ku')->assertSee('Mathematics')->assertDontSee('eligibility');
+        $step('ku')->assertSee('Mathematics')->assertJsonPath('options.1.url', route('calculator.gpa'))->assertDontSee('eligibility');
         $step('planning')->assertJsonPath('options.2.answer', 'plan');
     }
 
@@ -572,15 +635,6 @@ class MasariTest extends TestCase
 
         $this->get('/majors/finance')->assertSee('Example transfer condition entered by an administrator.');
         $this->postJson('/assistant', ['message' => 'What are the transfer requirements for Finance?'])->assertOk()->assertSee('Example transfer condition');
-    }
-
-    public function test_requesting_regeneration_keeps_an_approved_mapping_active(): void
-    {
-        $this->actingAs($this->admin());
-        $mapping = RiasecMapping::where('status', 'approved')->first();
-        $this->put("/admin/riasec/{$mapping->id}", ['decision' => 'regenerate'])->assertRedirect('/admin/riasec');
-        $this->assertSame('approved', $mapping->fresh()->status);
-        $this->assertNotNull($mapping->fresh()->regeneration_requested_at);
     }
 
     public function test_assistant_actions_are_limited_to_the_allowlist(): void
@@ -651,24 +705,13 @@ class MasariTest extends TestCase
                 $last = $say(['key' => 'i'.$item['id'], 'value' => $item['dim'] === 'I' ? 4 : 1])->assertOk();
             }
         }
-        $last->assertJsonPath('type', 'done')->assertSee('Investigative')->assertSee('Preliminary suggestions')->assertSee('Mathematics')
-            ->assertJsonPath('options.0.url', route('recommendations'));
+        $last->assertJsonPath('type', 'done')->assertSee('Investigative')->assertSee('does not change your major recommendations')
+            ->assertJsonPath('options.0.url', route('questionnaire'))->assertJsonPath('options.1.answer', 'discover_start');
         $result = (object) ['answers' => $student->profilerAnswers(), 'scores' => $student->interestScores()];
         $this->assertSame(30, count($result->answers));
         $this->assertSame('I', RiasecScorer::top($result->scores, 1)[0]);
-        // The answers become interests: strongly liked activities are Strong, disliked ones are avoided.
-        $interests = app(InterestInterview::class)->interests($result->answers);
-        $tag = fn (string $name) => ActivityTag::where('tag_name', $name)->value('id');
-        $this->assertSame(['strong', 'like'], [$interests[$tag('Mathematics')]['strength'], $interests[$tag('Mathematics')]['stance']]);
-        $this->assertSame('avoid', $interests[$tag('Business')]['stance']);
-        $this->assertArrayNotHasKey($tag('Writing'), $interests);
-
-        // The majors are ranked from those interests with the tag rules and saved as a dated run with course evidence.
-        $run = $student->recommendations()->sole();
-        $this->assertSame('mathematics', Major::find($run->items[0]['major_id'])->slug);
-        $this->assertSame('required', $run->items[0]['evidence'][0]['category']);
-        $this->assertLessThanOrEqual(5, count($run->items));
-        $this->get('/recommendations')->assertOk()->assertSee('Your suggested majors')->assertSee('Calculus');
+        // The profiler is optional self-discovery: it never creates or changes recommendations.
+        $this->assertSame(0, $student->recommendations()->count());
         $this->assertNull(session('profiler'));
         $this->get('/questionnaire')->assertOk()->assertSee('Your six interest areas');
     }
@@ -740,7 +783,7 @@ class MasariTest extends TestCase
         // Profiling is off, so nothing inferred is saved: the interests lived only in that chat.
         $this->assertSame(0, $student->profileItems()->whereNotNull('tag_id')->count());
 
-        $this->get('/recommendations')->assertOk()->assertSee('Your suggested majors')->assertSee('Preliminary')
+        $this->get('/recommendations')->assertOk()->assertSee('Your recommended majors')->assertSee('Preliminary')
             ->assertSee('Programming Fundamentals')->assertSee('Required')->assertSee('Sample record')->assertSee('Admission, checked separately');
 
         // An interest with no tag is saved as a pending suggestion and searched in the course titles.
@@ -752,10 +795,14 @@ class MasariTest extends TestCase
         $say(['key' => 'discover', 'value' => 'skip'])->assertOk()->assertJsonPath('type', 'done')->assertSee('Psychology');
         $this->assertSame(2, $student->recommendations()->count());
 
-        // The dated history can be deleted by its owner only.
-        $this->get('/recommendations')->assertOk()->assertSee('Earlier suggestions');
-        $this->actingAs(User::where('email', 'student@masari.test')->firstOrFail())->delete("/recommendations/{$run->id}")->assertNotFound();
-        $this->actingAs($student)->delete("/recommendations/{$run->id}")->assertRedirect('/recommendations');
+        // Recommendation history is its own page; an earlier run opens as it was, and only its owner can open or delete it.
+        $this->get('/recommendations/history')->assertOk()->assertSee('Recommendation history')->assertSee('Latest')->assertSee('recommendations?run='.$run->id, false);
+        $this->get('/recommendations?run='.$run->id)->assertOk()->assertSee('Programming Fundamentals')->assertSee('Open the latest');
+        $this->get('/recommendations')->assertOk()->assertDontSee('Programming Fundamentals')->assertDontSee('Open the latest');
+        $this->actingAs(User::where('email', 'student@masari.test')->firstOrFail());
+        $this->get('/recommendations?run='.$run->id)->assertNotFound();
+        $this->delete("/recommendations/{$run->id}")->assertNotFound();
+        $this->actingAs($student)->delete("/recommendations/{$run->id}")->assertRedirect('/recommendations/history');
         $this->assertSame(1, $student->recommendations()->count());
 
         // With permission, inferred interests are saved as provisional items the student confirms or removes.
@@ -768,7 +815,11 @@ class MasariTest extends TestCase
         $this->assertSame(['Writing', 'strong', 'like'], [$item->custom_text, $item->interest_strength, $item->interest_stance]);
         // A provisional interest is not presented as one of the student's confirmed interests.
         $this->assertNotContains('Writing', $student->fresh()->interests);
-        $this->get('/preferences')->assertOk()->assertSee('Provisional')->assertSee('Writing');
+        // (A new request loads the student afresh; the test does the same.)
+        $this->actingAs($student->fresh());
+        $this->get('/preferences')->assertOk()->assertSeeInOrder(['Suggested by Masari', 'Writing', 'Provisional', 'Favourite subjects', 'Save changes', 'role="switch" aria-checked="true"'], false);
+        $this->get('/chat')->assertOk()->assertSee('1 suggestion to review');
+        $this->get('/profile')->assertOk()->assertSee('1 suggestion to review');
         $this->actingAs(User::where('email', 'student@masari.test')->firstOrFail())->put("/preferences/items/{$item->id}")->assertNotFound();
         $this->actingAs($student)->put("/preferences/items/{$item->id}")->assertRedirect();
         $this->assertContains('Writing', $student->fresh()->interests);
@@ -811,23 +862,32 @@ class MasariTest extends TestCase
         $student = User::where('email', 'graduate@masari.test')->firstOrFail();
         $this->actingAs($student);
         $law = Major::where('slug', 'law')->firstOrFail();
+        $check = ['major_id' => $law->id, 'stage' => 'graduate', 'stream' => 'science', 'school_percentage' => 88, 'apt_english' => 80, 'apt_math' => 69, 'save' => 1];
 
         // One percentage per grade level; a changed aptitude score is a new attempt, and the latest one is used.
         $this->assertDatabaseHas('academic_results', ['user_id' => $student->id, 'grade_level' => 12, 'percentage' => 88]);
         $this->assertSame(1, $student->aptitudeAttempts()->where('test_type', 'english')->count());
-        $this->post('/calculator', ['stage' => 'graduate', 'stream' => 'science', 'school_percentage' => 88, 'apt_english' => 80, 'apt_math' => 69])->assertRedirect('/calculator/results');
+        $this->post('/calculator', $check)->assertRedirect('/calculator/results/law');
         $this->assertSame([74.0, 80.0], $student->aptitudeAttempts()->where('test_type', 'english')->pluck('score')->all());
         $this->assertSame(80.0, $student->fresh()->record->apt_english);
 
-        // The latest actual result is saved once per major, with the rule versions it was checked against.
-        $this->assertSame(Major::count(), $student->calculatorResults()->where('calculator_type', 'admission')->count());
-        $saved = $student->calculatorResults()->where('target_major_id', $law->id)->sole();
-        $this->assertSame(['actual', 'meets', 1], [$saved->input_mode, $saved->output_snapshot['status'], $saved->output_snapshot['rule_version']]);
+        // The latest actual result is saved once for the checked major, with the rule versions it was checked against.
+        $saved = $student->calculatorResults()->where('calculator_type', 'admission')->sole();
+        $this->assertSame([$law->id, 'actual', 'meets', 1], [$saved->target_major_id, $saved->input_mode, $saved->output_snapshot['status'], $saved->output_snapshot['rule_version']]);
         $this->assertEqualsCanonicalizing([$law->rule->id, KuRule::generalMinimum()->id], $saved->rules->pluck('id')->all());
-        // Running it again refreshes the same rows; it does not add more.
-        $this->post('/calculator', ['stage' => 'graduate', 'stream' => 'science', 'school_percentage' => 88, 'apt_english' => 80, 'apt_math' => 69]);
-        $this->assertSame(Major::count(), $student->calculatorResults()->count());
-        $this->get('/calculator/results')->assertOk()->assertDontSee('A rule changed after this check was saved');
+        // Checking the same major again refreshes its row; another major adds one.
+        $this->post('/calculator', $check);
+        $this->assertSame(1, $student->calculatorResults()->count());
+        $this->post('/calculator', ['major_id' => Major::where('slug', 'finance')->value('id')] + $check);
+        $this->assertSame(2, $student->calculatorResults()->count());
+        $this->get('/calculator/results')->assertOk()->assertSee('My eligibility results')->assertSee('Law')->assertSee('Finance')->assertDontSee('Out of date');
+
+        // Without asking to save, a calculation is worked out and shown; it saves no result and leaves the saved scores alone.
+        $this->post('/calculator', ['school_percentage' => 60, 'apt_english' => 10, 'save' => 0] + $check)->assertOk()
+            ->assertSee('Not saved')->assertSee('Save this result')->assertSee('Does not meet checked requirements')->assertDontSee('Discuss with Masari');
+        $this->assertSame(2, $student->calculatorResults()->count());
+        $this->assertSame('meets', $student->calculatorResults()->where('target_major_id', $law->id)->sole()->output_snapshot['status']);
+        $this->assertSame([88.0, 80.0], [$student->fresh()->record->school_percentage, $student->fresh()->record->apt_english]);
 
         // An administrator's change is a new rule version; the old one is kept and the saved result is flagged.
         $first = $law->rule;
@@ -837,37 +897,107 @@ class MasariTest extends TestCase
         $this->assertSame([2, 'superseded'], [$second->version_number, $first->fresh()->status]);
         $this->assertSame($second->id, $law->fresh()->rule->id);
         $this->assertSame($second->id, KuRule::publishForMajor($law, $first->academic_year, ['weights' => ['school' => 1.0], 'min_school' => 95.0], $first->source)->id);
-        $this->get('/calculator/results')->assertOk()->assertSee('A rule changed after this check was saved');
+        $this->get('/calculator/results/law')->assertOk()->assertSee('This result is out of date')->assertSee('Meets checked requirements');
+        $this->get('/calculator/results')->assertOk()->assertSee('Out of date');
+        // Checking again refreshes it under the new rule.
+        $this->post('/calculator', $check)->assertRedirect('/calculator/results/law');
+        $this->get('/calculator/results/law')->assertOk()->assertDontSee('This result is out of date')->assertSee('Does not meet checked requirements');
+        // A result is also out of date once the student changes the scores it used.
+        $student->saveScores(['school_percentage' => 97]);
+        $this->get('/calculator/results/law')->assertOk()->assertSee('This result is out of date');
 
-        // The student can delete the saved results; another student's are untouched.
+        // The student can delete one saved result or all of them; another student's are untouched.
         $other = User::where('email', 'student@masari.test')->firstOrFail();
-        app(AdmissionEvaluator::class)->saveResults($other, app(AdmissionEvaluator::class)->inputsFor($other));
+        app(AdmissionEvaluator::class)->saveResult($other, app(AdmissionEvaluator::class)->inputsFor($other), $law);
+        $this->get('/calculator/results/psychology')->assertRedirect('/calculator?major=psychology');
+        $this->delete('/calculator/results/finance')->assertRedirect('/calculator/results');
+        $this->assertSame(1, $student->calculatorResults()->count());
         $this->delete('/calculator/results')->assertRedirect('/calculator');
         $this->assertSame(0, $student->calculatorResults()->count());
-        $this->assertSame(Major::count(), $other->calculatorResults()->count());
-        $this->get('/calculator/results')->assertRedirect('/calculator');
+        $this->assertSame(1, $other->calculatorResults()->count());
+        $this->get('/calculator/results')->assertOk()->assertSee('No saved results yet');
 
         // An emptied score is removed, never kept as zero.
-        $this->post('/calculator', ['stage' => 'graduate', 'stream' => 'science', 'school_percentage' => 88, 'apt_english' => '']);
+        $this->post('/calculator', ['apt_english' => ''] + $check);
         $this->assertNull($student->fresh()->record->apt_english);
         $this->assertSame(0, $student->aptitudeAttempts()->where('test_type', 'english')->count());
     }
 
-    public function test_open_access_opens_the_admin_area_without_credentials(): void
+    public function test_a_guest_can_use_the_calculator_and_nothing_is_saved(): void
     {
-        $this->get('/admin/login')->assertOk()->assertSee('Open the admin area')->assertDontSee('name="password"', false);
-        $this->post('/admin/login')->assertRedirect('/admin');
-        $this->assertTrue(auth()->user()->isAdmin());
-        $this->get('/admin')->assertOk();
+        $law = Major::where('slug', 'law')->firstOrFail();
+        $before = [CalculatorResult::count(), AcademicResult::count(), AptitudeAttempt::count()];
+
+        $this->get('/calculator')->assertOk()->assertSee('Calculate')->assertSee('GPA calculator')->assertDontSee('What-if calculator')->assertDontSee('My eligibility results');
+        $this->post('/calculator', ['major_id' => $law->id, 'stage' => 'graduate', 'stream' => 'science', 'school_percentage' => 90])->assertOk()
+            ->assertSee('Law')->assertSee('Not saved')->assertSee('Log in to save results')->assertSee('Meets checked requirements')
+            ->assertSee('Meeting the published conditions is not a guarantee of admission.')
+            ->assertSee('Check another major')->assertDontSee('Discuss with Masari')->assertDontSee('Back to chat');
+        $this->assertSame($before, [CalculatorResult::count(), AcademicResult::count(), AptitudeAttempt::count()]);
+        $this->get('/calculator/results')->assertRedirect('/login');
+        $this->get('/calculator/results/law')->assertRedirect('/login');
     }
 
-    public function test_admin_password_is_required_again_when_open_access_is_off(): void
+    public function test_a_ku_student_works_out_saves_and_deletes_gpa_results(): void
     {
-        config(['masari.open_access' => false]);
-        $this->get('/admin/login')->assertOk()->assertSee('name="password"', false);
-        $this->post('/admin/login')->assertSessionHasErrors('email');
-        $this->assertGuest();
-        $this->post('/admin/login', ['email' => 'admin@masari.test', 'password' => env('DEMO_ADMIN_PASSWORD')])->assertRedirect('/admin');
+        $student = User::where('email', 'ku@masari.test')->firstOrFail();
+        // A (4) x 3 + B (3) x 3 + C (2) x 4 = 29 points over 10 credit hours; the empty row is ignored.
+        $courses = [['grade' => 'A', 'credits' => 3], ['grade' => 'B', 'credits' => 3], ['grade' => 'C', 'credits' => 4], ['grade' => '', 'credits' => '']];
+
+        // The page is open to everyone; saving needs an account.
+        $this->get('/calculator/gpa')->assertOk()->assertSee('GPA calculator')->assertSee('A- · 3.67')->assertSee('Log in to save results')->assertSee('Calculate')->assertDontSee('not an official KU transcript')->assertDontSee('Saved GPA results');
+        $this->post('/calculator/gpa', ['courses' => $courses])->assertRedirect('/login');
+        $this->assertSame(0, CalculatorResult::where('calculator_type', 'gpa')->count());
+
+        $this->actingAs($student);
+        $this->get('/profile')->assertOk()->assertSee('Saved GPA results')->assertDontSee('My eligibility results');
+
+        // With the GPA so far (3.50 over 20 hours) the new cumulative GPA is (70 + 29) / 30.
+        $this->post('/calculator/gpa', ['courses' => $courses, 'previous_gpa' => 3.5, 'previous_credits' => 20])->assertRedirect(route('calculator.gpa'));
+        // After saving, the page still holds what was entered, so it can be changed and calculated again.
+        $this->get('/calculator/gpa')->assertOk()->assertSee('\\u0022grade\\u0022:\\u0022C\\u0022,\\u0022credits\\u0022:\\u00224\\u0022', false)->assertSee("prevGpa: '3.5'", false);
+        $first = $student->calculatorResults()->where('calculator_type', 'gpa')->sole();
+        $this->assertEquals([2.9, 3.3, 10, 3], [$first->output_snapshot['semester'], $first->output_snapshot['cumulative'], $first->output_snapshot['credits'], $first->output_snapshot['courses']]);
+        $this->assertNull($first->target_major_id);
+
+        // Each save is its own calculation; without the earlier record there is no cumulative GPA.
+        $this->post('/calculator/gpa', ['courses' => [['grade' => 'D+', 'credits' => 2]]])->assertRedirect();
+        $this->assertSame(2, $student->calculatorResults()->where('calculator_type', 'gpa')->count());
+        $second = $student->calculatorResults()->where('calculator_type', 'gpa')->latest('id')->first();
+        $this->assertEquals([1.33, null], [$second->output_snapshot['semester'], $second->output_snapshot['cumulative']]);
+        $this->get('/calculator/gpa')->assertOk()->assertSeeInOrder(['Saved GPA results', 'Semester GPA 1.33', 'Semester GPA 2.90', 'Cumulative GPA 3.30']);
+
+        // What cannot be worked out is refused with a plain message, and nothing is saved.
+        $this->post('/calculator/gpa', ['courses' => [['grade' => '', 'credits' => '']]])->assertSessionHasErrors(['courses' => 'Add at least one course with its grade and credit hours.']);
+        $this->post('/calculator/gpa', ['courses' => [['grade' => 'Z', 'credits' => 3]]])->assertSessionHasErrors(['courses.0.grade' => 'Choose a grade for each course.']);
+        $this->post('/calculator/gpa', ['courses' => [['grade' => 'A', 'credits' => 40]]])->assertSessionHasErrors(['courses.0.credits' => 'Enter the credit hours for each course, from 0.5 to 12.']);
+        $this->post('/calculator/gpa', ['courses' => $courses, 'previous_gpa' => 3.5])->assertSessionHasErrors(['previous_credits' => 'Enter both your current GPA and your completed credit hours, or leave both empty.']);
+        $this->post('/calculator/gpa', ['courses' => $courses, 'previous_gpa' => 4.5, 'previous_credits' => 20])->assertSessionHasErrors('previous_gpa');
+        $this->assertSame(2, $student->calculatorResults()->count());
+
+        // Another student cannot delete it; the owner can.
+        $this->actingAs(User::where('email', 'graduate@masari.test')->firstOrFail())->delete("/calculator/gpa/{$first->id}")->assertNotFound();
+        $this->assertNotNull($first->fresh());
+        $this->actingAs($student)->delete("/calculator/gpa/{$first->id}")->assertRedirect(route('calculator.gpa').'#saved');
+        $this->assertNull($first->fresh());
+        $this->assertSame(1, $student->calculatorResults()->count());
+    }
+
+    public function test_the_admin_area_opens_without_a_log_in_while_the_admin_log_in_is_switched_off(): void
+    {
+        // By default a guest is sent to the administrator log-in page.
+        $this->get('/admin')->assertRedirect('/admin/login');
+
+        config(['masari.admin.open' => true]);
+        $this->get('/admin')->assertOk()->assertSee(User::where('role', 'admin')->value('name'));
+        $this->get('/admin/login')->assertRedirect('/admin');
+        // Nothing is written to the session, so the visitor is still a guest on the student site.
+        $this->get('/admin/majors')->assertOk()->assertSessionMissing(auth()->guard('web')->getName());
+        auth()->forgetGuards();
+        $this->get('/dashboard')->assertRedirect('/login');
+
+        // A logged-in student can open it too.
+        $this->actingAs($this->student())->get('/admin/majors')->assertOk();
     }
 
     public function test_students_cannot_open_the_admin_area(): void

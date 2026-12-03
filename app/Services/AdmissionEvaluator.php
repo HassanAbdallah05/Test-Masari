@@ -89,14 +89,18 @@ class AdmissionEvaluator
         return $in;
     }
 
-    public function evaluate(array $in, Major $major): array
+    /**
+     * Checks one major. With $expected the stage is not a barrier: the calculator lets a student
+     * before Grade 12 try the grades they expect, and shows the result as expected, never as final.
+     */
+    public function evaluate(array $in, Major $major, bool $expected = false): array
     {
         $rule = $major->rule;
         $out = ['major' => $major, 'rule' => $rule, 'status' => self::INSUFFICIENT, 'equivalent' => null, 'checks' => [], 'missing' => [], 'formula' => null, 'note' => null];
 
         // "Not checked" means Masari cannot run the check at all: the stage is too early, or the
         // major has no verified rule. "Not yet determined" means the student still owes information.
-        if (! self::canSitAptitude($in['stage'] ?? null) || ! $rule) {
+        if ((! $expected && ! self::canSitAptitude($in['stage'] ?? null)) || ! $rule) {
             $out['status'] = self::NOT_CHECKED;
             $out['note'] = $rule ? null : __('No verified rule yet.');
 
@@ -193,26 +197,59 @@ class AdmissionEvaluator
     }
 
     /**
-     * Runs the check on a student's actual scores and saves the latest result for every major,
-     * with the exact rule versions it was checked against. A hypothetical check is never saved here.
+     * Runs the check on a student's actual scores for one major and saves it as that major's
+     * latest result, with the exact rule versions it was checked against. A hypothetical check is
+     * never saved: call evaluate() for that.
+     *
+     * @return array<string,mixed> the result, as evaluate() returns it
+     */
+    public function saveResult(User $user, array $in, Major $major): array
+    {
+        $result = $this->evaluate($in, $major);
+        $general = KuRule::generalMinimum();
+        $saved = CalculatorResult::updateOrCreate(
+            ['user_id' => $user->id, 'target_major_id' => $major->id, 'calculator_type' => 'admission'],
+            ['input_mode' => 'actual', 'input_snapshot' => $in, 'saved_at' => now(),
+                'output_snapshot' => collect($result)->only(['status', 'equivalent', 'checks', 'missing', 'formula', 'note'])->all()
+                    + ['academic_year' => $result['rule']?->academic_year, 'rule_version' => $result['rule']?->version_number]],
+        );
+        $saved->rules()->sync(array_filter([$result['rule']?->id, $general?->id]));
+
+        return $result;
+    }
+
+    /**
+     * Saves the latest actual result for every major.
      *
      * @return Collection<int,array>
      */
     public function saveResults(User $user, array $in): Collection
     {
-        $results = $this->evaluateAll($in);
-        $general = KuRule::generalMinimum();
-        foreach ($results as $result) {
-            $saved = CalculatorResult::updateOrCreate(
-                ['user_id' => $user->id, 'target_major_id' => $result['major']->id, 'calculator_type' => 'admission'],
-                ['input_mode' => 'actual', 'input_snapshot' => $in, 'saved_at' => now(),
-                    'output_snapshot' => collect($result)->only(['status', 'equivalent', 'checks', 'missing', 'formula', 'note'])->all()
-                        + ['academic_year' => $result['rule']?->academic_year, 'rule_version' => $result['rule']?->version_number]],
-            );
-            $saved->rules()->sync(array_filter([$result['rule']?->id, $general?->id]));
-        }
+        return Major::with(['college', 'rule'])->orderBy('name_en')->get()->map(fn (Major $m) => $this->saveResult($user, $in, $m));
+    }
 
-        return $results;
+    /**
+     * Whether a saved result no longer reflects today: the rule it was checked against has been
+     * replaced, or the student has since changed the scores it used.
+     */
+    public function isOutdated(CalculatorResult $saved, User $user): bool
+    {
+        $current = $saved->major?->rule?->id;
+        $ruleChanged = $current && ! $saved->rules->contains('id', $current);
+        $now = $this->inputsFor($user);
+        $inputsChanged = collect($saved->input_snapshot)->only(array_keys($now))->all() != $now;
+
+        return $ruleChanged || $inputsChanged;
+    }
+
+    /** What a single condition's state is called. */
+    public static function conditionLabel(string $state): string
+    {
+        return match ($state) {
+            'ok' => __('Met'),
+            'fail' => __('Not met'),
+            default => __('Cannot determine'),
+        };
     }
 
     /** @return Collection<int,array> */
@@ -228,7 +265,7 @@ class AdmissionEvaluator
             self::MEETS => __('Meets checked requirements'),
             self::NOT_MET => __('Does not meet checked requirements'),
             self::NOT_CHECKED => __('Not checked'),
-            default => __('Eligibility not yet determined'),
+            default => __('Cannot determine'),
         };
     }
 

@@ -42,6 +42,12 @@ class User extends Authenticatable
         return $this->hasMany(StudentProfileItem::class)->orderBy('id');
     }
 
+    /** How many interests the companion picked up that still wait for the student to confirm or remove. */
+    public function pendingSuggestions(): int
+    {
+        return $this->profileItems->where('is_confirmed', false)->count();
+    }
+
     /** @return array<int,string> the favourite subjects the student entered */
     public function getFavoriteSubjectsAttribute(): array
     {

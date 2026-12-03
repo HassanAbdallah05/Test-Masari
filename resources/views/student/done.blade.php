@@ -15,7 +15,7 @@ $saved = array_filter([
     [__('Academic interests'), count($profile->interests ?? []) ?: null],
 ]);
 @endphp
-<div class="wrap max-w-[720px] pt-8 sm:pt-14">
+<div class="wrap wrap-narrow pt-8 sm:pt-14">
     <section class="card text-center sm:p-10" role="status">
         @if (config('masari.stickers'))<div class="flex justify-center"><x-sticker name="pip-rocket" :size="96" :rotate="-6" /></div>
         @else<span class="done-check mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-ok-bg text-ok"><x-icon name="check" :size="34" /></span>@endif

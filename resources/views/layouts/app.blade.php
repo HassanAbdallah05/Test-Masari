@@ -5,22 +5,21 @@ $isStudent = $user && ! $user->isAdmin();
 $nav = [
     ['majors.index', 'majors.*', __('Majors'), 'book'],
     ['careers.index', 'careers.*', __('Careers'), 'briefcase'],
-    ['calculator', 'calculator*', __('Eligibility'), 'calculator'],
+    ['calculator', 'calculator*', __('Calculator'), 'calculator'],
     ['recommendations', 'recommendations*', __('Recommendations'), 'compass'],
 ];
 $account = [
     ['dashboard', __('Dashboard'), 'grid'],
-    ['profile', __('Academic profile'), 'user'],
+    ['profile.hub', __('Profile'), 'user'],
     ['saved', __('Saved majors'), 'bookmark'],
-    ['questionnaire', __('Interest questionnaire'), 'list'],
-    ['settings', __('Settings'), 'settings'],
+    ['settings', __('Privacy and settings'), 'settings'],
 ];
 @endphp
 
 @section('body')
 <div x-data="{ sheet: false }" @keydown.escape.window="sheet = false" class="flex min-h-dvh flex-col pb-[76px] lg:pb-0">
     {{-- Top bar --}}
-    <header class="sticky top-0 z-40 border-b border-line bg-surface">
+    <header class="sticky top-0 z-40 border-b border-line bg-surface print:hidden">
         <div class="wrap flex h-14 items-center gap-2 lg:h-16">
             <x-logo class="me-2 lg:me-6" />
             <nav class="hidden items-center gap-0.5 lg:flex" aria-label="{{ __('Main') }}">
@@ -59,10 +58,7 @@ $account = [
 
     <main id="main" class="grow">@yield('content')</main>
 
-    {{-- The companion belongs to signed-in students; a visitor meets it after creating an account. --}}
-    @if ($isStudent)<x-assistant />@endif
-
-    <footer class="mt-16 border-t border-line sm:mt-20">
+    <footer class="mt-16 border-t border-line sm:mt-20 print:hidden">
         <div class="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div class="max-w-xs">
                 <x-logo />
@@ -78,7 +74,7 @@ $account = [
             <div>
                 <p class="text-sm font-semibold">{{ __('Your path') }}</p>
                 <ul class="mt-3 space-y-2 text-sm text-muted">
-                    <li><a class="hover:text-iris" href="{{ route('calculator') }}">{{ __('Admission calculator') }}</a></li>
+                    <li><a class="hover:text-iris" href="{{ route('calculator') }}">{{ __('Calculator') }}</a></li>
                     <li><a class="hover:text-iris" href="{{ route('questionnaire') }}">{{ __('Interest questionnaire') }}</a></li>
                     <li><a class="hover:text-iris" href="{{ route('recommendations') }}">{{ __('Recommendations') }}</a></li>
                 </ul>
@@ -88,19 +84,18 @@ $account = [
                 <ul class="mt-3 space-y-2 text-sm text-muted">
                     <li><a class="hover:text-iris" href="{{ route('about') }}">{{ __('How Masari works') }}</a></li>
                     <li><a class="hover:text-iris" href="{{ route('data') }}">{{ __('How Masari uses your data') }}</a></li>
-                    <li><a class="hover:text-iris" href="{{ route('about') }}#scope">{{ __('Available and planned features') }}</a></li>
-                    <li><a class="hover:text-iris" href="{{ auth()->user()?->isAdmin() ? route('admin.dashboard') : route('admin.login') }}">{{ __('Admin area') }}</a></li>
                 </ul>
             </div>
         </div>
+        @if (config('masari.stickers'))
         <div class="wrap border-t border-line py-5 text-xs leading-5 text-muted">
-            {{ __('Guidance only. Kuwait University makes all admission decisions. Sample data.') }}
-            @if (config('masari.stickers'))<a href="https://github.com/Sam721166/stick-it-up" class="hover:text-iris" target="_blank" rel="noopener">{{ __('Stickers by Stick It Up (MIT).') }}</a>@endif
+            <a href="https://github.com/Sam721166/stick-it-up" class="hover:text-iris" target="_blank" rel="noopener">{{ __('Stickers by Stick It Up (MIT).') }}</a>
         </div>
+        @endif
     </footer>
 
     {{-- Mobile bottom navigation --}}
-    <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="{{ __('Main') }}">
+    <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden" aria-label="{{ __('Main') }}">
         <ul class="mx-auto grid max-w-lg grid-cols-5">
             @php
             $tabs = [
@@ -141,9 +136,6 @@ $account = [
                     @endforeach
                 @endif
                 <li><a href="{{ route('about') }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium">{{ __('How Masari works') }}</a></li>
-                @unless ($isStudent)
-                    <li><a href="{{ $user ? route('admin.dashboard') : route('admin.login') }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium">{{ __('Admin area') }}</a></li>
-                @endunless
             </ul>
             <div class="mt-4 flex items-center justify-between gap-2 border-t border-line pt-4">
                 <x-lang-toggle />

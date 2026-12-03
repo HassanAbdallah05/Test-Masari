@@ -108,7 +108,7 @@ class InterestDiscovery
         $items = $this->ranker->rank($state['interests'], $state['phrases'], $exclude);
 
         if (! $items) {
-            return $this->reply(__('I do not know enough about your interests yet to suggest majors. You can look through the majors, or tell me more whenever you like.'), [
+            return $this->reply(__('I do not know enough about your interests yet to recommend majors. You can look through the majors, or tell me more whenever you like.'), [
                 ['label' => __('Explore KU majors'), 'url' => route('majors.index')], ['label' => __('Try again'), 'answer' => 'discover_again'], ['label' => __('Something else'), 'answer' => 'restart'],
             ]);
         }
@@ -117,16 +117,47 @@ class InterestDiscovery
         $reasons = RecommendationRun::record($user, $items);
         $this->saveInferred($user, $state);
 
-        $lines = array_merge([__('Preliminary suggestions, based on what you told me:')], array_slice($reasons, 0, 3),
+        $lines = array_merge([__('Preliminary recommendations, based on what you told me:')], array_slice($reasons, 0, 3),
             [__('Suitability is separate from admission. Your grades did not affect this list.')]);
 
         return $this->reply(implode("\n\n", $lines), [
-            ['label' => __('See my matches'), 'url' => route('recommendations')],
+            ['label' => __('See my recommendations'), 'url' => route('recommendations')],
             $user->education_stage === 'ku'
                 ? ['label' => __('Explore KU majors'), 'url' => route('majors.index')]
                 : ['label' => __('Check my eligibility'), 'url' => route('calculator')],
             ['label' => __('Something else'), 'answer' => 'restart'],
         ]);
+    }
+
+    /**
+     * Ranks majors from what the student has saved and confirmed, without a new conversation.
+     * Provisional items are left out until the student confirms them. Returns false when the saved
+     * interests do not point to any major.
+     */
+    public function recommendFromProfile(User $user): bool
+    {
+        $interests = [];
+        $phrases = [];
+        foreach ($user->profileItems->where('is_confirmed', true) as $item) {
+            $text = (string) ($item->option_code ?? $item->custom_text);
+            // A favourite subject or a goal is an indirect sign; an interest the student named is a direct one.
+            $strength = $item->category === 'interest' ? ($item->interest_strength ?: 'strong') : 'possible';
+            $tags = $item->tag_id ? [$item->tag_id => true] : $this->reader->read($text)['tags'];
+            foreach (array_keys($tags) as $tagId) {
+                $known = $interests[$tagId]['strength'] ?? null;
+                $interests[$tagId] = ['strength' => $known === 'strong' ? 'strong' : $strength, 'stance' => $item->interest_stance ?: 'like', 'said' => [$text]];
+            }
+            if (! $tags && $item->category === 'interest' && ! $item->option_code) {
+                $phrases[] = $text;
+            }
+        }
+        $items = $this->ranker->rank($interests, $phrases, $user->education_stage === 'ku' ? $user->enrolled_major_id : null);
+        if (! $items) {
+            return false;
+        }
+        RecommendationRun::record($user, $items);
+
+        return true;
     }
 
     /**

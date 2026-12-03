@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Career;
 use App\Models\College;
 use App\Models\Major;
-use App\Models\Scholarship;
 use App\Services\AdmissionEvaluator;
 use Illuminate\Http\Request;
 
@@ -46,17 +45,6 @@ class CatalogController extends Controller
             'saved' => in_array($major->id, $this->savedIds($request), true),
             // Admission status appears only for a signed-in student and a published rule.
             'check' => ($user && ! $user->isAdmin() && $major->rule) ? $evaluator->evaluate($evaluator->inputsFor($user), $major) : null,
-        ]);
-    }
-
-    public function scholarships(Request $request)
-    {
-        $user = $request->user();
-
-        return view('scholarships.index', [
-            // Open scholarships first, the nearest deadline at the top; closed ones last.
-            'scholarships' => Scholarship::all()->sortBy(fn (Scholarship $s) => [$s->isClosed(), $s->deadline === null, $s->deadline?->timestamp])->values(),
-            'stage' => $user && ! $user->isAdmin() ? $user->education_stage : null,
         ]);
     }
 

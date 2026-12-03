@@ -71,7 +71,7 @@ class CatalogAssistant implements AssistantDriver
             return $this->answer(__('Transfer rules are not in Masari yet. Check with the KU Deanship of Admission and Registration.'));
         }
         if ($is('gpa')) {
-            return $this->answer(__('A GPA calculator is planned and not built yet.'));
+            return $this->answer(__('The GPA calculator works out your semester and cumulative GPA from your grades and credit hours.'), [['label' => __('GPA calculator'), 'url' => route('calculator.gpa')]]);
         }
         if ($is('aptitude')) {
             return $this->answer(
@@ -242,7 +242,9 @@ class CatalogAssistant implements AssistantDriver
             return $this->answer(__('Log in and add your grades so I can check them against each major.'), [['label' => __('Log in'), 'url' => route('login')]]);
         }
         if (! AdmissionEvaluator::canSitAptitude($user->education_stage)) {
-            return $this->answer($user->education_stage === 'ku' ? __('Transfer rules are not in Masari yet.') : __('Admission is checked from Grade 12'));
+            return $user->education_stage === 'ku'
+                ? $this->answer(__('Transfer rules are not in Masari yet.'))
+                : $this->answer(__('Your own scores are checked from Grade 12. Until then, try the grades you expect in the calculator.'), [['label' => __('Open the calculator'), 'url' => route('calculator')]]);
         }
         $counts = $this->tools->eligibilitySummary($user);
         $text = __('With your saved information:')."\n".collect(['meets', 'insufficient', 'not_met'])

@@ -14,13 +14,13 @@ $kept = [
 ];
 $made = [
     [__('Eligibility'), __('Fixed rules'), __('Masari applies Kuwait University\'s published weights and minimums to your scores. No AI is involved.')],
-    [__('Recommendations'), __('A formula'), __('Your interest scores are compared with each approved major profile. The same answers always give the same ranking.')],
+    [__('Recommendations'), __('Fixed rules'), __('Your answers show which activities you like. Majors are ranked by fixed rules from approved links between majors and interests, so the same answers always give the same order.')],
     config('masari.ai.live')
         ? [__('Assistant'), __('Masari data and AI'), __('Majors, careers and admission come from Masari. Open questions about school and studying are answered by an AI service.')]
         : [__('Assistant'), __('Masari data'), __('It answers from the majors, careers and rules stored in Masari, and says so when it cannot answer.')],
 ];
 @endphp
-<div class="wrap max-w-[880px] pb-10">
+<div class="wrap wrap-read pb-10">
     <x-page-head :title="__('How Masari uses your data')" />
 
     <div class="space-y-6">
@@ -70,23 +70,6 @@ $made = [
                 @endforeach
             </ul>
         </section>
-
-        <section class="card" id="control">
-            <h2 class="text-lg font-semibold">{{ __('What you control') }}</h2>
-            <ul class="mt-3 space-y-2 text-sm text-deep">
-                <li class="flex gap-2"><x-icon name="check" :size="16" class="mt-1 shrink-0 text-iris" />{{ __('You can change your stage, grades and scores at any time, then run the check again.') }}</li>
-                <li class="flex gap-2"><x-icon name="check" :size="16" class="mt-1 shrink-0 text-iris" />{{ __('You can skip any score you do not have or do not want to enter.') }}</li>
-                <li class="flex gap-2"><x-icon name="clock" :size="16" class="mt-1 shrink-0 text-warn" />{{ __('Deleting your account from inside Masari is not built yet.') }}</li>
-            </ul>
-            @auth
-                @unless (auth()->user()->isAdmin())<a href="{{ route('profile') }}" class="btn btn-outline btn-sm mt-4">{{ __('Review my information') }}</a>@endunless
-            @endauth
-        </section>
-
-        @if (config('masari.open_access'))
-            <x-notice tone="warn" :title="__('Demo sign-in')">{{ __('During the demonstration there is no password, so anyone who knows an email can open that account. Enter sample grades if you prefer.') }}</x-notice>
-        @endif
-        <p class="text-sm text-muted">{{ __('Masari is a graduation project.') }}</p>
     </div>
 </div>
 @endsection

@@ -28,7 +28,7 @@ $audiences = [
 ];
 @endphp
 @if (auth()->check() && ! auth()->user()->isAdmin())
-{{-- A signed-in student: the companion's question, the four places to go, then search. One column, one width. --}}
+{{-- A signed-in student: the companion's question, and the four places to go. One column, one width. --}}
 <div class="wrap max-w-5xl pt-10 pb-16 sm:pt-16">
     <h1 class="h-display">{{ __('Find the major that fits you') }}</h1>
 
@@ -51,13 +51,25 @@ $audiences = [
     </section>
 
     <section class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4" aria-label="{{ __('What Masari does') }}">
-        @foreach ([
-            ['majors.index', 'book', __('Explore majors'), __('What each major teaches and requires.'), 'feature-cyan'],
-            ['calculator', 'calculator', __('Check my eligibility'), __('See which majors your grades open.'), 'feature-orange'],
-            ['recommendations', 'compass', __('Find majors that match me'), __('Answer a few questions about what you enjoy.'), 'feature-green'],
-            ['careers.index', 'briefcase', __('Explore careers'), __('The jobs each major leads to.'), 'feature-pink'],
-        ] as [$route, $icon, $title, $line, $tone])
-            <a href="{{ route($route) }}" class="feature {{ $tone }} group">
+        @php
+        // The same services for everyone, with what matters most at the student's stage first.
+        $stage = auth()->user()->education_stage;
+        $cards = [
+            'majors' => [route('majors.index'), 'book', __('Explore majors'), __('What each major teaches and requires.'), 'feature-cyan'],
+            'eligibility' => [route('calculator'), 'calculator', __('Calculator'),
+                in_array($stage, ['grade10', 'grade11']) ? __('Try the grades you expect on any major.') : __('Pick a major and check its conditions.'), 'feature-orange'],
+            'gpa' => [route('calculator.gpa'), 'calculator', __('GPA calculator'), __('Your semester and cumulative GPA.'), 'feature-orange'],
+            'interests' => [route('recommendations'), 'compass', __('Find majors that match me'), __('Tell Masari what you enjoy.'), 'feature-green'],
+            'careers' => [route('careers.index'), 'briefcase', __('Explore careers'), __('The jobs each major leads to.'), 'feature-pink'],
+        ];
+        $order = match ($stage) {
+            'grade12', 'graduate' => ['eligibility', 'majors', 'interests', 'careers'],
+            'ku' => ['gpa', 'majors', 'interests', 'careers'],
+            default => ['majors', 'interests', 'eligibility', 'careers'],
+        };
+        @endphp
+        @foreach (array_map(fn ($key) => $cards[$key], $order) as [$url, $icon, $title, $line, $tone])
+            <a href="{{ $url }}" class="feature {{ $tone }} group">
                 <span class="feature-icon"><x-icon :name="$icon" :size="24" /></span>
                 <span class="min-w-0 grow">
                     <h2 class="text-base leading-6 font-semibold">{{ $title }}</h2>
@@ -67,12 +79,6 @@ $audiences = [
             </a>
         @endforeach
     </section>
-
-    <form action="{{ route('majors.index') }}" class="relative mt-4" role="search">
-        <label for="hero-q" class="sr-only">{{ __('Search majors') }}</label>
-        <x-icon name="search" class="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted" />
-        <input id="hero-q" name="q" type="search" class="field field-pill h-12" placeholder="{{ __('Search majors') }}">
-    </form>
 </div>
 @else
 {{-- A visitor: what Masari is and what it does. The companion starts after sign-up. --}}

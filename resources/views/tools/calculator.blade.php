@@ -1,115 +1,79 @@
 @extends('layouts.app')
-@section('title', __('Admission calculator'))
+@section('title', __('Calculator'))
 
 @section('content')
 @php
 $fields = collect(\App\Services\AdmissionEvaluator::fields())->map(fn ($label, $name) => [$name, $label])->values()->all();
 @endphp
 <div class="wrap">
-    <x-page-head :title="$plan->isNotEmpty() ? __('Plan ahead for admission') : __('Check my eligibility')" />
+    <x-page-head :title="__('Calculator')" :lead="__('Pick a major and enter the scores you have, or the ones you expect.')" />
 
-    @unless ($canSit)
-        @php $ku = $profile->education_stage === 'ku'; @endphp
-        @if ($plan->isNotEmpty())
-            {{-- Grade 10 and 11: nothing can be checked yet, so show what each major will ask for --}}
-            <x-notice>{{ __('The eligibility check opens in Grade 12, when aptitude tests can be taken. Until then, this is what each major asks for and what you will need to have ready.') }}</x-notice>
-            <div class="mt-4 flex flex-wrap gap-2"><span class="badge badge-neutral">{{ __('Admission: Not checked') }}</span></div>
-
-            <div class="mt-6 space-y-3">
-                @foreach ($plan as $row)
-                    @php $m = $row['major']; @endphp
-                    <article x-data="{ open: {{ $row['saved'] ? 'true' : 'false' }} }" class="card p-0 sm:p-0">
-                        <button type="button" @click="open = !open" :aria-expanded="open" class="flex w-full flex-wrap items-center gap-x-4 gap-y-2 p-4 text-start sm:p-5">
-                            <span class="min-w-0 grow basis-52"><span class="block font-semibold">{{ $m->t('name') }}</span><span class="block text-sm text-muted">{{ $m->college->t('name') }}</span></span>
-                            @if ($row['saved'])<span class="badge badge-iris"><x-icon name="bookmark" :size="12" class="fill-current" />{{ __('Saved') }}</span>@endif
-                            <x-icon name="arrow" :size="18" class="text-muted transition-transform" ::class="open ? '-rotate-90' : 'rotate-90'" />
-                        </button>
-                        <div x-cloak x-show="open" x-collapse.duration.200ms class="border-t border-line px-4 py-4 text-sm sm:px-5">
-                            @if ($row['needs'])
-                                <div class="grid gap-5 sm:grid-cols-2">
-                                    <div>
-                                        <p class="font-semibold">{{ __('Requirements') }}</p>
-                                        <ul class="mt-2 space-y-1.5 text-deep">@foreach ($row['needs']['minimums'] as $line)<li class="cmp-item"><span class="cmp-dot"></span>{{ $line }}</li>@endforeach</ul>
-                                        <p class="hint mt-3">{{ __('Equivalent average') }}: {{ $row['needs']['formula'] }}</p>
-                                    </div>
-                                    <div>
-                                        <p class="font-semibold">{{ __('What you will need later') }}</p>
-                                        <ul class="mt-2 space-y-1.5 text-deep">@foreach ($row['needs']['needs'] as $line)<li class="cmp-item"><span class="cmp-dot"></span>{{ $line }}</li>@endforeach</ul>
-                                    </div>
-                                </div>
-                            @else
-                                <p class="text-muted">{{ \App\Services\AdmissionEvaluator::statusHelp('not_checked') }}</p>
-                            @endif
-                            <div class="mt-4 flex flex-wrap gap-2">
-                                <a href="{{ route('majors.show', $m) }}" class="btn btn-white btn-sm">{{ __('View details') }}</a>
-                                <x-save-button :major="$m" :saved="$row['saved']" :small="true" />
-                            </div>
-                        </div>
-                    </article>
-                @endforeach
-            </div>
-            <div class="mt-8 flex flex-wrap gap-2">
-                <a href="{{ route('recommendations') }}" class="btn btn-primary"><x-icon name="compass" :size="18" />{{ __('Find majors that match me') }}</a>
-                <a href="{{ route('profile') }}" class="btn btn-white">{{ __('Update my profile') }}</a>
-            </div>
-        @else
-        <x-empty sticker="pip-thinking" :title="$ku ? __('This calculator is for high-school applicants') : __('Admission is checked from Grade 12')">
-            {{ $ku ? __('Transfer rules are not in Masari yet.') : __('Aptitude tests open in Grade 12. Until then, explore by interest.') }}
-            <div class="mt-3 flex flex-wrap justify-center gap-2"><span class="badge badge-neutral">{{ $ku ? __('Transfer: Not checked') : __('Admission: Not checked') }}</span></div>
-            <x-slot:action>
-                <a href="{{ route('questionnaire') }}" class="btn btn-primary btn-sm">{{ __('Start the questionnaire') }}</a>
-                <a href="{{ route('profile') }}" class="btn btn-white btn-sm">{{ __('Update my profile') }}</a>
-            </x-slot:action>
-        </x-empty>
-        @endif
-    @else
-
-    <div class="grid gap-6 lg:grid-cols-[1fr_360px]">
+    <div class="grid gap-6 lg:grid-cols-[1fr_340px]">
         <form method="POST" action="{{ route('calculator.run') }}" data-keep="calculator" class="card sm:p-8"
-            x-data="{ init() { masariKeep(this, 'calculator', ['stage', 'v']) }, stage: @js(old('stage', $profile->education_stage)), v: @js(collect($fields)->mapWithKeys(fn ($f) => [$f[0] => old($f[0], $record->{$f[0]})])), busy: false,
-                get filled() { return Object.values(this.v).filter(x => x !== null && x !== '').length } }" @submit="busy = true">
+            x-data="{ init() { masariKeep(this, 'calculator', ['stage', 'v']) }, stage: @js(old('stage', $stage)),
+                v: @js(collect($fields)->mapWithKeys(fn ($f) => [$f[0] => old($f[0], $record->{$f[0]} ?? null)])), busy: false }" @submit="busy = true">
             @csrf
-            <div class="grid gap-5 sm:grid-cols-2">
+            <fieldset>
+                <legend class="form-group">{{ __('About your studies') }}</legend>
+                <div class="grid gap-5 sm:grid-cols-2">
+                <div class="sm:col-span-2">
+                    <label for="major_id" class="label">{{ __('Major') }}</label>
+                    <select id="major_id" name="major_id" class="field @error('major_id') border-bad @enderror" required>
+                        <option value="">{{ __('Choose a major') }}</option>
+                        @foreach ($majors->groupBy(fn ($m) => $m->college->t('name')) as $college => $group)
+                            <optgroup label="{{ $college }}">
+                                @foreach ($group as $m)<option value="{{ $m->id }}" @selected((int) old('major_id', $picked) === $m->id)>{{ $m->t('name') }}</option>@endforeach
+                            </optgroup>
+                        @endforeach
+                    </select>
+                    @error('major_id')<p class="field-error">{{ $message }}</p>@enderror
+                </div>
                 <div>
                     <label for="stage" class="label">{{ __('Academic stage') }}</label>
                     <select id="stage" name="stage" x-model="stage" class="field">
-                        @foreach (config('masari.admission.aptitude_stages') as $key)<option value="{{ $key }}">{{ __(config("masari.stages.$key")) }}</option>@endforeach
+                        @foreach ($stages as $key)<option value="{{ $key }}">{{ __(config("masari.stages.$key")) }}</option>@endforeach
                     </select>
                 </div>
                 <div>
-                    <label for="stream" class="label">{{ __('Academic stream') }}</label>
+                    <label for="stream" class="label">{{ __('Academic stream') }} <span class="font-normal text-muted">({{ __('optional') }})</span></label>
                     <select id="stream" name="stream" class="field">
-                        <template x-if="stage !== 'graduate'"><option value="">{{ __('Not chosen yet') }}</option></template>
-                        @foreach (config('masari.streams') as $key => $label)<option value="{{ $key }}" @selected(old('stream', $profile->actual_stream) === $key)>{{ __($label) }}</option>@endforeach
+                        <option value="">{{ __('Not chosen yet') }}</option>
+                        @foreach (config('masari.streams') as $key => $label)<option value="{{ $key }}" @selected(old('stream', $stream) === $key)>{{ __($label) }}</option>@endforeach
                     </select>
                 </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="mt-8">
+                <legend class="form-group">{{ __('Your scores') }}</legend>
+                <p class="hint -mt-1 mb-4">{{ __('Each score is a percentage from 0 to 100. Leave one empty to skip it.') }}</p>
+                <div class="grid gap-5 sm:grid-cols-2">
                 @foreach ($fields as [$name, $label])
                     <div>
                         <label for="{{ $name }}" class="label">{{ $label }}</label>
                         <div class="relative">
-                            <input id="{{ $name }}" name="{{ $name }}" type="number" min="0" max="100" step="0.01" inputmode="decimal" x-model="v.{{ $name }}" placeholder="—" class="field pe-9 @error($name) border-bad @enderror">
+                            <input id="{{ $name }}" name="{{ $name }}" type="number" min="0" max="100" step="0.01" inputmode="decimal" x-model="v.{{ $name }}" class="field num pe-9 @error($name) border-bad @enderror">
                             <span class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted">%</span>
                         </div>
                         @error($name)<p class="field-error">{{ $message }}</p>@enderror
                     </div>
                 @endforeach
-            </div>
+                </div>
+            </fieldset>
 
-            <div class="mt-6 rounded-card bg-canvas p-4">
-                <div class="flex items-center justify-between text-sm"><span class="font-medium">{{ __('Filled') }}</span><span class="font-semibold"><span x-text="filled"></span> / {{ count($fields) }}</span></div>
-                <div class="bar mt-2"><i :style="`width: ${filled / {{ count($fields) }} * 100}%`"></i></div>
-            </div>
-
-            <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <span></span>
-                <button class="btn btn-primary" :disabled="busy"><x-icon name="calculator" :size="18" /><span x-show="!busy">{{ __('Check requirements') }}</span><span x-cloak x-show="busy">{{ __('Checking…') }}</span></button>
+            <div class="mt-8 flex justify-end">
+                <button class="btn btn-primary" :disabled="busy"><x-icon name="calculator" :size="18" />
+                    <span x-show="!busy">{{ __('Calculate') }}</span><span x-cloak x-show="busy">{{ __('Calculating…') }}</span></button>
             </div>
         </form>
 
-        <aside class="space-y-6">
-            <x-notice tone="plain">{{ __('Weights from Kuwait University, :cycle. Seats are competitive, so this is not an admission decision.', ['cycle' => config('masari.admission.cycle')]) }} <a href="{{ route('about') }}#sources" class="link font-medium">{{ __('Sources') }}</a></x-notice>
+        <aside class="space-y-4">
+            <x-notice tone="plain">{{ __('Meeting the published conditions is not a guarantee of admission.') }} <a href="{{ route('about') }}#sources" class="link font-medium">{{ __('Sources') }}</a></x-notice>
+            @if ($hasResults)<a href="{{ route('calculator.results') }}" class="card card-link flex items-center justify-between gap-3 font-semibold">{{ __('My eligibility results') }}<x-icon name="arrow" :size="18" class="text-muted" /></a>@endif
+            @unless ($student)
+                <a href="{{ route('calculator.gpa') }}" class="card card-link flex items-center justify-between gap-3"><span><span class="block font-semibold">{{ __('GPA calculator') }}</span><span class="block text-sm text-muted">{{ __('For current KU students.') }}</span></span><x-icon name="arrow" :size="18" class="shrink-0 text-muted" /></a>
+            @endunless
         </aside>
     </div>
-    @endunless
 </div>
 @endsection

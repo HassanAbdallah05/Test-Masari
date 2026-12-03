@@ -11,8 +11,6 @@ use App\Models\DataUpdate;
 use App\Models\KuRule;
 use App\Models\Major;
 use App\Models\MajorTagLink;
-use App\Models\RiasecMapping;
-use App\Models\Scholarship;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -27,13 +25,10 @@ class AdminController extends Controller
                 ['label' => __('Colleges'), 'value' => College::count(), 'route' => 'admin.colleges'],
                 ['label' => __('Majors'), 'value' => Major::count(), 'route' => 'admin.majors'],
                 ['label' => __('Careers'), 'value' => Career::count(), 'route' => 'admin.careers'],
-                ['label' => __('Scholarships'), 'value' => Scholarship::count(), 'route' => 'admin.scholarships'],
                 ['label' => __('Majors awaiting verification'), 'value' => Major::where('is_sample', true)->count(), 'route' => 'admin.majors'],
-                ['label' => __('Mappings awaiting review'), 'value' => RiasecMapping::where('status', 'pending')->count(), 'route' => 'admin.riasec'],
                 ['label' => __('Data updates awaiting review'), 'value' => DataUpdate::where('status', 'pending')->count(), 'route' => 'admin.updates'],
             ],
             'updates' => DataUpdate::latest()->take(5)->get(),
-            'mappings' => RiasecMapping::with('major')->where('status', 'pending')->take(4)->get(),
         ]);
     }
 
@@ -43,25 +38,16 @@ class AdminController extends Controller
         return view('admin.colleges', ['colleges' => College::withCount('majors')->orderBy('name_en')->get()]);
     }
 
-    public function saveCollege(Request $request, ?College $college = null)
+    /** Colleges are a fixed list: an administrator can correct one, not add or delete one. */
+    public function saveCollege(Request $request, College $college)
     {
         $data = $request->validate([
             'name_en' => ['required', 'string', 'max:160'], 'name_ar' => ['required', 'string', 'max:160'],
             'description_en' => ['nullable', 'string', 'max:600'], 'description_ar' => ['nullable', 'string', 'max:600'],
         ]);
-        $college ? $college->update($data) : College::create($data);
+        $college->update($data);
 
         return $this->done('admin.colleges', __('College saved.'));
-    }
-
-    public function deleteCollege(College $college)
-    {
-        if ($college->majors()->exists()) {
-            return back()->withErrors(['delete' => __('Move or delete this college\'s majors first.')]);
-        }
-        $college->delete();
-
-        return $this->done('admin.colleges', __('College deleted.'));
     }
 
     // ── Majors ───────────────────────────────────────────────────────────
@@ -207,50 +193,6 @@ class AdminController extends Controller
         return $this->done('admin.careers', __('Career deleted.'));
     }
 
-    // ── Scholarships ─────────────────────────────────────────────────────
-    public function scholarships()
-    {
-        return view('admin.scholarships', ['scholarships' => Scholarship::orderBy('title_en')->get()]);
-    }
-
-    public function editScholarship(?Scholarship $scholarship = null)
-    {
-        return view('admin.scholarship-form', ['scholarship' => $scholarship ?? new Scholarship]);
-    }
-
-    public function saveScholarship(Request $request, ?Scholarship $scholarship = null)
-    {
-        $data = $request->validate([
-            'title_en' => ['required', 'string', 'max:160'], 'title_ar' => ['required', 'string', 'max:160'],
-            'provider_en' => ['nullable', 'string', 'max:160'], 'provider_ar' => ['nullable', 'string', 'max:160'],
-            'summary_en' => ['nullable', 'string', 'max:600'], 'summary_ar' => ['nullable', 'string', 'max:600'],
-            'eligibility_en' => ['nullable', 'string', 'max:2000'], 'eligibility_ar' => ['nullable', 'string', 'max:2000'],
-            'deadline' => ['nullable', 'date'],
-            // A record can only be marked as verified when it points at the page it was checked against.
-            'url' => ['nullable', 'url:http,https', 'max:255', 'required_with:verified'],
-            'verified' => ['nullable', 'boolean'],
-        ], ['url.required_with' => __('Add the official page before marking this record as checked.')]);
-
-        foreach (['eligibility_en', 'eligibility_ar'] as $list) {
-            $data[$list] = array_values(array_filter(array_map('trim', preg_split('/\R/u', $data[$list] ?? ''))));
-        }
-        $data['stages'] = ['graduate'];   // scholarships in Masari are for high-school graduates
-        $data['is_sample'] = ! $request->boolean('verified');
-        unset($data['verified']);
-
-        $scholarship ? $scholarship->update($data) : Scholarship::create($data);
-
-        return $this->done('admin.scholarships', __('Scholarship saved.'));
-    }
-
-    public function deleteScholarship(Scholarship $scholarship)
-    {
-        $scholarship->delete();
-
-        return $this->done('admin.scholarships', __('Scholarship deleted.'));
-    }
-
-    // ── RIASEC mapping review ────────────────────────────────────────────
     /**
      * Replies students reported as incorrect. An administrator sees the reported reply and the
      * question before it, and nothing else from the student's chats.
@@ -298,40 +240,6 @@ class AdminController extends Controller
         abort_unless($changed, 404);
 
         return $this->done('admin.tags', $approved ? __('Link approved.') : __('Link rejected. It is not used in the ranking.'));
-    }
-
-    public function riasec()
-    {
-        return view('admin.riasec', ['mappings' => RiasecMapping::with(['major.college', 'reviewer'])
-            ->orderByRaw("case status when 'pending' then 0 when 'rejected' then 1 else 2 end")->get()]);
-    }
-
-    public function reviewRiasec(Request $request, RiasecMapping $mapping)
-    {
-        // Asking for a new proposal changes nothing else: an approved mapping stays active until its replacement is approved.
-        if ($request->input('decision') === 'regenerate') {
-            $mapping->forceFill(['regeneration_requested_at' => now()])->save();
-
-            return $this->done('admin.riasec', __('Regeneration requested. The current mapping stays as it is until a new proposal is approved.'));
-        }
-
-        $rules = ['decision' => ['required', Rule::in(['approved', 'rejected'])]];
-        foreach (RiasecMapping::DIMS as $d) {
-            $rules[$d] = ['required', 'integer', 'between:0,100'];
-        }
-        $data = $request->validate($rules);
-
-        $mapping->fill(collect($data)->only(RiasecMapping::DIMS)->all());
-        $mapping->status = $data['decision'];
-        $mapping->reviewed_by = $request->user()->id;
-        $mapping->reviewed_at = now();
-        $mapping->regeneration_requested_at = null;
-        $mapping->version = $mapping->version + ($mapping->isDirty(RiasecMapping::DIMS) ? 1 : 0);
-        $mapping->save();
-
-        return $this->done('admin.riasec', $data['decision'] === 'approved'
-            ? __('Mapping approved. Recommendations will use it from now on.')
-            : __('Mapping rejected and sent back for review.'));
     }
 
     // ── KU data updates ──────────────────────────────────────────────────

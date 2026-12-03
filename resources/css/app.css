@@ -124,7 +124,10 @@
 @keyframes sticker-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
 
 @layer components {
+    /* Three page widths: full for lists and grids, read for single-column pages, narrow for step-by-step forms. */
     .wrap { @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8; }
+    .wrap-read { @apply max-w-[800px]; }
+    .wrap-narrow { @apply max-w-[640px]; }
 
     .h-display { @apply text-[32px] leading-[41px] font-semibold tracking-tight sm:text-[44px] sm:leading-[55px]; }
     .h-page { @apply text-2xl leading-8 font-semibold sm:text-[32px] sm:leading-[41px]; }
@@ -160,9 +163,20 @@
         transition: border-color .15s, box-shadow .15s;
     }
     textarea.field { @apply h-auto py-2.5; }
+    select.field {
+        appearance: none; padding-inline-end: 2.5rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238b93a7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-size: 1.25rem; background-position: right .75rem center;
+    }
+    [dir='rtl'] select.field { background-position: left .75rem center; }
     .field:focus { @apply border-iris outline-none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-iris) 22%, transparent); }
     .field-error { @apply mt-1.5 text-sm font-medium text-bad; }
     .field-pill { @apply ps-11; }
+    /* Heading of a group of related fields. Markup: fieldset > legend.form-group */
+    .form-group { @apply mb-4 block w-full border-b border-line pb-2 text-base font-semibold text-ink; }
+    /* Numbers line up by digit and sit at the end of their cell or field, so values can be compared down a column. */
+    dd, td, .num { font-variant-numeric: tabular-nums; }
+    .num { text-align: end; }
 
     .badge { @apply inline-flex items-center gap-1.5 rounded-[6px] px-2 py-1 text-xs leading-4 font-medium; }
     .badge-neutral { @apply bg-canvas text-muted; }
@@ -196,6 +210,14 @@
 
     .nav-link { @apply relative inline-flex h-10 items-center rounded-control px-3 text-sm text-ink transition-colors hover:bg-canvas hover:text-iris; }
     .nav-link[aria-current='page'] { @apply font-semibold text-iris; }
+    .nav-link[aria-current='page']::after { content: ''; @apply absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-iris; }
+
+    /* A list of rows the student can open: the row under the pointer is marked. */
+    .rows { @apply divide-y divide-line rounded-card border border-line bg-surface; }
+    .rows > li { transition: background-color .15s; }
+    .rows > li:hover { @apply bg-canvas; }
+    .rows > li:first-child { @apply rounded-t-card; }
+    .rows > li:last-child { @apply rounded-b-card; }
 
     .table-wrap { @apply overflow-hidden rounded-card border border-line bg-surface; }
     .table { @apply w-full text-start text-sm; }
@@ -325,6 +347,15 @@
     .tab { @apply -mb-px inline-flex h-11 items-center border-b-2 border-transparent text-sm font-semibold text-muted transition-colors hover:text-ink; }
     .tab[aria-selected='true'] { @apply border-iris text-ink; }
 
+    /* On/off switch. Off is neutral; only "on" takes the accent, so the two states are never both shouting. */
+    .switch { @apply relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border border-line bg-canvas; transition: background-color .15s, border-color .15s; }
+    .switch > span { @apply block h-5 w-5 rounded-full bg-fog; margin-inline-start: 3px; transition: margin .15s, background-color .15s; }
+    .switch.is-on { @apply border-iris bg-iris; }
+    .switch.is-on > span { @apply bg-white; margin-inline-start: 23px; }
+
+    /* A button whose form has been sent. */
+    .btn[aria-busy='true'] { @apply cursor-progress opacity-70; }
+
     .bar { @apply h-2 overflow-hidden rounded-full bg-lilac; }
     .bar > i { @apply block h-full rounded-full bg-teal; transition: width .5s cubic-bezier(.2, .8, .2, 1); }
 }
@@ -336,3 +367,16 @@
 @keyframes vt-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Fingers need a larger target than a mouse pointer. */
+@media (pointer: coarse) {
+    .btn-sm, .nav-link { min-height: 2.75rem; }
+}
+
+/* Printing a result or a list of recommendations: the content only, in black on white. */
+@media print {
+    .btn, .switch { display: none !important; }
+    body { background: #fff; color: #000; }
+    .card, .rows { break-inside: avoid; box-shadow: none; }
+    .wrap { max-width: none; padding: 0; }
+}

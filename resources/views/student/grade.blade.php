@@ -7,6 +7,8 @@
     default => __('Hi :name. Which one are you?', ['name' => $name]),
 })
 
+@section('lead', $level ? __('Step 2 of 2') : __('Step 1 of 2'))
+
 @section('form')
 {{-- Asked after sign-up: high-school student, graduate or university student first. A student then picks the grade,
      a graduate is done, and a university student picks the college and then the major. Buttons are
