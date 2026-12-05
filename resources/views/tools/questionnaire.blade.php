@@ -8,7 +8,6 @@
 
     <section class="card sm:p-8">
         <h1 class="h-section">{{ __('Your six interest areas') }}</h1>
-        <p class="mt-2 text-sm text-muted">{{ __('For your own reflection. This does not change your major recommendations.') }}</p>
         <ul class="mt-6 space-y-5">
             @foreach (collect($scores)->sortDesc() as $d => $v)
                 <li>
@@ -21,7 +20,6 @@
             <a href="{{ route('recommendations') }}" class="btn btn-primary">{{ __('See recommendations') }}</a>
             <a href="{{ route('questionnaire', ['retake' => 1]) }}" class="btn btn-white">{{ __('Answer again with Masari') }}</a>
         </div>
-        <p class="hint mt-4">{{ __('Demo questions, not the final O*NET set.') }}</p>
     </section>
 </div>
 @endsection

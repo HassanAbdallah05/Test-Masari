@@ -9,8 +9,10 @@ use App\Models\ChatMessage;
 use App\Models\College;
 use App\Models\DataUpdate;
 use App\Models\KuRule;
+use App\Models\KuSource;
 use App\Models\Major;
 use App\Models\MajorTagLink;
+use App\Services\KuUpdateAgent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -51,9 +53,15 @@ class AdminController extends Controller
     }
 
     // ── Majors ───────────────────────────────────────────────────────────
-    public function majors()
+    public function majors(Request $request)
     {
-        return view('admin.majors', ['majors' => Major::with(['college', 'rule', 'mapping'])->withCount('careers')->orderBy('name_en')->get()]);
+        $colleges = College::orderBy('name_en')->get();
+        $college = $colleges->firstWhere('id', (int) $request->query('college'))?->id;
+
+        return view('admin.majors', [
+            'majors' => Major::with(['college', 'rule', 'mapping'])->withCount('careers')->when($college, fn ($q) => $q->where('college_id', $college))->orderBy('name_en')->get(),
+            'colleges' => $colleges->mapWithKeys(fn (College $c) => [$c->id => $c->t('name')]), 'college' => $college,
+        ]);
     }
 
     public function editMajor(?Major $major = null)
@@ -197,9 +205,11 @@ class AdminController extends Controller
      * Replies students reported as incorrect. An administrator sees the reported reply and the
      * question before it, and nothing else from the student's chats.
      */
-    public function reports()
+    public function reports(Request $request)
     {
-        return view('admin.reports', ['reports' => ChatMessage::whereNotNull('reported_at')
+        $status = $this->status($request, ['pending', 'reviewed']);
+
+        return view('admin.reports', ['status' => $status, 'reports' => ChatMessage::whereNotNull('reported_at')->when($status, fn ($q) => $q->where('report_status', $status))
             ->orderByRaw("case report_status when 'pending' then 0 else 1 end")->latest('reported_at')->limit(100)->get()]);
     }
 
@@ -212,11 +222,14 @@ class AdminController extends Controller
     }
 
     /** Interest tags and the major links proposed for them, waiting ones first. */
-    public function tags()
+    public function tags(Request $request)
     {
+        $status = $this->status($request, ['pending', 'approved', 'rejected']);
+
         return view('admin.tags', [
+            'status' => $status,
             'tags' => ActivityTag::withCount('links')->orderByRaw("case status when 'pending' then 0 else 1 end")->orderBy('tag_name')->get(),
-            'links' => MajorTagLink::with(['major', 'tag', 'approver'])->orderByRaw("case review_status when 'pending' then 0 else 1 end")->orderBy('major_id')->orderBy('tag_id')->get(),
+            'links' => MajorTagLink::with(['major', 'tag', 'approver'])->when($status, fn ($q) => $q->where('review_status', $status))->orderByRaw("case review_status when 'pending' then 0 else 1 end")->orderBy('major_id')->orderBy('tag_id')->get(),
         ]);
     }
 
@@ -243,9 +256,28 @@ class AdminController extends Controller
     }
 
     // ── KU data updates ──────────────────────────────────────────────────
-    public function updates()
+    public function updates(Request $request)
     {
-        return view('admin.updates', ['updates' => DataUpdate::with('reviewer')->latest()->get()]);
+        $status = $this->status($request, ['pending', 'approved', 'rejected']);
+
+        $sources = KuSource::whereNotNull('public_url')->orderBy('id')->get();
+
+        return view('admin.updates', [
+            'status' => $status, 'updates' => DataUpdate::with('reviewer')->when($status, fn ($q) => $q->where('status', $status))->latest()->get(),
+            'sources' => $sources, 'pending' => DataUpdate::where('status', 'pending')->count(),
+            'lastCheck' => $sources->where('last_check_ok', true)->max('last_checked_at'),
+            'unreached' => $sources->where('last_check_ok', false)->count(),
+        ]);
+    }
+
+    /** Runs the KU Update Agent once, by hand. Anything it finds waits in the queue for review. */
+    public function runUpdateAgent(KuUpdateAgent $agent)
+    {
+        $run = $agent->run();
+        $message = trans_choice('{1} Checked :count source.|[2,*] Checked :count sources.', $run['checked'], ['count' => $run['checked']])
+            .' '.__(':reached reached, :changed changed since the last check.', ['reached' => $run['reached'], 'changed' => $run['changed']]);
+
+        return redirect()->route('admin.updates')->with('status', $message);
     }
 
     public function showUpdate(DataUpdate $update)
@@ -263,6 +295,18 @@ class AdminController extends Controller
         return $this->done('admin.updates', $data['decision'] === 'approved'
             ? __('Update approved and recorded.')
             : __('Update rejected. Nothing was published.'));
+    }
+
+    /**
+     * The review status an admin list is filtered by, or null for every status.
+     *
+     * @param  array<int,string>  $allowed
+     */
+    private function status(Request $request, array $allowed): ?string
+    {
+        $status = $request->query('status');
+
+        return in_array($status, $allowed, true) ? $status : null;
     }
 
     /** Every approved write goes to the database first; cached catalogue data is then dropped. */

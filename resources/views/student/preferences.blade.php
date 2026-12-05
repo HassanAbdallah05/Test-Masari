@@ -10,7 +10,7 @@ $confirmedTags = $profile->profileItems->where('is_confirmed', true)->whereNotNu
 $own = $profile->profileItems->where('category', 'interest')->where('is_confirmed', true)->whereNull('option_code')->whereNull('tag_id')->pluck('custom_text')->join(', ');
 @endphp
 <div class="wrap wrap-read pb-16">
-    <x-page-head :title="__('My interests and preferences')" :lead="__('You decide what Masari remembers. Recommendations use only what is selected here.')" :back="url()->previous() === route('chat') ? route('chat') : route('profile.hub')" :backLabel="url()->previous() === route('chat') ? __('Back to chat') : __('Profile')" />
+    <x-page-head :title="__('My interests and preferences')" :back="url()->previous() === route('chat') ? route('chat') : route('profile.hub')" :backLabel="url()->previous() === route('chat') ? __('Back to chat') : __('Profile')" />
 
     @error('saved')<p class="mb-4 rounded-card bg-warn-bg px-4 py-3 text-sm font-medium text-warn" role="alert">{{ $message }}</p>@enderror
 

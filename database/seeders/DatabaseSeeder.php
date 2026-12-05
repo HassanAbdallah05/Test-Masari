@@ -154,6 +154,7 @@ class DatabaseSeeder extends Seeder
 
         // Interest tags and their links to majors: what the recommendations are ranked from.
         $this->call(ActivityTagSeeder::class);
+        $this->call(AdminSampleSeeder::class);
     }
 
     private function careers(): array

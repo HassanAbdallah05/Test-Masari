@@ -7,7 +7,9 @@ use App\Models\ActivityTag;
 use App\Models\AptitudeAttempt;
 use App\Models\CalculatorResult;
 use App\Models\College;
+use App\Models\DataUpdate;
 use App\Models\KuRule;
+use App\Models\KuSource;
 use App\Models\Major;
 use App\Models\MajorTagLink;
 use App\Models\User;
@@ -17,8 +19,11 @@ use App\Services\Assistant\ClaudeChat;
 use App\Services\MajorTagRanker;
 use App\Services\QuickDiscovery;
 use App\Services\RiasecScorer;
+use App\Services\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -59,8 +64,8 @@ class MasariTest extends TestCase
         }
         $this->post('/majors/computer-science/save')->assertRedirect('/login');
         $this->get('/admin')->assertRedirect('/admin/login');
-        // The footer links to the admin area; outside local development it asks for an email and a password.
-        $this->get('/')->assertOk()->assertSee(route('admin.dashboard'));
+        // The admin area is reached by its address; the student site does not link to it.
+        $this->get('/')->assertOk()->assertDontSee(route('admin.dashboard'));
         $this->get('/admin/login')->assertOk()->assertSee('name="email"', false)->assertSee('name="password"', false);
         $this->get('/scholarships')->assertNotFound();
     }
@@ -120,7 +125,7 @@ class MasariTest extends TestCase
         $this->assertTrue($huda->fresh()->profiling_enabled);
 
         // The profile hub links to each part of the profile; pages are read-only until the student edits.
-        $this->get('/profile')->assertOk()->assertSeeInOrder(['Personal information', 'Academic information', 'My interests and preferences', 'Recommendation history', 'My eligibility results', 'Chat history', 'Privacy and settings']);
+        $this->get('/profile')->assertOk()->assertSeeInOrder(['Personal information', 'Academic information', 'My interests and preferences', 'Recommendation history', 'My eligibility results', 'Chat history', 'Settings']);
         $this->get('/profile/academic')->assertOk()->assertSee('Edit information')->assertSee('Save changes')->assertSee('Cancel');
         $this->get('/settings')->assertOk()->assertSee('Edit information')->assertSee('Delete account');
 
@@ -999,6 +1004,132 @@ class MasariTest extends TestCase
 
         // A logged-in student can open it too.
         $this->actingAs($this->student())->get('/admin/majors')->assertOk();
+    }
+
+    public function test_admin_lists_filter_by_college_and_review_status(): void
+    {
+        $this->actingAs($this->admin());
+
+        $science = College::where('name_en', 'College of Science')->firstOrFail();
+        $this->get("/admin/majors?college={$science->id}")->assertOk()->assertSee('Computer Science')->assertDontSee('Accounting');
+        // An unknown college or status is ignored and the whole list is shown.
+        $this->get('/admin/majors?college=9999')->assertOk()->assertSee('Accounting');
+
+        $this->get('/admin/updates?status=rejected')->assertOk()->assertSee('Course names for engineering majors')->assertDontSee('Career list refresh');
+        $this->get('/admin/updates?status=nonsense')->assertOk()->assertSee('Career list refresh');
+
+        $this->get('/admin/reports?status=reviewed')->assertOk()->assertSee('Masari cannot compare majors.')->assertDontSee('Data Analyst is linked to Law in Masari.');
+        $this->get('/admin/reports?status=pending')->assertOk()->assertSee('Data Analyst is linked to Law in Masari.')->assertDontSee('Masari cannot compare majors.');
+
+        $pending = MajorTagLink::where('review_status', 'pending')->with('major')->firstOrFail();
+        $this->get('/admin/tags?status=pending')->assertOk()->assertSee($pending->major->name_en);
+        $this->get('/admin/tags?status=rejected')->assertOk()->assertSee('Nothing with this status');
+    }
+
+    public function test_the_ku_update_agent_queues_a_review_when_a_source_changes(): void
+    {
+        $this->actingAs($this->admin());
+        $sources = KuSource::whereNotNull('public_url')->orderBy('id')->get();
+        $this->get('/admin/updates')->assertOk()->assertSee('Run KU Update Agent')->assertSee($sources[0]->title)->assertSee('Not checked yet');
+
+        // The first run only notes what each document looks like; one source cannot be reached.
+        $content = 'first version';
+        $down = $sources[1]->public_url;
+        Http::fake(function ($request) use (&$content, $down) {
+            return $request->url() === $down ? Http::response('', 500) : Http::response($content);
+        });
+        $this->post('/admin/updates/run')->assertRedirect('/admin/updates');
+        $this->assertDatabaseMissing('data_updates', ['source' => 'KU Update Agent']);
+        $this->assertFalse($sources[1]->fresh()->last_check_ok);
+        $this->get('/admin/updates')->assertSee('1 source not reached');
+
+        // A later run finds different content and puts it in the queue; nothing is published.
+        $content = 'second version';
+        $this->post('/admin/updates/run')->assertSessionHas('status');
+        $this->assertSame($sources->count() - 1, DataUpdate::where('source', 'KU Update Agent')->where('status', 'pending')->count());
+        $this->assertDatabaseHas('data_updates', ['title_en' => 'Source changed: '.$sources[0]->title, 'status' => 'pending']);
+        $this->assertDatabaseMissing('data_updates', ['title_en' => 'Source changed: '.$sources[1]->title]);
+
+        // Students cannot run it.
+        $this->actingAs($this->student())->post('/admin/updates/run')->assertForbidden();
+    }
+
+    public function test_an_admin_edits_their_account_and_password_in_settings(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin);
+        $this->get('/admin/settings')->assertOk()->assertSeeInOrder(['My account', 'Security', 'Two-factor authentication', 'Appearance']);
+
+        $this->put('/admin/settings', ['first_name' => 'Dana', 'last_name' => 'Al-Sabah', 'email' => 'student@masari.test'])->assertSessionHasErrors('email');
+        $this->put('/admin/settings', ['first_name' => 'Dana', 'last_name' => 'Al-Sabah', 'email' => 'Dana@Masari.test'])->assertSessionHasNoErrors();
+        $this->assertSame(['Dana Al-Sabah', 'dana@masari.test', 'admin'], [$admin->fresh()->name, $admin->fresh()->email, $admin->fresh()->role]);
+
+        $new = ['password' => 'a-new-long-password', 'password_confirmation' => 'a-new-long-password'];
+        $this->put('/admin/settings/password', ['current_password' => 'wrong-password'] + $new)->assertSessionHasErrors('current_password');
+        $this->put('/admin/settings/password', ['current_password' => env('DEMO_ADMIN_PASSWORD')] + $new)->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('a-new-long-password', $admin->fresh()->password));
+
+        // A student cannot reach the admin settings.
+        $this->actingAs($this->student())->get('/admin/settings')->assertForbidden();
+    }
+
+    public function test_two_factor_authentication_adds_a_second_step_to_the_admin_log_in(): void
+    {
+        $admin = $this->admin();
+        $login = ['email' => 'admin@masari.test', 'password' => env('DEMO_ADMIN_PASSWORD')];
+
+        // Set-up: a wrong code leaves it off; the right code turns it on and shows the recovery codes once.
+        $this->actingAs($admin)->post('/admin/settings/two-factor')->assertRedirect();
+        $secret = $admin->fresh()->two_factor_secret;
+        $this->get('/admin/settings')->assertSee(substr($secret, 0, 4));
+        $this->put('/admin/settings/two-factor', ['code' => '000000'])->assertSessionHasErrors('code');
+        $this->assertNull($admin->fresh()->two_factor_confirmed_at);
+        $this->put('/admin/settings/two-factor', ['code' => Totp::code($secret)])->assertSessionHas('recovery_codes');
+        $codes = $admin->fresh()->two_factor_recovery_codes;
+        $this->assertCount(8, $codes);
+        $this->assertStringNotContainsString($secret, (string) $admin->fresh()->getRawOriginal('two_factor_secret'));
+
+        // Log-in: the password alone no longer opens the admin area.
+        $this->post('/logout');
+        $this->get('/two-factor')->assertRedirect('/login');
+        $this->post('/admin/login', $login)->assertRedirect('/two-factor');
+        $this->assertGuest();
+        $this->post('/two-factor', ['code' => '000000'])->assertSessionHasErrors('code');
+        $this->assertGuest();
+        $this->post('/two-factor', ['code' => Totp::code($secret)])->assertRedirect('/admin');
+        $this->assertTrue(auth()->user()->isAdmin());
+
+        // A recovery code works once.
+        $this->post('/logout');
+        $this->post('/login', $login)->assertRedirect('/two-factor');
+        $this->post('/two-factor', ['code' => $codes[0]])->assertRedirect('/admin');
+        $this->assertCount(7, $admin->fresh()->two_factor_recovery_codes);
+        $this->post('/logout');
+        $this->post('/admin/login', $login);
+        $this->post('/two-factor', ['code' => $codes[0]])->assertSessionHasErrors('code');
+
+        // Turning it off needs the password.
+        $this->actingAs($admin->fresh());
+        $this->delete('/admin/settings/two-factor', ['two_factor_password' => 'wrong-password'])->assertSessionHasErrors('two_factor_password');
+        $this->delete('/admin/settings/two-factor', ['two_factor_password' => $login['password']])->assertSessionHasNoErrors();
+        $this->assertNull($admin->fresh()->two_factor_secret);
+        $this->post('/logout');
+        $this->post('/admin/login', $login)->assertRedirect('/admin');
+    }
+
+    public function test_theme_and_language_are_in_the_top_bar_for_guests_and_in_settings_once_logged_in(): void
+    {
+        foreach (['/', '/login', '/register', '/admin/login'] as $url) {
+            $this->get($url)->assertOk()->assertSee('title="Theme"', false)->assertSee('/locale/ar');
+        }
+
+        $this->actingAs($this->student());
+        $this->get('/dashboard')->assertOk()->assertDontSee('title="Theme"', false)->assertDontSee('/locale/ar')->assertSee('Log out');
+        $this->get('/settings')->assertOk()->assertSee('Appearance')->assertSee('role="radiogroup"', false)->assertSee('/locale/ar');
+
+        $this->actingAs($this->admin());
+        $this->get('/admin')->assertOk()->assertDontSee('title="Theme"', false)->assertDontSee('/locale/ar')->assertSee('Log out');
+        $this->get('/admin/settings')->assertOk()->assertSee('Appearance')->assertSee('role="radiogroup"', false)->assertSee('/locale/ar');
     }
 
     public function test_students_cannot_open_the_admin_area(): void

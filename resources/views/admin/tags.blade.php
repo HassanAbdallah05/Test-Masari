@@ -4,7 +4,7 @@
 @section('content')
 <x-admin-head :title="__('Interest tags')" />
 
-<x-notice tone="plain" class="mb-5">{{ __('Sample records. A tag counts in the ranking only when it is active and its link to a major is approved.') }}</x-notice>
+<x-notice tone="plain" class="mb-5">{{ __('A tag counts in the ranking only when it is active and its link to a major is approved.') }}</x-notice>
 
 <h2 class="font-semibold">{{ __('Tags') }}</h2>
 <div class="table-wrap mt-3 overflow-x-auto">
@@ -35,8 +35,12 @@
     </table>
 </div>
 
-<h2 class="mt-10 font-semibold">{{ __('Links between majors and tags') }}</h2>
-<div class="table-wrap mt-3 overflow-x-auto">
+<h2 id="links" class="mt-10 scroll-mt-6 font-semibold">{{ __('Links between majors and tags') }}</h2>
+<x-admin-filter class="mt-3" name="status" anchor="links" :label="__('Status')" :all="__('All statuses')" :value="$status" :options="['pending' => __('Awaiting review'), 'approved' => __('Approved'), 'rejected' => __('Rejected')]" />
+@if ($links->isEmpty())
+    <x-empty icon="check" :title="__('Nothing with this status')" />
+@else
+<div class="table-wrap overflow-x-auto">
     <table class="table">
         <thead><tr><th>{{ __('Major') }}</th><th>{{ __('Tag') }}</th><th>{{ __('Supporting course') }}</th><th>{{ __('Status') }}</th><th></th></tr></thead>
         <tbody>
@@ -64,4 +68,5 @@
         </tbody>
     </table>
 </div>
+@endif
 @endsection

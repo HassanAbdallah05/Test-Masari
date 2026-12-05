@@ -12,7 +12,7 @@ $links = [
         ? [route('calculator.gpa').'#saved', 'calculator', __('Saved GPA results'), trans_choice('{0} Nothing saved yet|{1} :count saved|[2,*] :count saved', $results, ['count' => $results]), null]
         : [route('calculator.results'), 'calculator', __('My eligibility results'), trans_choice('{0} Nothing saved yet|{1} :count saved|[2,*] :count saved', $results, ['count' => $results]), null],
     [route('chat'), 'help', __('Chat history'), trans_choice('{0} Nothing saved yet|{1} :count saved|[2,*] :count saved', $chats, ['count' => $chats]), null],
-    [route('settings').'#privacy', 'shield', __('Privacy and settings'), null, null],
+    [route('settings').'#privacy', 'shield', __('Settings'), null, null],
 ];
 @endphp
 <div class="wrap wrap-read pb-16">

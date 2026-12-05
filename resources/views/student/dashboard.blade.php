@@ -32,12 +32,6 @@ $val = fn ($v) => $v !== null ? rtrim(rtrim(number_format($v, 2), '0'), '.').'%'
                     <div class="rounded-card bg-canvas p-4"><dt class="text-sm text-muted">{{ $k }}</dt><dd class="mt-1 text-xl leading-7 font-semibold">{{ $v }}</dd></div>
                 @endforeach
             </dl>
-            @if (! empty($profile->favorite_subjects) || ! empty($profile->interests))
-                <div class="mt-5 flex flex-wrap gap-2">
-                    @foreach ($profile->favorite_subjects ?? [] as $subject)<span class="badge badge-neutral px-3 py-1.5 text-sm">{{ __($subject) }}</span>@endforeach
-                    @foreach ($profile->interests ?? [] as $interest)<span class="badge badge-iris px-3 py-1.5 text-sm">{{ __($interest) }}</span>@endforeach
-                </div>
-            @endif
         </section>
 
         {{-- What the student can open and where each one stands --}}

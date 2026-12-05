@@ -60,6 +60,10 @@ return [
     // with no log-in page. Anywhere else it always needs the administrator's email and password:
     // anyone who can reach an open admin area could edit the site's data. MASARI_ADMIN_LOGIN=true
     // brings the log-in back locally.
+    // Background themes a visitor can pick: key => [swatch colour, English name].
+    'themes' => ['masari' => ['#1d4ed8', 'Masari'], 'chalk' => ['#eceff4', 'Chalk'], 'sand' => ['#f3ead9', 'Sand'], 'mint' => ['#ddf1e6', 'Mint'],
+        'sky' => ['#dcecf9', 'Sky'], 'rose' => ['#f8e1e8', 'Rose'], 'night' => ['#0f172a', 'Night'], 'dusk' => ['#2a2f63', 'Dusk']],
+
     'admin' => [
         'open' => env('APP_ENV') === 'local' && env('MASARI_ADMIN_LOGIN', false) === false,
     ],

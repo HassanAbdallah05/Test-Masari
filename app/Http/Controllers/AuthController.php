@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\Totp;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -91,20 +92,58 @@ class AuthController extends Controller
         $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
         $credentials['email'] = Str::lower(trim($credentials['email']));
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-            throw ValidationException::withMessages(['email' => __('These details do not match an account.')]);
-        }
-
         // The admin page turns a student away with the same error, so it does not reveal which accounts exist.
-        if ($adminOnly && ! $request->user()->isAdmin()) {
-            Auth::logout();
+        $user = Auth::validate($credentials) ? Auth::getLastAttempted() : null;
+        if (! $user || ($adminOnly && ! $user->isAdmin())) {
             throw ValidationException::withMessages(['email' => __('These details do not match an account.')]);
         }
 
-        $request->session()->regenerate();
-        $request->session()->put('locale', $request->user()->locale);
+        // With two-factor authentication on, the password is only the first step.
+        if ($user->two_factor_confirmed_at !== null) {
+            $request->session()->put('two_factor', ['id' => $user->id, 'remember' => $request->boolean('remember')]);
 
-        return $request->user()->isAdmin() ? redirect()->route('admin.dashboard') : redirect()->intended(route('dashboard'));
+            return redirect()->route('two-factor');
+        }
+
+        return $this->enter($request, $user, $request->boolean('remember'));
+    }
+
+    public function showTwoFactor(Request $request)
+    {
+        return $request->session()->has('two_factor') ? view('auth.two-factor') : redirect()->route('login');
+    }
+
+    /** The second step: a code from the authenticator app, or one of the recovery codes (each works once). */
+    public function twoFactor(Request $request)
+    {
+        $pending = $request->session()->get('two_factor');
+        $user = $pending ? User::find($pending['id']) : null;
+        if (! $user || $user->two_factor_confirmed_at === null) {
+            return redirect()->route('login');
+        }
+        $code = trim((string) $request->validate(['code' => ['required', 'string', 'max:20']])['code']);
+
+        if (! Totp::verify($user->two_factor_secret, $code)) {
+            $codes = $user->two_factor_recovery_codes ?? [];
+            $used = array_search(Str::lower($code), $codes, true);
+            if ($used === false) {
+                throw ValidationException::withMessages(['code' => __('That code is not right.')]);
+            }
+            unset($codes[$used]);
+            $user->forceFill(['two_factor_recovery_codes' => array_values($codes)])->save();
+        }
+        $request->session()->forget('two_factor');
+
+        return $this->enter($request, $user, (bool) $pending['remember']);
+    }
+
+    private function enter(Request $request, User $user, bool $remember)
+    {
+        Auth::login($user, $remember);
+        $request->session()->regenerate();
+        $request->session()->put('locale', $user->locale);
+
+        return $user->isAdmin() ? redirect()->route('admin.dashboard') : redirect()->intended(route('dashboard'));
     }
 
     public function logout(Request $request)

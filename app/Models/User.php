@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 // "role" is deliberately not fillable: public sign-up can only ever create students.
 #[Fillable(['name', 'first_name', 'last_name', 'email', 'password', 'locale', 'companion_name', 'companion_pet', 'profiling_enabled',
     'education_stage', 'actual_stream', 'preferred_stream', 'gender', 'enrolled_major_id', 'onboarded_at'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -22,7 +22,8 @@ class User extends Authenticatable
 
     protected function casts(): array
     {
-        return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'profiling_enabled' => 'boolean', 'onboarded_at' => 'datetime'];
+        return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'profiling_enabled' => 'boolean', 'onboarded_at' => 'datetime',
+            'two_factor_secret' => 'encrypted', 'two_factor_recovery_codes' => 'encrypted:array', 'two_factor_confirmed_at' => 'datetime'];
     }
 
     public function isAdmin(): bool

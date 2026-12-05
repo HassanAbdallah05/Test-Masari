@@ -83,7 +83,7 @@
         <p class="mt-4 text-xs leading-5 text-muted">{{ __('Ranked by fixed rules, not by AI: a required course for a strong interest counts first, then a required course for a possible interest, then electives.') }}</p>
         @if (session('chat_id'))<a href="{{ route('chat') }}" class="btn btn-quiet mt-3">{{ __('Back to chat') }}</a>@endif
     @else
-        <x-empty icon="compass" :title="__('No recommendations yet')" class="mt-6">{{ __('Masari recommends up to five majors once it knows what you enjoy.') }}</x-empty>
+        <x-empty icon="compass" :title="__('No recommendations yet')" class="mt-6" />
     @endif
 </div>
 @endsection

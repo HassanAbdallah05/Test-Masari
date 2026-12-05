@@ -6,8 +6,10 @@
     <a href="{{ route('admin.majors.create') }}" class="btn btn-primary btn-sm"><x-icon name="plus" :size="16" />{{ __('Add major') }}</a>
 </x-admin-head>
 
+<x-admin-filter name="college" :label="__('College')" :all="__('All colleges')" :value="$college" :options="$colleges" />
+
 <div class="space-y-3">
-    @foreach ($majors as $m)
+    @forelse ($majors as $m)
         <div class="card flex flex-wrap items-center gap-x-4 gap-y-3">
             <div class="min-w-0 grow basis-56"><p class="font-semibold">{{ $m->t('name') }}</p><p class="truncate text-sm text-muted">{{ $m->college->t('name') }}</p></div>
             <div class="flex flex-wrap gap-1.5">
@@ -18,6 +20,8 @@
                 <x-delete-button :action="route('admin.majors.destroy', $m->id)" :name="$m->t('name')" />
             </div>
         </div>
-    @endforeach
+    @empty
+        <x-empty icon="book" :title="__('No majors in this college')" />
+    @endforelse
 </div>
 @endsection

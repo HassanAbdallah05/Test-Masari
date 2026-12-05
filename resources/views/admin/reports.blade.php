@@ -4,7 +4,7 @@
 @section('content')
 <x-admin-head :title="__('Reported replies')" />
 
-<x-notice tone="plain" class="mb-5">{{ __('Only the reported reply and the question before it are shown. The rest of the chat stays private.') }}</x-notice>
+<x-admin-filter name="status" :label="__('Status')" :all="__('All statuses')" :value="$status" :options="['pending' => __('Awaiting review'), 'reviewed' => __('Reviewed')]" />
 
 @forelse ($reports as $report)
     @php $question = $report->question(); @endphp
@@ -22,6 +22,6 @@
         @endif
     </article>
 @empty
-    <x-empty icon="check" :title="__('No reported replies')" />
+    <x-empty icon="check" :title="$status ? __('Nothing with this status') : __('No reported replies')" />
 @endforelse
 @endsection

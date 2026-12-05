@@ -1,43 +1,14 @@
 @extends('layouts.app')
-@section('title', __('Privacy and settings'))
+@section('title', __('Settings'))
 
 @section('content')
 <div class="wrap wrap-read pb-16">
-    <x-page-head :title="__('Privacy and settings')" :back="route('profile.hub')" :backLabel="__('Profile')" />
+    <x-page-head :title="__('Settings')" :back="route('profile.hub')" :backLabel="__('Profile')" />
 
     <div class="space-y-6">
-        {{-- Personal information: read-only until the student chooses to edit. --}}
-        <form method="POST" action="{{ route('settings.update') }}" class="card space-y-5" x-data="{ editing: {{ $errors->hasAny(['first_name', 'last_name', 'email']) ? 'true' : 'false' }} }">
-            @csrf @method('PUT')
-            <div class="flex items-center justify-between gap-3">
-                <h2 class="text-lg font-semibold">{{ __('Personal information') }}</h2>
-                <button type="button" x-show="!editing" @click="editing = true" class="btn btn-white btn-sm">{{ __('Edit information') }}</button>
-            </div>
-            <fieldset :disabled="!editing" class="min-w-0 space-y-5 disabled:opacity-80">
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <x-input name="first_name" :label="__('First name')" :value="$user->first_name ?? $user->name" autocomplete="given-name" maxlength="100" required />
-                    <x-input name="last_name" :label="__('Last name')" :value="$user->last_name" autocomplete="family-name" maxlength="100" required />
-                </div>
-                <x-input name="email" type="email" :label="__('Email')" :value="$user->email" autocomplete="email" autocapitalize="none" spellcheck="false" dir="ltr" maxlength="255" required />
-            </fieldset>
-            <div x-cloak x-show="editing" class="flex flex-wrap gap-3">
-                <button class="btn btn-primary">{{ __('Save changes') }}</button>
-                <a href="{{ route('settings') }}" class="btn btn-white">{{ __('Cancel') }}</a>
-            </div>
-        </form>
-
-        <form method="POST" action="{{ route('settings.password') }}" class="card space-y-5" x-data="{ p: '', c: '' }">
-            @csrf @method('PUT')
-            <h2 class="text-lg font-semibold">{{ __('Password') }}</h2>
-            <x-input name="current_password" type="password" :label="__('Current password')" autocomplete="current-password" required />
-            <x-input name="password" type="password" :label="__('New password')" autocomplete="new-password" minlength="8" x-model="p" required>
-        <p class="hint flex items-center gap-1.5" :class="p.length >= 8 && 'text-ok'"><span x-cloak x-show="p.length >= 8"><x-icon name="check" :size="14" /></span>{{ __('At least 8 characters.') }}</p>
-    </x-input>
-            <x-input name="password_confirmation" type="password" :label="__('Repeat password')" autocomplete="new-password" minlength="8" x-model="c" required>
-        <p x-cloak x-show="c.length" class="hint flex items-center gap-1.5" :class="p === c ? 'text-ok' : 'text-warn'"><span x-show="p === c"><x-icon name="check" :size="14" /></span><span x-text="p === c ? @js(__('The passwords match.')) : @js(__('The passwords do not match yet.'))"></span></p>
-    </x-input>
-            <button class="btn btn-white">{{ __('Change password') }}</button>
-        </form>
+        @include('settings._account', ['action' => route('settings.update'), 'cancel' => route('settings')])
+        @include('settings._password', ['action' => route('settings.password')])
+        @include('settings._appearance')
 
         <section class="card space-y-5" id="privacy">
             <h2 class="text-lg font-semibold">{{ __('Privacy') }}</h2>

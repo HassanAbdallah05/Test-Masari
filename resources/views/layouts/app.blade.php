@@ -3,6 +3,7 @@
 $user = auth()->user();
 $isStudent = $user && ! $user->isAdmin();
 $nav = [
+    ['home', 'home', __('Home'), 'home'],
     ['majors.index', 'majors.*', __('Majors'), 'book'],
     ['careers.index', 'careers.*', __('Careers'), 'briefcase'],
     ['calculator', 'calculator*', __('Calculator'), 'calculator'],
@@ -12,7 +13,7 @@ $account = [
     ['dashboard', __('Dashboard'), 'grid'],
     ['profile.hub', __('Profile'), 'user'],
     ['saved', __('Saved majors'), 'bookmark'],
-    ['settings', __('Privacy and settings'), 'settings'],
+    ['settings', __('Settings'), 'settings'],
 ];
 @endphp
 
@@ -28,8 +29,8 @@ $account = [
                 @endforeach
             </nav>
             <div class="ms-auto flex items-center gap-1.5">
-                <x-theme-picker />
-                <x-lang-toggle />
+                {{-- Guests choose theme and language here; once logged in, both are in Settings. --}}
+                @guest<x-theme-picker /><x-lang-toggle />@endguest
                 @if ($isStudent)
                     <a href="{{ route('dashboard') }}" class="btn btn-white btn-sm hidden lg:inline-flex" @if (request()->routeIs('dashboard')) aria-current="page" @endif><x-icon name="grid" :size="16" />{{ __('Dashboard') }}</a>
                     <div class="relative hidden lg:block" x-data="{ open: false }" @click.outside="open = false">
@@ -62,7 +63,6 @@ $account = [
         <div class="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div class="max-w-xs">
                 <x-logo />
-                <button type="button" x-data x-cloak x-show="$store.install.prompt" @click="$store.install.run()" class="btn btn-white btn-sm mt-4"><x-icon name="arrow" :size="16" class="rotate-90" />{{ __('Install Masari') }}</button>
             </div>
             <div>
                 <p class="text-sm font-semibold">{{ __('Explore') }}</p>
@@ -84,7 +84,7 @@ $account = [
                 <ul class="mt-3 space-y-2 text-sm text-muted">
                     <li><a class="hover:text-iris" href="{{ route('about') }}">{{ __('How Masari works') }}</a></li>
                     <li><a class="hover:text-iris" href="{{ route('data') }}">{{ __('How Masari uses your data') }}</a></li>
-                    <li><a class="hover:text-iris" href="{{ route('admin.dashboard') }}">{{ __('Admin') }}</a></li>
+                    <li x-data x-cloak x-show="$store.install.prompt"><button type="button" @click="$store.install.run()" class="hover:text-iris">{{ __('Install Masari') }}</button></li>
                 </ul>
             </div>
         </div>
@@ -128,7 +128,7 @@ $account = [
                 <button type="button" @click="sheet = false" class="flex h-11 w-11 items-center justify-center rounded-full hover:bg-canvas" aria-label="{{ __('Close') }}"><x-icon name="x" /></button>
             </div>
             <ul class="grid grid-cols-2 gap-2">
-                @foreach (array_slice($nav, 2) as [$route, $match, $label, $icon])
+                @foreach (array_slice($nav, 3) as [$route, $match, $label, $icon])
                     <li><a href="{{ route($route) }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium">{{ $label }}</a></li>
                 @endforeach
                 @if ($isStudent)
@@ -137,9 +137,10 @@ $account = [
                     @endforeach
                 @endif
                 <li><a href="{{ route('about') }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium">{{ __('How Masari works') }}</a></li>
+                <li x-cloak x-show="$store.install.prompt"><button type="button" @click="$store.install.run()" class="flex min-h-14 w-full items-center gap-3 rounded-card border border-line px-3 text-start text-sm font-medium">{{ __('Install Masari') }}</button></li>
             </ul>
             <div class="mt-4 flex items-center justify-between gap-2 border-t border-line pt-4">
-                <x-lang-toggle />
+                @guest<x-lang-toggle />@endguest
                 @if ($user)
                     <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-white btn-sm"><x-icon name="logout" :size="16" />{{ __('Log out') }}</button></form>
                 @else

@@ -13,6 +13,6 @@ class KuSource extends Model
 
     protected function casts(): array
     {
-        return ['publication_date' => 'date'];
+        return ['publication_date' => 'date', 'last_checked_at' => 'datetime', 'last_check_ok' => 'boolean'];
     }
 }

@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogController;
@@ -44,6 +46,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-password', [AuthController::class, 'reset'])->middleware('throttle:auth')->name('password.update');
     Route::get('/admin/login', [AuthController::class, 'showAdminLogin'])->name('admin.login');
     Route::post('/admin/login', [AuthController::class, 'adminLogin'])->middleware('throttle:auth');
+    Route::get('/two-factor', [AuthController::class, 'showTwoFactor'])->name('two-factor');
+    Route::post('/two-factor', [AuthController::class, 'twoFactor'])->middleware('throttle:auth');
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
@@ -67,8 +71,8 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::get('/saved', [StudentController::class, 'saved'])->name('saved');
     Route::post('/majors/{major}/save', [StudentController::class, 'toggleSave'])->name('majors.save');
     Route::get('/settings', [StudentController::class, 'settings'])->name('settings');
-    Route::put('/settings', [StudentController::class, 'updateSettings'])->name('settings.update');
-    Route::put('/settings/password', [StudentController::class, 'updatePassword'])->name('settings.password');
+    Route::put('/settings', [AccountController::class, 'update'])->name('settings.update');
+    Route::put('/settings/password', [AccountController::class, 'password'])->name('settings.password');
     Route::delete('/settings/account', [StudentController::class, 'deleteAccount'])->name('settings.delete');
 
     Route::get('/chat', [CompanionController::class, 'chat'])->name('chat');
@@ -117,6 +121,15 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::put('/tag-links/{major:id}/{tag}', [AdminController::class, 'reviewLink'])->name('tags.link');
 
     Route::get('/updates', [AdminController::class, 'updates'])->name('updates');
+    Route::post('/updates/run', [AdminController::class, 'runUpdateAgent'])->name('updates.run');
     Route::get('/updates/{update}', [AdminController::class, 'showUpdate'])->name('updates.show');
     Route::put('/updates/{update}', [AdminController::class, 'reviewUpdate'])->name('updates.review');
+
+    Route::get('/settings', [SettingsController::class, 'show'])->name('settings');
+    Route::put('/settings', [AccountController::class, 'update'])->name('settings.update');
+    Route::put('/settings/password', [AccountController::class, 'password'])->name('settings.password');
+    Route::post('/settings/two-factor', [SettingsController::class, 'startTwoFactor'])->name('two-factor.start');
+    Route::put('/settings/two-factor', [SettingsController::class, 'confirmTwoFactor'])->middleware('throttle:auth')->name('two-factor.confirm');
+    Route::delete('/settings/two-factor', [SettingsController::class, 'stopTwoFactor'])->name('two-factor.stop');
+    Route::post('/settings/recovery-codes', [SettingsController::class, 'newRecoveryCodes'])->name('two-factor.codes');
 });
