@@ -28,57 +28,53 @@ $audiences = [
 ];
 @endphp
 @if (auth()->check() && ! auth()->user()->isAdmin())
-{{-- A signed-in student: the companion's question, and the four places to go. One column, one width. --}}
-<div class="wrap max-w-5xl pt-10 pb-16 sm:pt-16">
+{{-- A signed-in student: one centred column. The ask bar comes first, Masari's suggestions under it, then the four places to go. --}}
+@php
+// The same services for everyone, with what matters most at the student's stage first.
+$stage = auth()->user()->education_stage;
+$cards = [
+    'majors' => [route('majors.index'), 'book', __('Explore majors')],
+    'eligibility' => [route('calculator'), 'calculator', __('Calculator')],
+    'gpa' => [route('calculator.gpa'), 'calculator', __('GPA calculator')],
+    'interests' => [route('recommendations'), 'compass', __('Find majors that match me')],
+    'careers' => [route('careers.index'), 'briefcase', __('Explore careers')],
+];
+$order = match ($stage) {
+    'grade12', 'graduate' => ['eligibility', 'majors', 'interests', 'careers'],
+    'ku' => ['gpa', 'majors', 'interests', 'careers'],
+    default => ['majors', 'interests', 'eligibility', 'careers'],
+};
+@endphp
+<div class="wrap max-w-3xl pt-12 pb-16 text-center sm:pt-24">
     <h1 class="h-display">{{ __('Find the major that fits you') }}</h1>
+    <p class="lead mt-3">{{ $opening['text'] }}</p>
 
-    {{-- Masari's opening line and its choices. Any tap or typed message opens the chat page with it. --}}
-    <section class="card mt-8" aria-label="{{ __('Masari') }}">
-        <div class="flex items-start gap-3">
-            <a href="{{ route('chat') }}" class="agent-face" aria-label="{{ __('Open the chat') }}"><x-pet :size="30" /></a>
-            <p class="min-w-0 grow pt-2 text-lg leading-7 font-semibold">{{ $opening['text'] }}</p>
-        </div>
-        <div class="mt-4 flex flex-wrap gap-2">
-            @foreach ($opening['options'] ?? [] as $o)
-                <a href="{{ $o['url'] ?? route('chat', array_filter(['key' => $opening['key'] ?? null, 'value' => $o['value'] ?? null, 'answer' => $o['answer'] ?? null, 'label' => $o['label']])) }}" class="btn btn-white btn-sm h-auto min-h-10 py-2 whitespace-normal">{{ $o['label'] }}</a>
+    {{-- Any typed message or tapped suggestion opens the chat page with it. --}}
+    <form action="{{ route('chat') }}" class="mx-auto mt-8 flex max-w-2xl items-center gap-2 rounded-full border border-line bg-surface p-1.5 ps-5 shadow-sm transition-shadow focus-within:border-iris focus-within:shadow-md" aria-label="{{ __('Masari') }}"
+        style="view-transition-name: ask-bar" x-data="{ sending: false }" @submit="sending = true" :class="sending && 'pointer-events-none opacity-70'">
+        <a href="{{ route('chat') }}" class="shrink-0" style="view-transition-name: masari-face" aria-label="{{ __('Open the chat') }}"><x-pet :size="26" /></a>
+        <label for="home-ask" class="sr-only">{{ __('Message') }}</label>
+        <input id="home-ask" name="q" maxlength="500" autocomplete="off" dir="auto" class="h-11 min-w-0 grow bg-transparent text-base outline-none placeholder:text-fog" placeholder="{{ __('Ask me anything') }}" required>
+        <button class="btn btn-primary h-11 w-11 shrink-0 rounded-full px-0" aria-label="{{ __('Send') }}"><x-icon name="arrow" class="-rotate-90 rtl:scale-x-100" /></button>
+    </form>
+    @if (! empty($opening['options']))
+        <div class="mt-4 flex flex-wrap justify-center gap-2">
+            @foreach ($opening['options'] as $o)
+                <a href="{{ $o['url'] ?? route('chat', array_filter(['key' => $opening['key'] ?? null, 'value' => $o['value'] ?? null, 'answer' => $o['answer'] ?? null, 'label' => $o['label']])) }}"
+                    class="inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-deep transition-colors hover:border-iris hover:text-iris">{{ $o['label'] }}</a>
             @endforeach
         </div>
-        <form action="{{ route('chat') }}" class="mt-4 flex items-center gap-2">
-            <label for="home-ask" class="sr-only">{{ __('Message') }}</label>
-            <input id="home-ask" name="q" maxlength="500" autocomplete="off" dir="auto" class="field h-12 min-w-0" placeholder="{{ __('Ask me anything') }}" required>
-            <button class="btn btn-primary h-12 w-12 shrink-0 px-0" aria-label="{{ __('Send') }}"><x-icon name="arrow" /></button>
-        </form>
-    </section>
+    @endif
 
-    <section class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4" aria-label="{{ __('What Masari does') }}">
-        @php
-        // The same services for everyone, with what matters most at the student's stage first.
-        $stage = auth()->user()->education_stage;
-        $cards = [
-            'majors' => [route('majors.index'), 'book', __('Explore majors'), __('What each major teaches and requires.'), 'feature-cyan'],
-            'eligibility' => [route('calculator'), 'calculator', __('Calculator'),
-                in_array($stage, ['grade10', 'grade11']) ? __('Try the grades you expect on any major.') : __('Pick a major and check its conditions.'), 'feature-orange'],
-            'gpa' => [route('calculator.gpa'), 'calculator', __('GPA calculator'), __('Your semester and cumulative GPA.'), 'feature-orange'],
-            'interests' => [route('recommendations'), 'compass', __('Find majors that match me'), __('Tell Masari what you enjoy.'), 'feature-green'],
-            'careers' => [route('careers.index'), 'briefcase', __('Explore careers'), __('The jobs each major leads to.'), 'feature-pink'],
-        ];
-        $order = match ($stage) {
-            'grade12', 'graduate' => ['eligibility', 'majors', 'interests', 'careers'],
-            'ku' => ['gpa', 'majors', 'interests', 'careers'],
-            default => ['majors', 'interests', 'eligibility', 'careers'],
-        };
-        @endphp
-        @foreach (array_map(fn ($key) => $cards[$key], $order) as [$url, $icon, $title, $line, $tone])
-            <a href="{{ $url }}" class="feature {{ $tone }} group">
-                <span class="feature-icon"><x-icon :name="$icon" :size="24" /></span>
-                <span class="min-w-0 grow">
-                    <h2 class="text-base leading-6 font-semibold">{{ $title }}</h2>
-                    <p class="mt-1 text-sm leading-5 text-muted">{{ $line }}</p>
-                </span>
-                <span class="feature-go" aria-hidden="true"><x-icon name="arrow" :size="16" /></span>
+    <nav class="mt-14 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4" aria-label="{{ __('What Masari does') }}">
+        @foreach ($order as $key)
+            @php [$url, $icon, $title] = $cards[$key]; @endphp
+            <a href="{{ $url }}" class="{{ ['majors' => 'feature-cyan', 'eligibility' => 'feature-orange', 'gpa' => 'feature-orange', 'interests' => 'feature-green', 'careers' => 'feature-pink'][$key] }} group flex flex-col items-center gap-3 rounded-card p-2 focus-visible:outline-2">
+                <span class="feature-icon h-16 w-16 rounded-full transition-transform group-hover:-translate-y-1 group-hover:scale-105"><x-icon :name="$icon" :size="28" /></span>
+                <span class="text-sm leading-5 font-semibold group-hover:text-iris">{{ $title }}</span>
             </a>
         @endforeach
-    </section>
+    </nav>
 </div>
 @else
 {{-- A visitor: what Masari is and what it does. The companion starts after sign-up. --}}

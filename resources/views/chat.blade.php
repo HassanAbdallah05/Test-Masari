@@ -6,7 +6,7 @@
 <div class="wrap flex max-w-5xl flex-col gap-4 pt-6 pb-10 sm:pt-8 lg:flex-row lg:items-start">
     <div class="card min-w-0 grow p-0 sm:p-0" x-data="companion({ history: @js($history), start: @js($start), clearUrl: '{{ route('assistant.clear') }}', url: '{{ route('companion.answer') }}', askUrl: '{{ route('assistant.message') }}', csrf: '{{ csrf_token() }}', first: @js($opening), pet: @js(auth()->user()?->companion_pet), petUrl: '{{ route('companion.pet') }}', reportUrl: '{{ url('/chat/messages') }}', name: @js(\App\Http\Controllers\CompanionController::name(auth()->user())), renameUrl: @js(auth()->check() && ! auth()->user()->isAdmin() ? route('companion.rename') : null), skipped: @js(__('Skip')), none: @js(__('None of these')), unavailable: @js(__('Masari could not answer just now. Your messages are kept.')) })">
         <header class="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
-            @if (config('masari.companion.choose_pet'))<button type="button" class="agent-face transition hover:scale-105" @click="choosing = !choosing" :aria-expanded="choosing" aria-label="{{ __('Choose your companion') }}"><x-pet :size="30" /></button>@else<span class="agent-face" aria-hidden="true"><x-pet :size="30" /></span>@endif
+            @if (config('masari.companion.choose_pet'))<button type="button" class="agent-face transition hover:scale-105" @click="choosing = !choosing" :aria-expanded="choosing" aria-label="{{ __('Choose your companion') }}"><x-pet :size="30" /></button>@else<span class="agent-face" style="view-transition-name: masari-face" aria-hidden="true"><x-pet :size="30" /></span>@endif
             <div class="min-w-0 grow">
                 <p class="flex items-center gap-1.5 font-semibold leading-5" x-show="!naming">
                     <span x-text="name"></span>
@@ -37,7 +37,7 @@
 
         <div x-ref="log" class="h-[calc(100dvh-27rem)] min-h-[280px] space-y-3 overflow-y-auto px-4 py-5 sm:px-6" aria-live="polite">
             <template x-for="(m, n) in thread" :key="n">
-                <div class="flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
+                <div class="bubble-in flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
                     <div class="max-w-[80%] rounded-card px-4 py-2.5 leading-7" dir="auto" :class="m.role === 'user' ? 'bg-iris text-white' : 'bg-lilac text-ink'">
                         <p class="whitespace-pre-line" x-text="m.text"></p>
                         <div class="mt-2 flex flex-wrap gap-1.5" x-show="m.links && m.links.length">
@@ -50,7 +50,7 @@
                     </div>
                 </div>
             </template>
-            <div x-cloak x-show="busy" class="flex justify-start"><div class="flex gap-1 rounded-card bg-lilac px-4 py-3.5" aria-label="{{ __('Working…') }}">
+            <div x-cloak x-show="busy" x-transition.opacity.duration.200ms class="flex justify-start"><div class="flex gap-1 rounded-card bg-lilac px-4 py-3.5" aria-label="{{ __('Working…') }}">
                 <span class="h-2 w-2 animate-bounce rounded-full bg-fog"></span><span class="h-2 w-2 animate-bounce rounded-full bg-fog [animation-delay:.15s]"></span><span class="h-2 w-2 animate-bounce rounded-full bg-fog [animation-delay:.3s]"></span></div></div>
         </div>
 
@@ -69,7 +69,7 @@
             <button type="button" x-cloak x-show="q.type === 'multi'" @click="done()" class="btn btn-primary btn-sm mt-3">{{ __('Done') }}<x-icon name="arrow" :size="16" /></button>
 
             {{-- One field for everything typed: an answer when the question asks for one, otherwise a question for the companion --}}
-            <form @submit.prevent="submit()" class="flex items-center gap-2" :class="q.options && q.options.length && 'mt-4'">
+            <form @submit.prevent="submit()" class="flex items-center gap-2" style="view-transition-name: ask-bar" :class="q.options && q.options.length && 'mt-4'">
                 <label for="companion-input" class="sr-only">{{ __('Message') }}</label>
                 <input id="companion-input" x-model="input" :type="q.type === 'number' ? 'number' : 'text'" :inputmode="q.type === 'number' ? 'decimal' : 'text'" min="0" max="100" step="0.01" maxlength="500" autocomplete="off" dir="auto"
                     class="field h-12 px-4" :placeholder="q.type === 'number' ? @js(__('Type a percentage, 0 to 100')) : (q.type === 'text' ? @js(__('Type your answer')) : (q.type === 'scale' ? @js(__('Or tell me in your own words')) : @js(__('Or ask me anything'))))">

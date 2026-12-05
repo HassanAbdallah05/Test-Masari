@@ -14,8 +14,7 @@ $href = $comparing ? route('compare', ['ids' => $comparing->id.','.$major->id]) 
         @if ($picked){{ $major->t('name') }}
         @else<a href="{{ $href }}" class="after:absolute after:inset-0 after:rounded-card">{{ $major->t('name') }}</a>@endif
     </h3>
-    <p class="mt-3 grow text-sm leading-6 text-deep">{{ $major->t('summary') }}</p>
     @unless ($picked)
-        <p class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-iris">{{ $comparing ? __('Compare with this') : __('View details') }}<x-icon name="arrow" :size="16" class="transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1" /></p>
+        <p class="mt-auto inline-flex pt-4 items-center gap-1 text-sm font-semibold text-iris">{{ $comparing ? __('Compare with this') : __('View details') }}<x-icon name="arrow" :size="16" class="transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1" /></p>
     @endunless
 </article>

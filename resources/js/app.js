@@ -137,7 +137,7 @@ Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, 
         if (res.ok) { this.name = this.draft = (await res.json()).name; this.naming = false; }
     },
     retry() { if (this.failed) this.post(this.failed.to, this.failed.body, this.failed.moves); },
-    scroll() { this.$nextTick(() => { const log = this.$refs.log; if (log) log.scrollTop = log.scrollHeight; }); },
+    scroll() { this.$nextTick(() => { const log = this.$refs.log; if (log) log.scrollTo({ top: log.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); },
 }));
 
 // Progress that survives a language switch (which reloads the page): chosen state is kept in this

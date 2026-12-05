@@ -30,8 +30,7 @@
                 <article class="card card-link group relative flex h-full flex-col">
                     <p class="text-sm text-muted">{{ $c->t('category') }}</p>
                     <h2 class="mt-2 text-lg leading-6 font-semibold"><a href="{{ route('careers.show', $c) }}" class="after:absolute after:inset-0 after:rounded-card">{{ $c->t('title') }}</a></h2>
-                    <p class="mt-3 grow text-sm leading-6 text-deep">{{ $c->t('overview') }}</p>
-                    <div class="mt-4 flex items-center justify-between gap-3 text-sm">
+                    <div class="mt-auto flex pt-4 items-center justify-between gap-3 text-sm">
                         <span class="text-muted">{{ trans_choice('{1} :count linked major|[2,*] :count linked majors', $c->majors_count, ['count' => $c->majors_count]) }}</span>
                         <span class="inline-flex items-center gap-1 font-semibold text-iris">{{ __('View career') }}<x-icon name="arrow" :size="16" class="transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1" /></span>
                     </div>

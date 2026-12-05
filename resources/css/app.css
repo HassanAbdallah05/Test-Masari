@@ -46,12 +46,12 @@
 
 /* Five background themes. Each one swaps the page canvas, the tinted surface and the hairline colour. */
 /* Default theme is Masari: a blue-tinted canvas with a blue and a teal glow, the logo's two colours. */
-:root { --page-glow: radial-gradient(1000px 500px at 88% -12%, #d3e2ff 0%, transparent 60%), radial-gradient(800px 420px at 4% -8%, #d6f3ee 0%, transparent 58%); }
-[data-theme='chalk'] { --color-canvas: #f6f7f9; --color-lilac: #eceff4; --color-line: #dadfe7; --page-glow: radial-gradient(1100px 520px at 85% -10%, #e9edf5 0%, transparent 60%); }
-[data-theme='sand'] { --color-canvas: #faf6ef; --color-lilac: #f3ead9; --color-line: #e4dac8; --page-glow: radial-gradient(1100px 520px at 85% -10%, #fbe6c8 0%, transparent 60%); }
-[data-theme='mint'] { --color-canvas: #f2f9f5; --color-lilac: #ddf1e6; --color-line: #cfe3d8; --page-glow: radial-gradient(1100px 520px at 85% -10%, #c9efdb 0%, transparent 60%); }
-[data-theme='sky'] { --color-canvas: #eff8fd; --color-lilac: #d6eefb; --color-line: #c8e0ee; --page-glow: radial-gradient(1100px 520px at 85% -10%, #bfe6fb 0%, transparent 60%); }
-[data-theme='rose'] { --color-canvas: #fcf4f6; --color-lilac: #f8e1e8; --color-line: #ead3da; --page-glow: radial-gradient(1100px 520px at 85% -10%, #fbd3df 0%, transparent 60%); }
+:root { --page-tint: #d3e2ff; }
+[data-theme='chalk'] { --color-canvas: #f6f7f9; --color-lilac: #eceff4; --color-line: #dadfe7; --page-tint: #e9edf5; }
+[data-theme='sand'] { --color-canvas: #faf6ef; --color-lilac: #f3ead9; --color-line: #e4dac8; --page-tint: #fbe6c8; }
+[data-theme='mint'] { --color-canvas: #f2f9f5; --color-lilac: #ddf1e6; --color-line: #cfe3d8; --page-tint: #c9efdb; }
+[data-theme='sky'] { --color-canvas: #eff8fd; --color-lilac: #d6eefb; --color-line: #c8e0ee; --page-tint: #bfe6fb; }
+[data-theme='rose'] { --color-canvas: #fcf4f6; --color-lilac: #f8e1e8; --color-line: #ead3da; --page-tint: #fbd3df; }
 
 /* Night: a soft navy dark theme. Text tokens turn light, surfaces turn dark, the accent brightens. */
 [data-theme='night'] {
@@ -61,7 +61,7 @@
     --color-iris: #6aa5ff; --color-iris-deep: #a9c9ff; --color-teal: #2dd4bf;
     --color-ok: #5eead4; --color-ok-bg: #0f3a36; --color-bad: #ff9eaa; --color-bad-bg: #46212b; --color-warn: #f3cc7c; --color-warn-bg: #3f3317;
     --shadow-sm: 0 2px 4px 0 rgba(0, 0, 0, 0.35); --shadow-md: 0 6px 20px 0 rgba(0, 0, 0, 0.4);
-    --page-glow: radial-gradient(1000px 500px at 88% -12%, #17316b 0%, transparent 60%), radial-gradient(800px 420px at 4% -8%, #0d3b3a 0%, transparent 58%);
+    --page-tint: #17316b;
 }
 /* Dusk: the earlier dark theme, kept as a choice. Violet-tinted navy with a violet accent. */
 [data-theme='dusk'] {
@@ -71,7 +71,7 @@
     --color-iris: #8e9bff; --color-iris-deep: #b3bcff; --color-teal: #7be3b3;
     --color-ok: #7be3b3; --color-ok-bg: #143a2c; --color-bad: #ff9eaa; --color-bad-bg: #46212b; --color-warn: #f3cc7c; --color-warn-bg: #3f3317;
     --shadow-sm: 0 2px 4px 0 rgba(0, 0, 0, 0.35); --shadow-md: 0 6px 20px 0 rgba(0, 0, 0, 0.4);
-    --page-glow: radial-gradient(1100px 520px at 85% -10%, #2b3270 0%, transparent 60%);
+    --page-tint: #2b3270;
 }
 [data-theme='dusk'] :is(.bg-iris, .btn-primary, .hover\:bg-iris:hover, .chip input:checked + span) { color: #10132a; }
 [data-theme='dusk'] .field:focus { box-shadow: 0 0 0 3px rgba(142, 155, 255, .3); }
@@ -87,7 +87,8 @@
     * { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
     img, svg, video { max-width: 100%; }
     input, select, textarea, button { font: inherit; }
-    body { background-image: var(--page-glow); background-repeat: no-repeat; background-attachment: fixed; }
+    /* One wash for every theme: the theme's tint across the top, fading into the canvas. */
+    body { background-image: linear-gradient(180deg, var(--page-tint) 0, transparent 560px); background-repeat: no-repeat; background-attachment: fixed; }
     body { @apply bg-canvas text-ink antialiased; font-size: 16px; line-height: 24px; }
     h1, h2, h3 { @apply font-semibold text-ink; text-wrap: balance; }
     p { text-wrap: pretty; }
@@ -343,9 +344,10 @@
 
 
     /* Tabs inside a page: text with a line under the open one. */
-    .tabs { @apply flex gap-6 border-b border-line; }
-    .tab { @apply -mb-px inline-flex h-11 items-center border-b-2 border-transparent text-sm font-semibold text-muted transition-colors hover:text-ink; }
-    .tab[aria-selected='true'] { @apply border-iris text-ink; }
+    /* Tabs are pills, like the suggestions on the home page; the open one is filled. */
+    .tabs { @apply flex flex-wrap gap-2; }
+    .tab { @apply inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-deep transition-colors hover:border-iris hover:text-iris; }
+    .tab[aria-selected='true'] { @apply border-iris bg-iris text-surface hover:text-surface; }
 
     /* On/off switch. Off is neutral; only "on" takes the accent, so the two states are never both shouting. */
     .switch { @apply relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border border-line bg-canvas; transition: background-color .15s, border-color .15s; }
@@ -363,6 +365,12 @@
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: .16s ease-out both vt-out; }
 ::view-transition-new(root) { animation: .22s ease-out both vt-in; }
+/* From the home page into the chat: the ask bar and Masari's face travel to their new place while the rest of the page fades. */
+::view-transition-group(ask-bar), ::view-transition-group(masari-face) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(ask-bar), ::view-transition-new(ask-bar) { height: 100%; }
+/* A message that has just joined the conversation rises into place. */
+.bubble-in { animation: .28s cubic-bezier(.2, .8, .2, 1) both page-in; }
+@media (prefers-reduced-motion: reduce) { .bubble-in { animation: none; } ::view-transition-group(ask-bar), ::view-transition-group(masari-face) { animation: none; } }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
