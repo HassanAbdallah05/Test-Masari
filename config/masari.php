@@ -57,7 +57,8 @@ return [
     ],
 
     // The admin area normally needs the administrator's email and password. Setting
-    // MASARI_ADMIN_LOGIN=false opens /admin with no log-in, as the administrator account. It only
+    // MASARI_ADMIN_LOGIN=false keeps the log-in page but stops checking what is typed: any email and
+    // password open the administrator account. It only
     // takes effect on a local machine (APP_ENV=local): anyone who can reach the site could edit its data.
     'admin' => [
         'open' => env('MASARI_ADMIN_LOGIN', true) === false && env('APP_ENV') === 'local',
