@@ -7,7 +7,7 @@
 {{-- The KU Update Agent: what it watches, when it last got through, and the button that runs it by hand. --}}
 <section class="card mb-5" aria-labelledby="agent" x-data="{ busy: false }">
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lilac text-iris"><x-icon name="search" /></span>
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lilac text-iris"><x-icon name="bot" :size="24" /></span>
         <div class="min-w-0 grow basis-56">
             <h2 id="agent" class="font-semibold">{{ __('KU Update Agent') }}</h2>
             <p class="text-sm text-muted">{{ __('Checks the official KU sources for changes.') }}</p>
@@ -35,8 +35,9 @@
             @endforeach
         </ul>
     </details>
-    <form method="POST" action="{{ route('admin.updates.run') }}" class="mt-5" @submit="busy = true">@csrf
-        <button class="btn btn-primary" :disabled="busy"><x-icon name="search" :size="18" /><span x-show="!busy">{{ __('Run KU Update Agent') }}</span><span x-cloak x-show="busy">{{ __('Checking sources…') }}</span></button>
+    <form method="POST" action="{{ route('admin.updates.run') }}" class="mt-5 flex flex-wrap gap-3" @submit="busy = true">@csrf
+        <a href="{{ route('admin.sources') }}" class="btn btn-white order-last"><x-icon name="settings" :size="18" />{{ __('Manage sources') }}</a>
+        <button class="btn btn-primary" :disabled="busy"><x-icon name="refresh" :size="18" /><span x-show="!busy">{{ __('Run KU Update Agent') }}</span><span x-cloak x-show="busy">{{ __('Checking sources…') }}</span></button>
     </form>
 </section>
 

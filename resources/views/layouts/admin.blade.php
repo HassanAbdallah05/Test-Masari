@@ -7,7 +7,7 @@ $links = [
     ['admin.careers', 'admin.careers*', __('Careers'), 'briefcase'],
     ['admin.tags', 'admin.tags*', __('Interest tags'), 'compass'],
     ['admin.reports', 'admin.reports*', __('Reported replies'), 'help'],
-    ['admin.updates', 'admin.updates*', __('Data updates'), 'upload'],
+    ['admin.updates', ['admin.updates*', 'admin.sources*'], __('Data updates'), 'upload'],
     ['admin.settings', 'admin.settings*', __('Settings'), 'settings'],
 ];
 @endphp

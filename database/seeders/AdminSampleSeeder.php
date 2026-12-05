@@ -2,15 +2,19 @@
 
 namespace Database\Seeders;
 
+use App\Models\ActivityTag;
 use App\Models\ChatMessage;
 use App\Models\Conversation;
 use App\Models\DataUpdate;
+use App\Models\KuSource;
+use App\Models\Major;
+use App\Models\MajorTagLink;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Sample records for the admin review pages: data updates in every review status, and replies a
- * student reported as incorrect. They are made up for demonstration and can be run again safely.
+ * Sample records for the admin review pages: data updates, interest tags and tag links in every
+ * review status, the sources the KU Update Agent watches, and replies a student reported as incorrect. They are made up for demonstration and can be run again safely.
  */
 class AdminSampleSeeder extends Seeder
 {
@@ -41,6 +45,9 @@ class AdminSampleSeeder extends Seeder
             $update->forceFill(['created_at' => now()->subDays($daysAgo)] + ($status === 'pending' ? [] : ['reviewed_by' => $admin?->id, 'reviewed_at' => now()->subDays($daysAgo - 1)]))->save();
         }
 
+        $this->sources();
+        $this->tags($admin);
+
         $student = User::where('email', 'graduate@masari.test')->first();
         if (! $student || Conversation::where('user_id', $student->id)->where('title', 'Sample chat for reported replies')->exists()) {
             return;
@@ -55,6 +62,52 @@ class AdminSampleSeeder extends Seeder
             ChatMessage::create(['conversation_id' => $chat->id, 'sender_role' => 'student', 'content' => $question, 'sent_at' => now()->subDays($daysAgo)]);
             ChatMessage::create(['conversation_id' => $chat->id, 'sender_role' => 'agent', 'content' => $reply, 'sent_at' => now()->subDays($daysAgo),
                 'reported_at' => now()->subDays($daysAgo), 'report_status' => $status]);
+        }
+    }
+
+    /** The official documents the KU Update Agent watches, for a database that does not have them yet. */
+    private function sources(): void
+    {
+        foreach (array_slice(config('masari.sources'), 0, 5) as $source) {
+            KuSource::firstOrCreate(['public_url' => $source['url']], ['title' => $source['title'], 'publisher' => $source['publisher']]);
+        }
+    }
+
+    /**
+     * Interest tags and their links to majors in every review state: the full sample vocabulary
+     * when it is missing, then tags waiting or retired, and links waiting or rejected.
+     */
+    private function tags(?User $admin): void
+    {
+        if (ActivityTag::where('tag_name', 'Programming')->doesntExist()) {
+            $this->call(ActivityTagSeeder::class);
+        }
+        if (ActivityTag::where('tag_name', 'Design')->exists()) {
+            return;
+        }
+        $majors = Major::pluck('id', 'slug');
+        $links = new ActivityTagSeeder;
+
+        $design = ActivityTag::create(['tag_name' => 'Design', 'name_ar' => 'التصميم', 'keywords' => ['design', 'designing', 'drawing', 'تصميم', 'التصميم', 'رسم'],
+            'status' => 'pending', 'added_reason' => 'Suggested because several students mentioned it and no tag matched.']);
+        $links->link($design, $majors['civil-engineering'] ?? null, ['Structural Analysis'], 'pending', null);
+        $links->link($design, $majors['mass-communication'] ?? null, ['Media Production'], 'pending', null);
+
+        ActivityTag::create(['tag_name' => 'Video games', 'name_ar' => 'ألعاب الفيديو', 'keywords' => ['gaming', 'video games', 'ألعاب الفيديو'],
+            'status' => 'retired', 'added_reason' => 'Sample vocabulary for the demonstration.', 'retired_reason' => 'Covered by the Programming tag.']);
+
+        // Links to tags that are already active: two still waiting, two an administrator turned down.
+        foreach ([
+            ['Mathematics', 'finance', 'Business Statistics', 'pending'],
+            ['Research and experiments', 'computer-science', 'Algorithms', 'pending'],
+            ['Writing', 'law', 'Introduction to Law', 'rejected'],
+            ['Media and content', 'psychology', 'General Psychology', 'rejected'],
+        ] as [$name, $slug, $course, $status]) {
+            $tag = ActivityTag::where('tag_name', $name)->first();
+            $majorId = $majors[$slug] ?? null;
+            if ($tag && $majorId && MajorTagLink::where(['major_id' => $majorId, 'tag_id' => $tag->id])->doesntExist()) {
+                $links->link($tag, $majorId, [$course], $status, $admin);
+            }
         }
     }
 }

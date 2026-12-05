@@ -1492,5 +1492,16 @@
 "That code is not right.": "الرمز غير صحيح.",
 "Two-factor authentication is on.": "تم تفعيل التحقق بخطوتين.",
 "Two-factor authentication is off.": "تم إيقاف التحقق بخطوتين.",
-"New recovery codes created. The old ones no longer work.": "أُنشئت رموز استرداد جديدة. الرموز القديمة لم تعد تعمل."
+"New recovery codes created. The old ones no longer work.": "أُنشئت رموز استرداد جديدة. الرموز القديمة لم تعد تعمل.",
+"Manage sources": "إدارة المصادر",
+"Cited by an admission rule": "مستخدم في قاعدة قبول",
+"No sources yet": "لا توجد مصادر بعد",
+"Add a source": "إضافة مصدر",
+"Add source": "إضافة المصدر",
+"Publisher": "الجهة الناشرة",
+"Web address": "عنوان الموقع",
+"Source saved.": "تم حفظ المصدر.",
+"Source added.": "تمت إضافة المصدر.",
+"Source removed.": "تم حذف المصدر.",
+"Title": "العنوان"
 }

@@ -80,7 +80,7 @@ class ActivityTagSeeder extends Seeder
      *
      * @param  array<int,string>  $courseNames
      */
-    private function link(ActivityTag $tag, ?int $majorId, array $courseNames, string $status, ?User $admin): void
+    public function link(ActivityTag $tag, ?int $majorId, array $courseNames, string $status, ?User $admin): void
     {
         $evidence = $majorId ? Major::find($majorId)->courses()->whereIn('name_en', $courseNames)->get()->map(fn (Course $course) => [
             'course_id' => $course->id, 'course_code' => $course->course_code, 'name_en' => $course->name_en, 'name_ar' => $course->name_ar,

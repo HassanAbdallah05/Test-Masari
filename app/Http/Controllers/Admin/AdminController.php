@@ -280,6 +280,36 @@ class AdminController extends Controller
         return redirect()->route('admin.updates')->with('status', $message);
     }
 
+    // ── Sources the KU Update Agent watches ──────────────────────────────
+    public function sources()
+    {
+        return view('admin.sources', ['sources' => KuSource::whereNotNull('public_url')->withCount('rules')->orderBy('id')->get()]);
+    }
+
+    public function saveSource(Request $request, ?KuSource $source = null)
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'], 'publisher' => ['required', 'string', 'max:255'],
+            'public_url' => ['required', 'url:http,https', 'max:2000'],
+        ]);
+        // A new address has not been looked at yet, so what was seen at the old one no longer applies.
+        if ($source && $source->public_url !== $data['public_url']) {
+            $data += ['last_checked_at' => null, 'last_check_ok' => null, 'content_hash' => null];
+        }
+        $source ? $source->update($data) : KuSource::create($data);
+
+        return $this->done('admin.sources', $source ? __('Source saved.') : __('Source added.'));
+    }
+
+    /** A source an admission rule cites stays: removing it would leave that rule without its reference. */
+    public function deleteSource(KuSource $source)
+    {
+        abort_if($source->rules()->exists(), 409);
+        $source->delete();
+
+        return $this->done('admin.sources', __('Source removed.'));
+    }
+
     public function showUpdate(DataUpdate $update)
     {
         return view('admin.update-show', ['update' => $update->load('reviewer')]);

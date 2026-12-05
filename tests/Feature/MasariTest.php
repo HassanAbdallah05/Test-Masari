@@ -1023,7 +1023,7 @@ class MasariTest extends TestCase
 
         $pending = MajorTagLink::where('review_status', 'pending')->with('major')->firstOrFail();
         $this->get('/admin/tags?status=pending')->assertOk()->assertSee($pending->major->name_en);
-        $this->get('/admin/tags?status=rejected')->assertOk()->assertSee('Nothing with this status');
+        $this->get('/admin/tags?status=rejected')->assertOk()->assertSee('Introduction to Law')->assertDontSee('Developmental Psychology');
     }
 
     public function test_the_ku_update_agent_queues_a_review_when_a_source_changes(): void
@@ -1130,6 +1130,32 @@ class MasariTest extends TestCase
         $this->actingAs($this->admin());
         $this->get('/admin')->assertOk()->assertDontSee('title="Theme"', false)->assertDontSee('/locale/ar')->assertSee('Log out');
         $this->get('/admin/settings')->assertOk()->assertSee('Appearance')->assertSee('role="radiogroup"', false)->assertSee('/locale/ar');
+    }
+
+    public function test_an_admin_manages_the_sources_the_update_agent_watches(): void
+    {
+        $this->actingAs($this->admin());
+        $this->get('/admin/updates')->assertOk()->assertSee('Manage sources');
+        $this->get('/admin/sources')->assertOk()->assertSee(KuSource::first()->title);
+
+        $source = ['title' => 'College of Science study plan', 'publisher' => 'Kuwait University'];
+        $this->post('/admin/sources', $source + ['public_url' => 'ftp://example.test/plan.pdf'])->assertSessionHasErrors('public_url');
+        $this->post('/admin/sources', $source + ['public_url' => 'https://example.test/plan.pdf'])->assertRedirect('/admin/sources');
+        $added = KuSource::where('title', $source['title'])->firstOrFail();
+
+        // Pointing a source at a new address forgets what was seen at the old one.
+        $added->update(['last_checked_at' => now(), 'last_check_ok' => true, 'content_hash' => 'abc']);
+        $this->put("/admin/sources/{$added->id}", $source + ['public_url' => 'https://example.test/plan-2027.pdf'])->assertRedirect('/admin/sources');
+        $this->assertNull($added->fresh()->content_hash);
+
+        $this->delete("/admin/sources/{$added->id}")->assertRedirect('/admin/sources');
+        $this->assertNull($added->fresh());
+        // A source an admission rule cites cannot be removed.
+        $cited = KuSource::has('rules')->firstOrFail();
+        $this->delete("/admin/sources/{$cited->id}")->assertStatus(409);
+        $this->assertNotNull($cited->fresh());
+
+        $this->actingAs($this->student())->get('/admin/sources')->assertForbidden();
     }
 
     public function test_students_cannot_open_the_admin_area(): void

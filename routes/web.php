@@ -122,6 +122,10 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
 
     Route::get('/updates', [AdminController::class, 'updates'])->name('updates');
     Route::post('/updates/run', [AdminController::class, 'runUpdateAgent'])->name('updates.run');
+    Route::get('/sources', [AdminController::class, 'sources'])->name('sources');
+    Route::post('/sources', [AdminController::class, 'saveSource'])->name('sources.store');
+    Route::put('/sources/{source}', [AdminController::class, 'saveSource'])->name('sources.update');
+    Route::delete('/sources/{source}', [AdminController::class, 'deleteSource'])->name('sources.destroy');
     Route::get('/updates/{update}', [AdminController::class, 'showUpdate'])->name('updates.show');
     Route::put('/updates/{update}', [AdminController::class, 'reviewUpdate'])->name('updates.review');
 
