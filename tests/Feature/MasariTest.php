@@ -59,8 +59,8 @@ class MasariTest extends TestCase
         }
         $this->post('/majors/computer-science/save')->assertRedirect('/login');
         $this->get('/admin')->assertRedirect('/admin/login');
-        // The footer links to the admin log-in page, which asks for an email and a password.
-        $this->get('/')->assertOk()->assertSee('/admin/login');
+        // The footer links to the admin area; outside local development it asks for an email and a password.
+        $this->get('/')->assertOk()->assertSee(route('admin.dashboard'));
         $this->get('/admin/login')->assertOk()->assertSee('name="email"', false)->assertSee('name="password"', false);
         $this->get('/scholarships')->assertNotFound();
     }
@@ -984,19 +984,21 @@ class MasariTest extends TestCase
         $this->assertSame(1, $student->calculatorResults()->count());
     }
 
-    public function test_the_admin_log_in_takes_any_details_while_the_check_is_switched_off(): void
+    public function test_the_admin_area_opens_without_a_log_in_while_the_admin_log_in_is_switched_off(): void
     {
-        // By default the details are checked.
-        $this->post('/admin/login', ['email' => 'anyone@example.com', 'password' => 'anything'])->assertSessionHasErrors('email');
-        $this->assertGuest();
+        // By default a guest is sent to the administrator log-in page.
+        $this->get('/admin')->assertRedirect('/admin/login');
 
         config(['masari.admin.open' => true]);
-        // The page still asks for an email and a password, and both must be typed.
-        $this->get('/admin')->assertRedirect('/admin/login');
-        $this->post('/admin/login', ['email' => 'anyone@example.com'])->assertSessionHasErrors('password');
-        $this->post('/admin/login', ['email' => 'anyone@example.com', 'password' => 'anything'])->assertRedirect('/admin');
-        $this->assertTrue(auth()->user()->isAdmin());
-        $this->get('/admin')->assertOk();
+        $this->get('/admin')->assertOk()->assertSee(User::where('role', 'admin')->value('name'));
+        $this->get('/admin/login')->assertRedirect('/admin');
+        // Nothing is written to the session, so the visitor is still a guest on the student site.
+        $this->get('/admin/majors')->assertOk()->assertSessionMissing(auth()->guard('web')->getName());
+        auth()->forgetGuards();
+        $this->get('/dashboard')->assertRedirect('/login');
+
+        // A logged-in student can open it too.
+        $this->actingAs($this->student())->get('/admin/majors')->assertOk();
     }
 
     public function test_students_cannot_open_the_admin_area(): void

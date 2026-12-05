@@ -56,12 +56,12 @@ return [
         ],
     ],
 
-    // The admin area normally needs the administrator's email and password. Setting
-    // MASARI_ADMIN_LOGIN=false keeps the log-in page but stops checking what is typed: any email and
-    // password open the administrator account. It only
-    // takes effect on a local machine (APP_ENV=local): anyone who can reach the site could edit its data.
+    // On a local machine (APP_ENV=local) the admin area opens directly, as the administrator account,
+    // with no log-in page. Anywhere else it always needs the administrator's email and password:
+    // anyone who can reach an open admin area could edit the site's data. MASARI_ADMIN_LOGIN=true
+    // brings the log-in back locally.
     'admin' => [
-        'open' => env('MASARI_ADMIN_LOGIN', true) === false && env('APP_ENV') === 'local',
+        'open' => env('APP_ENV') === 'local' && env('MASARI_ADMIN_LOGIN', false) === false,
     ],
 
     // What the companion asks after sign-up, in this order. For now it asks the grade level only.

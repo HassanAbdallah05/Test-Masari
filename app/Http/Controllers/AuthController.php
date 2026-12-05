@@ -20,6 +20,11 @@ class AuthController extends Controller
 
     public function showAdminLogin()
     {
+        // With the admin log-in switched off there is nothing to enter: the admin area opens directly.
+        if (config('masari.admin.open')) {
+            return redirect()->route('admin.dashboard');
+        }
+
         return view('auth.login', ['admin' => true]);
     }
 
@@ -86,12 +91,7 @@ class AuthController extends Controller
         $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
         $credentials['email'] = Str::lower(trim($credentials['email']));
 
-        // While the check is switched off (local development only, see config masari.admin.open) the
-        // admin page takes any email and password and opens the administrator account.
-        $unchecked = $adminOnly && config('masari.admin.open') ? User::where('role', 'admin')->first() : null;
-        if ($unchecked) {
-            Auth::login($unchecked);
-        } elseif (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             throw ValidationException::withMessages(['email' => __('These details do not match an account.')]);
         }
 

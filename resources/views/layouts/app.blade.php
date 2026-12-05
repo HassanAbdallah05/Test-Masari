@@ -84,7 +84,7 @@ $account = [
                 <ul class="mt-3 space-y-2 text-sm text-muted">
                     <li><a class="hover:text-iris" href="{{ route('about') }}">{{ __('How Masari works') }}</a></li>
                     <li><a class="hover:text-iris" href="{{ route('data') }}">{{ __('How Masari uses your data') }}</a></li>
-                    <li><a class="hover:text-iris" href="{{ route('admin.login') }}">{{ __('Admin') }}</a></li>
+                    <li><a class="hover:text-iris" href="{{ route('admin.dashboard') }}">{{ __('Admin') }}</a></li>
                 </ul>
             </div>
         </div>
