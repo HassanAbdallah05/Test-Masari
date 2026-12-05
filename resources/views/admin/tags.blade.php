@@ -15,7 +15,7 @@
                 <tr>
                     <td class="font-medium">{{ $tag->t('name') }}</td>
                     <td><span class="badge {{ ['active' => 'badge-ok', 'pending' => 'badge-warn', 'retired' => 'badge-neutral'][$tag->status] ?? 'badge-neutral' }}">{{ __(ucfirst($tag->status)) }}</span></td>
-                    <td class="text-muted">{{ $tag->status === 'retired' ? $tag->retired_reason : $tag->added_reason }}</td>
+                    <td class="text-muted">{{ __($tag->status === 'retired' ? $tag->retired_reason : $tag->added_reason) }}</td>
                     <td>{{ $tag->links_count }}</td>
                     <td>
                         <form method="POST" action="{{ route('admin.tags.review', $tag) }}" class="flex flex-wrap items-center justify-end gap-2">

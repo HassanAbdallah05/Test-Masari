@@ -9,7 +9,7 @@
 <section class="card">
     <dl class="grid gap-4 text-sm sm:grid-cols-4">
         <div><dt class="text-muted">{{ __('Status') }}</dt><dd class="mt-1"><x-review-status :status="$update->status" /></dd></div>
-        <div><dt class="text-muted">{{ __('Source') }}</dt><dd class="mt-1 font-medium">{{ $update->source }}</dd></div>
+        <div><dt class="text-muted">{{ __('Source') }}</dt><dd class="mt-1 font-medium">{{ __($update->source) }}</dd></div>
         <div><dt class="text-muted">{{ __('Source file') }}</dt><dd class="mt-1 font-medium break-all" dir="ltr">{{ $update->file_ref ?: '—' }}</dd></div>
         <div><dt class="text-muted">{{ __('Received') }}</dt><dd class="mt-1 font-medium">{{ $update->created_at->translatedFormat('j M Y, H:i') }}</dd></div>
     </dl>
@@ -19,10 +19,10 @@
 <div class="space-y-3">
     @foreach ($update->changes as $c)
         <div class="card">
-            <p class="font-semibold">{{ $c['entity'] }} <span class="font-normal text-muted">· {{ $c['field'] }}</span></p>
+            <p class="font-semibold">{{ __($c['entity']) }} <span class="font-normal text-muted">· {{ __($c['field']) }}</span></p>
             <div class="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-                <div class="rounded-control bg-bad-bg px-3 py-2"><span class="block text-xs font-semibold text-bad">{{ __('Current') }}</span>{{ $c['old'] }}</div>
-                <div class="rounded-control bg-ok-bg px-3 py-2"><span class="block text-xs font-semibold text-ok">{{ __('Proposed') }}</span>{{ $c['new'] }}</div>
+                <div class="rounded-control bg-bad-bg px-3 py-2"><span class="block text-xs font-semibold text-bad">{{ __('Current') }}</span>{{ __($c['old']) }}</div>
+                <div class="rounded-control bg-ok-bg px-3 py-2"><span class="block text-xs font-semibold text-ok">{{ __('Proposed') }}</span>{{ __($c['new']) }}</div>
             </div>
         </div>
     @endforeach

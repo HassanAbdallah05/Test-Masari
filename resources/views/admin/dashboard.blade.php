@@ -19,7 +19,7 @@
         <ul class="mt-3 divide-y divide-line">
             @forelse ($updates as $u)
                 <li><a href="{{ route('admin.updates.show', $u) }}" class="flex items-center justify-between gap-3 py-3 text-sm hover:text-iris">
-                    <span class="min-w-0"><span class="block truncate font-medium">{{ $u->t('title') }}</span><span class="text-xs text-muted">{{ $u->created_at->translatedFormat('j M Y') }} · {{ $u->source }}</span></span><x-review-status :status="$u->status" class="shrink-0" /></a></li>
+                    <span class="min-w-0"><span class="block truncate font-medium">{{ $u->t('title') }}</span><span class="text-xs text-muted">{{ $u->created_at->translatedFormat('j M Y') }} · {{ __($u->source) }}</span></span><x-review-status :status="$u->status" class="shrink-0" /></a></li>
             @empty
                 <li class="py-3 text-sm text-muted">{{ __('No data updates yet.') }}</li>
             @endforelse

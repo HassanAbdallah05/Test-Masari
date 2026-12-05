@@ -15,7 +15,7 @@
         @foreach ($colleges as $c)
             <div class="card">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="min-w-0"><p class="font-semibold">{{ $c->name_en }} <span class="font-normal text-muted" lang="ar">· {{ $c->name_ar }}</span></p>
+                    <div class="min-w-0"><p class="font-semibold">{{ $c->t('name') }}</p>
                         <p class="text-sm text-muted">{{ trans_choice('{0} No majors|{1} :count major|[2,*] :count majors', $c->majors_count, ['count' => $c->majors_count]) }}</p></div>
                     <div class="flex gap-2">
                         <button type="button" class="btn btn-white btn-sm" @click="editing = editing === {{ $c->id }} ? null : {{ $c->id }}">{{ __('Edit') }}</button>

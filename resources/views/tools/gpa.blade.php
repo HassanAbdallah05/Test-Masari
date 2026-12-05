@@ -9,10 +9,14 @@ $hasOld = $rows->isNotEmpty();
 $rows = $rows->pad(4, ['grade' => '', 'credits' => '']);
 $num = fn ($v) => number_format((float) $v, 2);
 $hours = fn ($v) => rtrim(rtrim(number_format((float) $v, 1), '0'), '.');
+// Everyone except a current KU student also has the admission calculator, so they get the way back to it beside the form.
+$other = $student?->education_stage !== 'ku';
 @endphp
-<div class="wrap wrap-read pb-16">
+<div class="wrap {{ $other ? '' : 'wrap-read' }} pb-16">
     <x-page-head :title="__('GPA calculator')" :lead="__('Enter the grade and credit hours of each course, then press Calculate.')" />
 
+    <div class="{{ $other ? 'grid gap-6 lg:grid-cols-[1fr_340px]' : '' }}">
+    <div class="min-w-0">
     <form method="POST" action="{{ route('calculator.gpa.save') }}" class="card sm:p-8"
         x-data="{
             scale: @js($scale), rows: @js($rows), max: @js($max),
@@ -123,5 +127,12 @@ $hours = fn ($v) => rtrim(rtrim(number_format((float) $v, 1), '0'), '.');
             @endif
         </section>
     @endif
+    </div>
+    @if ($other)
+        <aside>
+            <a href="{{ route('calculator') }}" class="card card-link flex items-center justify-between gap-3"><span><span class="block font-semibold">{{ __('Calculator') }}</span><span class="block text-sm text-muted">{{ __('For high-school students and graduates.') }}</span></span><x-icon name="arrow" :size="18" class="shrink-0 text-muted" /></a>
+        </aside>
+    @endif
+    </div>
 </div>
 @endsection
