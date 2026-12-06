@@ -344,6 +344,24 @@
 
 
     /* Tabs inside a page: text with a line under the open one. */
+    /* A suggestion to tap: lifts and takes the accent colour under the pointer. */
+    .pill { @apply inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-deep; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background-color .18s ease, color .18s ease; }
+    .pill:hover { @apply border-iris bg-lilac text-iris-deep shadow-md; transform: translateY(-2px); }
+    .pill:active { transform: scale(.97); }
+    /* One of the round service buttons on the home page: the circle fills with its colour and rises. */
+    .service { @apply flex flex-col items-center gap-3 rounded-card p-2; }
+    .service .feature-icon { @apply h-16 w-16 rounded-full; transition: transform .2s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease; }
+    .service:hover .feature-icon { background: var(--a); color: #fff; transform: translateY(-4px) scale(1.06); box-shadow: 0 10px 24px -10px var(--a); }
+    .service:hover span:last-child { color: var(--a); }
+    .service:active .feature-icon { transform: scale(.96); }
+    :is([data-theme='night'], [data-theme='dusk']) .service:hover .feature-icon { color: #0f172a; }
+    /* The bar a message to Masari is typed in, on the home page and in the chat. */
+    .ask-bar { @apply flex items-center gap-2 rounded-full border border-line bg-surface p-1.5 ps-5 shadow-sm; transition: box-shadow .18s ease, border-color .18s ease; }
+    .ask-bar:hover { @apply shadow-md; border-color: color-mix(in srgb, var(--color-iris) 45%, var(--color-line)); }
+    .ask-bar:focus-within { @apply border-iris shadow-md; }
+    .ask-bar input { @apply h-11 min-w-0 grow bg-transparent text-base outline-none placeholder:text-fog; }
+    .ask-bar .btn { @apply h-11 w-11 shrink-0 rounded-full px-0; }
+    @media (prefers-reduced-motion: reduce) { .pill, .pill:hover, .service .feature-icon, .service:hover .feature-icon { transition: none; transform: none; } }
     /* Tabs are pills, like the suggestions on the home page; the open one is filled. */
     .tabs { @apply flex flex-wrap gap-2; }
     .tab { @apply inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-deep transition-colors hover:border-iris hover:text-iris; }

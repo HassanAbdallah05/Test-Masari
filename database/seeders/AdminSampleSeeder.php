@@ -48,20 +48,44 @@ class AdminSampleSeeder extends Seeder
         $this->sources();
         $this->tags($admin);
 
-        $student = User::where('email', 'graduate@masari.test')->first();
-        if (! $student || Conversation::where('user_id', $student->id)->where('title', 'Sample chat for reported replies')->exists()) {
-            return;
-        }
-        $chat = Conversation::create(['user_id' => $student->id, 'title' => 'Sample chat for reported replies']);
-        foreach ([
+        $this->reports('graduate@masari.test', 'Sample chat for reported replies', [
             ['Which majors are linked to the Data Analyst career?', 'Data Analyst is linked to Law in Masari.', 'pending', 1],
             ['ما التخصصات الموجودة في كلية العلوم؟', 'لا توجد تخصصات في كلية العلوم داخل مساري.', 'pending', 3],
             ['Can I compare two majors side by side?', 'Masari cannot compare majors.', 'reviewed', 8],
             ['Where do I find my saved majors?', 'Saved majors are on the Careers page.', 'reviewed', 12],
-        ] as [$question, $reply, $status, $daysAgo]) {
-            ChatMessage::create(['conversation_id' => $chat->id, 'sender_role' => 'student', 'content' => $question, 'sent_at' => now()->subDays($daysAgo)]);
-            ChatMessage::create(['conversation_id' => $chat->id, 'sender_role' => 'agent', 'content' => $reply, 'sent_at' => now()->subDays($daysAgo),
-                'reported_at' => now()->subDays($daysAgo), 'report_status' => $status]);
+        ]);
+        $this->reports('graduate@masari.test', 'Sample chat for reported replies: Grade 12', [
+            ['Do I need a mathematics grade to apply for Computer Science?', 'No. Computer Science looks only at your English grade.', 'pending', 0],
+            ['I like drawing and building things. Which major fits me?', 'You should study Law.', 'pending', 2],
+            ['كيف أحسب معدلي المكافئ؟', 'لا يمكن حساب المعدل المكافئ في مساري.', 'pending', 4],
+            ['What careers can I reach with Finance?', 'Finance leads to Financial Analyst and Auditor.', 'reviewed', 6],
+        ]);
+        $this->reports('graduate@masari.test', 'Sample chat for reported replies: KU student', [
+            ['Where is the GPA calculator?', 'Masari does not have a GPA calculator.', 'pending', 1],
+            ['هل أستطيع تغيير اللغة إلى العربية؟', 'مساري متاح باللغة الإنجليزية فقط.', 'pending', 5],
+            ['Can you help me plan my study week?', 'I can only answer questions about admission.', 'reviewed', 10],
+            ['How do I delete my account?', 'Accounts cannot be deleted.', 'reviewed', 15],
+        ]);
+    }
+
+    /**
+     * One sample chat whose replies the student reported as incorrect. Skipped when the student
+     * is missing or the chat already exists.
+     *
+     * @param  list<array{0: string, 1: string, 2: string, 3: int}>  $exchanges  question, reported reply, review status, days ago
+     */
+    private function reports(string $email, string $title, array $exchanges): void
+    {
+        $student = User::where('email', $email)->first();
+        if (! $student || Conversation::where('user_id', $student->id)->where('title', $title)->exists()) {
+            return;
+        }
+        $chat = Conversation::create(['user_id' => $student->id, 'title' => $title]);
+        foreach ($exchanges as [$question, $reply, $status, $daysAgo]) {
+            $at = now()->subDays($daysAgo)->subHours(2);
+            ChatMessage::create(['conversation_id' => $chat->id, 'sender_role' => 'student', 'content' => $question, 'sent_at' => $at]);
+            ChatMessage::create(['conversation_id' => $chat->id, 'sender_role' => 'agent', 'content' => $reply, 'sent_at' => $at,
+                'reported_at' => $at, 'report_status' => $status]);
         }
     }
 

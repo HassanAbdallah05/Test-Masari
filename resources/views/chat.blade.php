@@ -60,21 +60,21 @@
             <div class="flex flex-wrap gap-2" x-show="q.options && q.options.length">
                 <template x-for="o in (q.options || [])" :key="o.label">
                     <div>
-                        <template x-if="o.url"><a :href="o.url" class="btn btn-sm h-auto min-h-10 py-2" :class="o === q.options.find(x => x.url) && q.type === 'done' ? 'btn-primary' : 'btn-white'" x-text="o.label"></a></template>
-                        <template x-if="!o.url && q.type !== 'multi'"><button type="button" @click="choose(o)" class="btn btn-white btn-sm h-auto min-h-10 py-2" x-text="o.label"></button></template>
-                        <template x-if="q.type === 'multi'"><button type="button" @click="toggle(o.value)" :aria-pressed="picked.includes(o.value)" class="btn btn-sm h-auto min-h-10 py-2" :class="picked.includes(o.value) ? 'btn-primary' : 'btn-white'" x-text="o.label"></button></template>
+                        <template x-if="o.url"><a :href="o.url" class="btn btn-sm h-auto min-h-10 rounded-full px-4 py-2" :class="o === q.options.find(x => x.url) && q.type === 'done' ? 'btn-primary' : 'btn-white'" x-text="o.label"></a></template>
+                        <template x-if="!o.url && q.type !== 'multi'"><button type="button" @click="choose(o)" class="btn btn-white btn-sm h-auto min-h-10 rounded-full px-4 py-2" x-text="o.label"></button></template>
+                        <template x-if="q.type === 'multi'"><button type="button" @click="toggle(o.value)" :aria-pressed="picked.includes(o.value)" class="btn btn-sm h-auto min-h-10 rounded-full px-4 py-2" :class="picked.includes(o.value) ? 'btn-primary' : 'btn-white'" x-text="o.label"></button></template>
                     </div>
                 </template>
             </div>
             <button type="button" x-cloak x-show="q.type === 'multi'" @click="done()" class="btn btn-primary btn-sm mt-3">{{ __('Done') }}<x-icon name="arrow" :size="16" /></button>
 
             {{-- One field for everything typed: an answer when the question asks for one, otherwise a question for the companion --}}
-            <form @submit.prevent="submit()" class="flex items-center gap-2" style="view-transition-name: ask-bar" :class="q.options && q.options.length && 'mt-4'">
+            <form @submit.prevent="submit()" class="ask-bar" style="view-transition-name: ask-bar" :class="q.options && q.options.length && 'mt-4'">
                 <label for="companion-input" class="sr-only">{{ __('Message') }}</label>
                 <input id="companion-input" x-model="input" :type="q.type === 'number' ? 'number' : 'text'" :inputmode="q.type === 'number' ? 'decimal' : 'text'" min="0" max="100" step="0.01" maxlength="500" autocomplete="off" dir="auto"
-                    class="field h-12 px-4" :placeholder="q.type === 'number' ? @js(__('Type a percentage, 0 to 100')) : (q.type === 'text' ? @js(__('Type your answer')) : (q.type === 'scale' ? @js(__('Or tell me in your own words')) : @js(__('Or ask me anything'))))">
-                <button type="button" x-cloak x-show="q.skip" @click="skip()" class="btn btn-white h-12 shrink-0">{{ __('Skip') }}</button>
-                <button class="btn btn-primary h-12 w-12 shrink-0 px-0" :disabled="!String(input).trim()" aria-label="{{ __('Send') }}"><x-icon name="arrow" /></button>
+                    :placeholder="q.type === 'number' ? @js(__('Type a percentage, 0 to 100')) : (q.type === 'text' ? @js(__('Type your answer')) : (q.type === 'scale' ? @js(__('Or tell me in your own words')) : @js(__('Or ask me anything'))))">
+                <button type="button" x-cloak x-show="q.skip" @click="skip()" class="shrink-0 rounded-full px-3 text-sm font-semibold text-muted hover:text-iris">{{ __('Skip') }}</button>
+                <button class="btn btn-primary" :disabled="!String(input).trim()" aria-label="{{ __('Send') }}"><x-icon name="arrow" class="-rotate-90 rtl:scale-x-100" /></button>
             </form>
             <div x-cloak x-show="error" class="mt-3 rounded-control bg-bad-bg px-3 py-2.5 text-sm text-bad" role="alert">
                 <p x-text="error"></p>

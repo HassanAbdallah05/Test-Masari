@@ -16,7 +16,7 @@
         </div>
     @endif
 
-    <div class="sticky top-14 z-20 -mx-4 bg-canvas px-4 pb-4 lg:top-16">
+    <div>
         <div class="relative" role="search">
             <label for="q" class="sr-only">{{ __('Search majors') }}</label>
             <x-icon name="search" class="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted" />

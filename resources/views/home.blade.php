@@ -50,18 +50,18 @@ $order = match ($stage) {
     <p class="lead mt-3">{{ $opening['text'] }}</p>
 
     {{-- Any typed message or tapped suggestion opens the chat page with it. --}}
-    <form action="{{ route('chat') }}" class="mx-auto mt-8 flex max-w-2xl items-center gap-2 rounded-full border border-line bg-surface p-1.5 ps-5 shadow-sm transition-shadow focus-within:border-iris focus-within:shadow-md" aria-label="{{ __('Masari') }}"
+    <form action="{{ route('chat') }}" class="ask-bar mx-auto mt-8 max-w-2xl" aria-label="{{ __('Masari') }}"
         style="view-transition-name: ask-bar" x-data="{ sending: false }" @submit="sending = true" :class="sending && 'pointer-events-none opacity-70'">
         <a href="{{ route('chat') }}" class="shrink-0" style="view-transition-name: masari-face" aria-label="{{ __('Open the chat') }}"><x-pet :size="26" /></a>
         <label for="home-ask" class="sr-only">{{ __('Message') }}</label>
-        <input id="home-ask" name="q" maxlength="500" autocomplete="off" dir="auto" class="h-11 min-w-0 grow bg-transparent text-base outline-none placeholder:text-fog" placeholder="{{ __('Ask me anything') }}" required>
-        <button class="btn btn-primary h-11 w-11 shrink-0 rounded-full px-0" aria-label="{{ __('Send') }}"><x-icon name="arrow" class="-rotate-90 rtl:scale-x-100" /></button>
+        <input id="home-ask" name="q" maxlength="500" autocomplete="off" dir="auto" placeholder="{{ __('Ask me anything') }}" required>
+        <button class="btn btn-primary" aria-label="{{ __('Send') }}"><x-icon name="arrow" class="-rotate-90 rtl:scale-x-100" /></button>
     </form>
     @if (! empty($opening['options']))
         <div class="mt-4 flex flex-wrap justify-center gap-2">
             @foreach ($opening['options'] as $o)
                 <a href="{{ $o['url'] ?? route('chat', array_filter(['key' => $opening['key'] ?? null, 'value' => $o['value'] ?? null, 'answer' => $o['answer'] ?? null, 'label' => $o['label']])) }}"
-                    class="inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-deep transition-colors hover:border-iris hover:text-iris">{{ $o['label'] }}</a>
+                    class="pill">{{ $o['label'] }}</a>
             @endforeach
         </div>
     @endif
@@ -69,9 +69,9 @@ $order = match ($stage) {
     <nav class="mt-14 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4" aria-label="{{ __('What Masari does') }}">
         @foreach ($order as $key)
             @php [$url, $icon, $title] = $cards[$key]; @endphp
-            <a href="{{ $url }}" class="{{ ['majors' => 'feature-cyan', 'eligibility' => 'feature-orange', 'gpa' => 'feature-orange', 'interests' => 'feature-green', 'careers' => 'feature-pink'][$key] }} group flex flex-col items-center gap-3 rounded-card p-2 focus-visible:outline-2">
-                <span class="feature-icon h-16 w-16 rounded-full transition-transform group-hover:-translate-y-1 group-hover:scale-105"><x-icon :name="$icon" :size="28" /></span>
-                <span class="text-sm leading-5 font-semibold group-hover:text-iris">{{ $title }}</span>
+            <a href="{{ $url }}" class="{{ ['majors' => 'feature-cyan', 'eligibility' => 'feature-orange', 'gpa' => 'feature-orange', 'interests' => 'feature-green', 'careers' => 'feature-pink'][$key] }} service">
+                <span class="feature-icon"><x-icon :name="$icon" :size="28" /></span>
+                <span class="text-sm leading-5 font-semibold transition-colors">{{ $title }}</span>
             </a>
         @endforeach
     </nav>
