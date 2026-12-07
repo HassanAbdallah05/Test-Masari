@@ -8,6 +8,11 @@
 @source '../../app';
 
 /* Tokens from DESIGN.md. Hurme Geometric Sans is substituted with DM Sans; Arabic uses IBM Plex Sans Arabic. */
+@theme inline {
+    /* Box outlines: a step darker than divider lines, so cards and tables still show on a projector. */
+    --color-edge: color-mix(in srgb, var(--color-line) 55%, var(--color-fog));
+}
+
 @theme {
     --font-sans: 'DM Sans Variable', 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans Arabic', Tahoma, sans-serif;
 
@@ -151,7 +156,7 @@
 
     .link { @apply text-iris underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current; }
 
-    .card { @apply rounded-card border border-line bg-surface p-5 sm:p-6; }
+    .card { @apply rounded-card border-2 border-edge bg-surface p-5 sm:p-6; }
     .card-link { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
     .card-link:hover { @apply shadow-md; transform: translateY(-3px); border-color: color-mix(in srgb, var(--color-iris) 45%, var(--color-line)); }
     /* The major already chosen while a comparison is being set up. */
@@ -182,6 +187,13 @@
     .badge { @apply inline-flex items-center gap-1.5 rounded-[6px] px-2 py-1 text-xs leading-4 font-medium; }
     .badge-neutral { @apply bg-canvas text-muted; }
     .badge-iris { @apply text-iris-deep; background: color-mix(in srgb, var(--color-iris) 12%, var(--color-surface)); }
+    /* Current and proposed values in a data update: a thick coloured edge and a clear tint. */
+    .change-box { @apply rounded-control border-2 px-4 py-3 text-ink; font-size: 15px; line-height: 22px; }
+    .change-old { border-color: var(--color-bad); background: color-mix(in srgb, var(--color-bad) 16%, var(--color-surface)); }
+    .change-new { border-color: var(--color-ok); background: color-mix(in srgb, var(--color-ok) 16%, var(--color-surface)); }
+    .change-label { @apply mb-1 flex items-center gap-1.5 text-sm font-bold; }
+    .change-old .change-label { color: var(--color-bad); }
+    .change-new .change-label { color: var(--color-ok); }
     .badge-ok { @apply bg-ok-bg text-ok; }
     .badge-bad { @apply bg-bad-bg text-bad; }
     .badge-warn { @apply bg-warn-bg text-warn; }
@@ -220,7 +232,7 @@
     .rows > li:first-child { @apply rounded-t-card; }
     .rows > li:last-child { @apply rounded-b-card; }
 
-    .table-wrap { @apply overflow-hidden rounded-card border border-line bg-surface; }
+    .table-wrap { @apply overflow-hidden rounded-card border-2 border-edge bg-surface; }
     .table { @apply w-full text-start text-sm; }
     .table th { @apply bg-canvas px-4 py-3 text-start font-semibold text-muted; }
     .table td { @apply border-t border-line px-4 py-3 align-top; }

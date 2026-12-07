@@ -40,7 +40,7 @@ $made = [
             <h2 class="text-lg font-semibold">{{ __('How your results are produced') }}</h2>
             <div class="mt-4 grid gap-4 sm:grid-cols-3">
                 @foreach ($made as [$what, $how, $detail])
-                    <div class="rounded-card border border-line p-4">
+                    <div class="rounded-card border-2 border-edge p-4">
                         <p class="font-semibold">{{ $what }}</p>
                         <p class="badge badge-iris mt-2">{{ $how }}</p>
                         <p class="mt-3 text-sm leading-6 text-deep">{{ $detail }}</p>

@@ -11,7 +11,7 @@ $pct = fn ($v) => rtrim(rtrim(number_format($v, 1), '0'), '.').'%';
 <div class="wrap">
     <x-page-head :title="__('Compare majors')" :back="route('majors.index')" :backLabel="__('All majors')" />
         @php $cols = $selected->count(); @endphp
-        <div class="overflow-x-auto rounded-card border border-line bg-surface" tabindex="0" role="region" aria-label="{{ __('Comparison table') }}">
+        <div class="overflow-x-auto rounded-card border-2 border-edge bg-surface" tabindex="0" role="region" aria-label="{{ __('Comparison table') }}">
             <table class="cmp w-full border-collapse text-sm" style="min-width: {{ 150 + $cols * 230 }}px">
                 <thead>
                     <tr>

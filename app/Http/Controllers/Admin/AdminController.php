@@ -221,15 +221,17 @@ class AdminController extends Controller
         return $this->done('admin.reports', __('Report marked as reviewed.'));
     }
 
-    /** Interest tags and the major links proposed for them, waiting ones first. */
+    /** Interest tags and the major links proposed for them, waiting ones first, ten of each per page. */
     public function tags(Request $request)
     {
         $status = $this->status($request, ['pending', 'approved', 'rejected']);
 
         return view('admin.tags', [
             'status' => $status,
-            'tags' => ActivityTag::withCount('links')->orderByRaw("case status when 'pending' then 0 else 1 end")->orderBy('tag_name')->get(),
-            'links' => MajorTagLink::with(['major', 'tag', 'approver'])->when($status, fn ($q) => $q->where('review_status', $status))->orderByRaw("case review_status when 'pending' then 0 else 1 end")->orderBy('major_id')->orderBy('tag_id')->get(),
+            'tags' => ActivityTag::withCount('links')->orderByRaw("case status when 'pending' then 0 else 1 end")->orderBy('tag_name')
+                ->paginate(10, pageName: 'tags_page')->withQueryString()->fragment('tags'),
+            'links' => MajorTagLink::with(['major', 'tag', 'approver'])->when($status, fn ($q) => $q->where('review_status', $status))->orderByRaw("case review_status when 'pending' then 0 else 1 end")->orderBy('major_id')->orderBy('tag_id')
+                ->paginate(10, pageName: 'links_page')->withQueryString()->fragment('links'),
         ]);
     }
 

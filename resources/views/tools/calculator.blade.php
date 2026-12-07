@@ -35,7 +35,7 @@ $fields = collect(\App\Services\AdmissionEvaluator::fields())->map(fn ($label, $
                     </select>
                 </div>
                 <div>
-                    <label for="stream" class="label">{{ __('Academic stream') }} <span class="font-normal text-muted">({{ __('optional') }})</span></label>
+                    <label for="stream" class="label">{{ __('Academic stream') }} <span x-cloak x-show="stage === 'grade10'" class="font-normal text-muted">({{ __('optional') }})</span></label>
                     <select id="stream" name="stream" class="field">
                         <option value="">{{ __('Not chosen yet') }}</option>
                         @foreach (config('masari.streams') as $key => $label)<option value="{{ $key }}" @selected(old('stream', $stream) === $key)>{{ __($label) }}</option>@endforeach

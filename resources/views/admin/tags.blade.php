@@ -6,7 +6,7 @@
 
 <x-notice tone="plain" class="mb-5">{{ __('A tag counts in the ranking only when it is active and its link to a major is approved.') }}</x-notice>
 
-<h2 class="font-semibold">{{ __('Tags') }}</h2>
+<h2 id="tags" class="scroll-mt-6 font-semibold">{{ __('Tags') }}</h2>
 <div class="table-wrap mt-3 overflow-x-auto">
     <table class="table">
         <thead><tr><th>{{ __('Tag') }}</th><th>{{ __('Status') }}</th><th>{{ __('Why it was added') }}</th><th>{{ __('Links') }}</th><th></th></tr></thead>
@@ -15,15 +15,22 @@
                 <tr>
                     <td class="font-medium">{{ $tag->t('name') }}</td>
                     <td><span class="badge {{ ['active' => 'badge-ok', 'pending' => 'badge-warn', 'retired' => 'badge-neutral'][$tag->status] ?? 'badge-neutral' }}">{{ __(ucfirst($tag->status)) }}</span></td>
-                    <td class="text-muted">{{ __($tag->status === 'retired' ? $tag->retired_reason : $tag->added_reason) }}</td>
+                    {{-- The reason only matters for a tag waiting for review or retired; active tags leave it out to keep the list short. --}}
+                    <td class="text-muted">@if ($tag->status !== 'active'){{ __($tag->status === 'retired' ? $tag->retired_reason : $tag->added_reason) }}@endif</td>
                     <td>{{ $tag->links_count }}</td>
                     <td>
-                        <form method="POST" action="{{ route('admin.tags.review', $tag) }}" class="flex flex-wrap items-center justify-end gap-2">
+                        <form method="POST" action="{{ route('admin.tags.review', $tag) }}" class="flex items-center justify-end gap-2" x-data="{ open: false }">
                             @csrf @method('PUT')
                             @if ($tag->status === 'active')
-                                <label class="sr-only" for="reason-{{ $tag->id }}">{{ __('Reason for retiring') }}</label>
-                                <input id="reason-{{ $tag->id }}" name="reason" class="field h-9 w-44" placeholder="{{ __('Reason for retiring') }}" required>
-                                <button name="decision" value="retired" class="btn btn-white btn-sm">{{ __('Retire') }}</button>
+                                {{-- Retiring needs a reason, so the field opens only after Retire is pressed. --}}
+                                <template x-if="open">
+                                    <span class="flex items-center gap-2">
+                                        <label class="sr-only" for="reason-{{ $tag->id }}">{{ __('Reason for retiring') }}</label>
+                                        <input id="reason-{{ $tag->id }}" name="reason" class="field h-9 w-44" placeholder="{{ __('Reason for retiring') }}" required x-init="$el.focus()" @keydown.escape="open = false">
+                                    </span>
+                                </template>
+                                <button type="button" x-show="!open" @click="open = true" class="btn btn-white btn-sm">{{ __('Retire') }}</button>
+                                <button x-cloak x-show="open" name="decision" value="retired" class="btn btn-white btn-sm">{{ __('Retire') }}</button>
                             @else
                                 <button name="decision" value="active" class="btn btn-primary btn-sm">{{ __('Activate') }}</button>
                             @endif
@@ -34,6 +41,7 @@
         </tbody>
     </table>
 </div>
+<x-pager :items="$tags" />
 
 <h2 id="links" class="mt-10 scroll-mt-6 font-semibold">{{ __('Links between majors and tags') }}</h2>
 <x-admin-filter class="mt-3" name="status" anchor="links" :label="__('Status')" :all="__('All statuses')" :value="$status" :options="['pending' => __('Awaiting review'), 'approved' => __('Approved'), 'rejected' => __('Rejected')]" />
@@ -68,5 +76,6 @@
         </tbody>
     </table>
 </div>
+<x-pager :items="$links" />
 @endif
 @endsection

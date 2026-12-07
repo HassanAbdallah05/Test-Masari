@@ -22,7 +22,7 @@ $tabs = ['overview' => [__('Overview'), 'book'], 'admission' => [__('Admission')
         <a href="{{ route('majors.index', ['compare' => $major->id]) }}" class="btn btn-white"><x-icon name="columns" :size="16" />{{ __('Compare with another major') }}</a>
     </div>
     @if ($check)
-        <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-line bg-surface px-4 py-3 text-sm">
+        <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border-2 border-edge bg-surface px-4 py-3 text-sm">
             <span class="font-semibold">{{ __('Your status with saved information') }}</span>
             <x-status :status="$check['status']" />
             @if ($check['missing'])<span class="text-muted">{{ __('Missing: :list', ['list' => implode(__(', '), $check['missing'])]) }}</span>@endif
@@ -113,7 +113,7 @@ $tabs = ['overview' => [__('Overview'), 'book'], 'admission' => [__('Admission')
                 @else
                     <ul class="mt-4 grid gap-3 sm:grid-cols-2">
                         @foreach ($major->careers as $c)
-                            <li><a href="{{ route('careers.show', $c) }}" class="card-link flex h-full items-center justify-between gap-3 rounded-card border border-line px-4 py-3">
+                            <li><a href="{{ route('careers.show', $c) }}" class="card-link flex h-full items-center justify-between gap-3 rounded-card border-2 border-edge px-4 py-3">
                                 <span><span class="block font-medium">{{ $c->t('title') }}</span><span class="text-sm text-muted">{{ $c->t('category') }}</span></span>
                                 <x-icon name="arrow" :size="18" class="text-iris" /></a></li>
                         @endforeach

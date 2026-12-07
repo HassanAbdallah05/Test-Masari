@@ -265,8 +265,8 @@ class MasariTest extends TestCase
         $this->post('/calculator', ['major_id' => $cs->id, 'stage' => 'grade12', 'stream' => 'science', 'school_percentage' => 91.5, 'apt_english' => 78, 'apt_math' => 84, 'apt_chemistry' => '', 'save' => 1])
             ->assertRedirect('/calculator/results/computer-science');
         // A Grade 12 result is labelled as not final, and every result says it is no guarantee.
-        $this->get('/calculator/results/computer-science')->assertOk()->assertSee('Meets checked requirements')->assertSee('Saved result')->assertSee('Not final')
-            ->assertSee('Meeting the published conditions is not a guarantee of admission.')->assertSee('Rule version')
+        $this->get('/calculator/results/computer-science')->assertOk()->assertSee('Meets checked requirements')->assertSee('Not final')
+            ->assertSee('Meeting the published conditions is not a guarantee of admission.')->assertDontSee('Save this result')
             ->assertSee('Edit inputs')->assertSee('Check another major')->assertSee('Discuss with Masari')->assertSee('My eligibility results');
         // Opened from a major, the calculator has that major already chosen.
         $this->get('/majors/law')->assertOk()->assertSee('/calculator?major=law', false);
@@ -370,7 +370,7 @@ class MasariTest extends TestCase
         $this->post('/calculator', ['major_id' => $ce->id, 'stage' => 'graduate', 'stream' => 'science', 'school_percentage' => 88, 'apt_english' => 74, 'save' => 1])->assertRedirect('/calculator/results/computer-engineering');
         $this->get('/calculator/results/computer-engineering')->assertOk()
             ->assertSee('Cannot determine')->assertSee('Missing information:')->assertSee('Mathematics aptitude test')
-            ->assertSee('Masari still needs information from you to finish this check.')->assertSee('Met')->assertDontSee('Not final');
+            ->assertDontSee('Masari still needs information from you to finish this check.')->assertSee('Met')->assertDontSee('Not final');
         // Only English and mathematics are collected; a major that also counts another test is not judged.
         $this->post('/calculator', ['major_id' => Major::where('slug', 'psychology')->value('id'), 'stage' => 'graduate', 'stream' => 'science', 'school_percentage' => 88, 'save' => 1])->assertRedirect();
         $this->get('/calculator/results/psychology')->assertOk()->assertSee('which Masari does not collect yet')->assertSee('Not checked');
@@ -850,6 +850,11 @@ class MasariTest extends TestCase
 
         $this->actingAs(User::where('role', 'admin')->firstOrFail());
         $this->get('/admin/tags')->assertOk()->assertSee('Teaching')->assertSee('Awaiting review');
+        // Tags and links are listed ten at a time, each with its own pages.
+        $page = $this->get('/admin/tags')->viewData('tags');
+        $this->assertCount(10, $page->items());
+        $this->assertSame(ActivityTag::count() - 10, count($this->get('/admin/tags?tags_page=2')->viewData('tags')->items()));
+        $this->assertCount(10, $this->get('/admin/tags')->viewData('links')->items());
         // An active tag with a pending link still does not count.
         $this->put("/admin/tags/{$tag->id}", ['decision' => 'active'])->assertRedirect('/admin/tags');
         $this->assertSame([], app(MajorTagRanker::class)->rank($interest));
@@ -890,7 +895,7 @@ class MasariTest extends TestCase
 
         // Without asking to save, a calculation is worked out and shown; it saves no result and leaves the saved scores alone.
         $this->post('/calculator', ['school_percentage' => 60, 'apt_english' => 10, 'save' => 0] + $check)->assertOk()
-            ->assertSee('Not saved')->assertSee('Save this result')->assertSee('Does not meet checked requirements')->assertDontSee('Discuss with Masari');
+            ->assertSee('Save this result')->assertSee('Does not meet checked requirements')->assertDontSee('Discuss with Masari');
         $this->assertSame(2, $student->calculatorResults()->count());
         $this->assertSame('meets', $student->calculatorResults()->where('target_major_id', $law->id)->sole()->output_snapshot['status']);
         $this->assertSame([88.0, 80.0], [$student->fresh()->record->school_percentage, $student->fresh()->record->apt_english]);
@@ -936,7 +941,7 @@ class MasariTest extends TestCase
 
         $this->get('/calculator')->assertOk()->assertSee('Calculate')->assertSee('GPA calculator')->assertDontSee('What-if calculator')->assertDontSee('My eligibility results');
         $this->post('/calculator', ['major_id' => $law->id, 'stage' => 'graduate', 'stream' => 'science', 'school_percentage' => 90])->assertOk()
-            ->assertSee('Law')->assertSee('Not saved')->assertSee('Log in to save results')->assertSee('Meets checked requirements')
+            ->assertSee('Law')->assertSee('Log in to save results')->assertSee('Meets checked requirements')
             ->assertSee('Meeting the published conditions is not a guarantee of admission.')
             ->assertSee('Check another major')->assertDontSee('Discuss with Masari')->assertDontSee('Back to chat');
         $this->assertSame($before, [CalculatorResult::count(), AcademicResult::count(), AptitudeAttempt::count()]);

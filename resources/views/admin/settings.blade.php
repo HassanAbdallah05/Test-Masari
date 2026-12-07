@@ -18,7 +18,7 @@
         @if ($twoFactorOn)
             <p class="text-sm leading-6 text-deep">{{ __('Logging in asks for your password and then a code from your authenticator app.') }}</p>
             @if (session('recovery_codes'))
-                <div class="rounded-card border border-line bg-canvas p-4">
+                <div class="rounded-card border-2 border-edge bg-canvas p-4">
                     <p class="font-semibold">{{ __('Recovery codes') }}</p>
                     <p class="mt-1 text-sm text-muted">{{ __('Save these somewhere safe now. They are shown only once, and each one works a single time if you lose your app.') }}</p>
                     <ul class="mt-3 grid grid-cols-2 gap-2 font-mono text-sm sm:grid-cols-4" dir="ltr">

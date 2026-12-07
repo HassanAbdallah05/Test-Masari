@@ -49,7 +49,7 @@
             <label for="pick-college" class="label">{{ __('College') }}</label>
             <input id="pick-college" x-model="cq" @click="toggle('college'); $el.select()" @keydown.down.prevent="open = 'college'" @input="open = 'college'; college = null; major = null; mq = ''" autocomplete="off" role="combobox" aria-controls="college-list" :aria-expanded="open === 'college'" class="field h-14 pe-11" placeholder="{{ __('Search or choose a college') }}">
             <button type="button" tabindex="-1" @click="toggle('college')" class="absolute end-2 bottom-[9px] flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-iris" aria-label="{{ __('Show or hide the list') }}"><x-icon name="chevron" :size="18" class="transition-transform" ::class="open === 'college' && 'rotate-180'" /></button>
-            <ul id="college-list" x-cloak x-show="open === 'college'" role="listbox" class="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-card border border-line bg-surface p-1 shadow-md">
+            <ul id="college-list" x-cloak x-show="open === 'college'" role="listbox" class="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-card border-2 border-edge bg-surface p-1 shadow-md">
                 <template x-for="c in list(colleges, cq, college)" :key="c.id">
                     <li role="option" :aria-selected="college && college.id === c.id" @mousedown.prevent="pickCollege(c)" class="cursor-pointer rounded-control px-3 py-2.5 hover:bg-canvas" :class="college && college.id === c.id && 'font-semibold text-iris'" x-text="c.name"></li>
                 </template>
@@ -61,7 +61,7 @@
             <label for="pick-major" class="label">{{ __('Major') }}</label>
             <input id="pick-major" x-ref="major" x-model="mq" :disabled="!college" @click="toggle('major'); $el.select()" @keydown.down.prevent="open = 'major'" @input="open = 'major'; major = null" autocomplete="off" role="combobox" aria-controls="major-list" :aria-expanded="open === 'major'" class="field h-14 pe-11" placeholder="{{ __('Search or choose a major') }}">
             <button type="button" tabindex="-1" @click="toggle('major')" :disabled="!college" class="absolute end-2 bottom-[9px] flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-iris" aria-label="{{ __('Show or hide the list') }}"><x-icon name="chevron" :size="18" class="transition-transform" ::class="open === 'major' && 'rotate-180'" /></button>
-            <ul id="major-list" x-cloak x-show="open === 'major' && college" role="listbox" class="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-card border border-line bg-surface p-1 shadow-md">
+            <ul id="major-list" x-cloak x-show="open === 'major' && college" role="listbox" class="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-card border-2 border-edge bg-surface p-1 shadow-md">
                 <template x-for="m in list(college ? college.majors : [], mq, major)" :key="m.id">
                     <li role="option" :aria-selected="major && major.id === m.id" @mousedown.prevent="pickMajor(m)" class="cursor-pointer rounded-control px-3 py-2.5 hover:bg-canvas" :class="major && major.id === m.id && 'font-semibold text-iris'" x-text="m.name"></li>
                 </template>

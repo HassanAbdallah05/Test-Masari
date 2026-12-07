@@ -13,7 +13,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Sample records for the admin review pages: data updates, interest tags and tag links in every
+ * Sample records for the admin review pages: data updates, one interest tag and tag link in each
  * review status, the sources the KU Update Agent watches, and replies a student reported as incorrect. They are made up for demonstration and can be run again safely.
  */
 class AdminSampleSeeder extends Seeder
@@ -98,40 +98,23 @@ class AdminSampleSeeder extends Seeder
     }
 
     /**
-     * Interest tags and their links to majors in every review state: the full sample vocabulary
-     * when it is missing, then tags waiting or retired, and links waiting or rejected.
+     * Interest tags in every review state, kept to one example each: the full sample vocabulary
+     * when it is missing (which already has a tag and a link waiting), one retired tag and one
+     * link an administrator turned down.
      */
     private function tags(?User $admin): void
     {
         if (ActivityTag::where('tag_name', 'Programming')->doesntExist()) {
             $this->call(ActivityTagSeeder::class);
         }
-        if (ActivityTag::where('tag_name', 'Design')->exists()) {
-            return;
+        if (ActivityTag::where('tag_name', 'Video games')->doesntExist()) {
+            ActivityTag::create(['tag_name' => 'Video games', 'name_ar' => 'ألعاب الفيديو', 'keywords' => ['gaming', 'video games', 'ألعاب الفيديو'],
+                'status' => 'retired', 'added_reason' => 'Sample vocabulary for the demonstration.', 'retired_reason' => 'Covered by the Programming tag.']);
         }
-        $majors = Major::pluck('id', 'slug');
-        $links = new ActivityTagSeeder;
-
-        $design = ActivityTag::create(['tag_name' => 'Design', 'name_ar' => 'التصميم', 'keywords' => ['design', 'designing', 'drawing', 'تصميم', 'التصميم', 'رسم'],
-            'status' => 'pending', 'added_reason' => 'Suggested because several students mentioned it and no tag matched.']);
-        $links->link($design, $majors['civil-engineering'] ?? null, ['Structural Analysis'], 'pending', null);
-        $links->link($design, $majors['mass-communication'] ?? null, ['Media Production'], 'pending', null);
-
-        ActivityTag::create(['tag_name' => 'Video games', 'name_ar' => 'ألعاب الفيديو', 'keywords' => ['gaming', 'video games', 'ألعاب الفيديو'],
-            'status' => 'retired', 'added_reason' => 'Sample vocabulary for the demonstration.', 'retired_reason' => 'Covered by the Programming tag.']);
-
-        // Links to tags that are already active: two still waiting, two an administrator turned down.
-        foreach ([
-            ['Mathematics', 'finance', 'Business Statistics', 'pending'],
-            ['Research and experiments', 'computer-science', 'Algorithms', 'pending'],
-            ['Writing', 'law', 'Introduction to Law', 'rejected'],
-            ['Media and content', 'psychology', 'General Psychology', 'rejected'],
-        ] as [$name, $slug, $course, $status]) {
-            $tag = ActivityTag::where('tag_name', $name)->first();
-            $majorId = $majors[$slug] ?? null;
-            if ($tag && $majorId && MajorTagLink::where(['major_id' => $majorId, 'tag_id' => $tag->id])->doesntExist()) {
-                $links->link($tag, $majorId, [$course], $status, $admin);
-            }
+        $writing = ActivityTag::where('tag_name', 'Writing')->first();
+        $law = Major::where('slug', 'law')->value('id');
+        if ($writing && $law && MajorTagLink::where(['major_id' => $law, 'tag_id' => $writing->id])->doesntExist()) {
+            (new ActivityTagSeeder)->link($writing, $law, ['Introduction to Law'], 'rejected', $admin);
         }
     }
 }

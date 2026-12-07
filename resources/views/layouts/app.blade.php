@@ -36,7 +36,7 @@ $account = [
                     <div class="relative hidden lg:block" x-data="{ open: false }" @click.outside="open = false">
                         <button type="button" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" aria-label="{{ __('Account menu') }}"
                             class="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-sm font-semibold text-surface">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</button>
-                        <div x-cloak x-show="open" x-transition.origin.top.duration.150ms role="menu" class="absolute end-0 mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-card border border-line bg-surface p-1.5 shadow-md">
+                        <div x-cloak x-show="open" x-transition.origin.top.duration.150ms role="menu" class="absolute end-0 mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-card border-2 border-edge bg-surface p-1.5 shadow-md">
                             <p class="truncate px-3 pt-2 text-sm font-semibold">{{ $user->name }}</p>
                             <p class="truncate px-3 pb-2 text-xs text-muted">{{ $user->email }}</p>
                             @foreach (array_slice($account, 1) as [$route, $label, $icon])
@@ -84,7 +84,10 @@ $account = [
                 <ul class="mt-3 space-y-2 text-sm text-muted">
                     <li><a class="hover:text-iris" href="{{ route('about') }}">{{ __('How Masari works') }}</a></li>
                     <li><a class="hover:text-iris" href="{{ route('data') }}">{{ __('How Masari uses your data') }}</a></li>
-                    <li x-data x-cloak x-show="$store.install.prompt"><button type="button" @click="$store.install.run()" class="hover:text-iris">{{ __('Install Masari') }}</button></li>
+                    <li x-data x-cloak x-show="!$store.install.installed">
+                        <button type="button" @click="$store.install.run()" :aria-expanded="$store.install.help" class="hover:text-iris">{{ __('Install Masari') }}</button>
+                        <p x-show="$store.install.help" class="mt-1 max-w-60 text-xs leading-5">{{ __('Open your browser menu and choose Install app or Add to Home Screen.') }}</p>
+                    </li>
                 </ul>
             </div>
         </div>
@@ -129,15 +132,16 @@ $account = [
             </div>
             <ul class="grid grid-cols-2 gap-2">
                 @foreach (array_slice($nav, 3) as [$route, $match, $label, $icon])
-                    <li><a href="{{ route($route) }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium">{{ $label }}</a></li>
+                    <li><a href="{{ route($route) }}" class="flex min-h-14 items-center gap-3 rounded-card border-2 border-edge px-3 text-sm font-medium">{{ $label }}</a></li>
                 @endforeach
                 @if ($isStudent)
                     @foreach (array_slice($account, 1) as [$route, $label, $icon])
-                        <li><a href="{{ route($route) }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium">{{ $label }}</a></li>
+                        <li><a href="{{ route($route) }}" class="flex min-h-14 items-center gap-3 rounded-card border-2 border-edge px-3 text-sm font-medium">{{ $label }}</a></li>
                     @endforeach
                 @endif
-                <li><a href="{{ route('about') }}" class="flex min-h-14 items-center gap-3 rounded-card border border-line px-3 text-sm font-medium">{{ __('How Masari works') }}</a></li>
-                <li x-cloak x-show="$store.install.prompt"><button type="button" @click="$store.install.run()" class="flex min-h-14 w-full items-center gap-3 rounded-card border border-line px-3 text-start text-sm font-medium">{{ __('Install Masari') }}</button></li>
+                <li><a href="{{ route('about') }}" class="flex min-h-14 items-center gap-3 rounded-card border-2 border-edge px-3 text-sm font-medium">{{ __('How Masari works') }}</a></li>
+                <li x-cloak x-show="!$store.install.installed"><button type="button" @click="$store.install.run()" class="flex min-h-14 w-full items-center gap-3 rounded-card border-2 border-edge px-3 text-start text-sm font-medium">{{ __('Install Masari') }}</button>
+                    <p x-show="$store.install.help" class="mt-2 px-1 text-xs leading-5 text-muted">{{ __('Open your browser menu and choose Install app or Add to Home Screen.') }}</p></li>
             </ul>
             <div class="mt-4 flex items-center justify-between gap-2 border-t border-line pt-4">
                 @guest<x-lang-toggle />@endguest

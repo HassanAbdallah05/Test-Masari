@@ -14,13 +14,19 @@ Alpine.store('theme', {
     },
 });
 
-// Install to the home screen. The button only appears when the browser offers installation.
+// Install to the home screen. Where the browser offers installation, the button opens its prompt;
+// elsewhere (Safari, or a browser that has not offered it yet) it shows how to add Masari by hand.
 Alpine.store('install', {
     prompt: null,
-    async run() { if (!this.prompt) return; this.prompt.prompt(); await this.prompt.userChoice.catch(() => {}); this.prompt = null; },
+    help: false,
+    installed: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+    async run() {
+        if (!this.prompt) { this.help = !this.help; return; }
+        this.prompt.prompt(); await this.prompt.userChoice.catch(() => {}); this.prompt = null;
+    },
 });
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); Alpine.store('install').prompt = e; });
-window.addEventListener('appinstalled', () => { Alpine.store('install').prompt = null; });
+window.addEventListener('appinstalled', () => { Object.assign(Alpine.store('install'), { prompt: null, help: false, installed: true }); });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
 // Sticker behaviour, after the peel and drag interactions of Stick It Up (MIT, Samiran De).
