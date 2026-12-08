@@ -1,0 +1,420 @@
+@import '@fontsource-variable/dm-sans';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource/ibm-plex-sans-arabic/700.css';
+@import 'tailwindcss';
+
+@source '../views';
+@source '../../app';
+
+/* Tokens from DESIGN.md. Hurme Geometric Sans is substituted with DM Sans; Arabic uses IBM Plex Sans Arabic. */
+@theme inline {
+    /* Box outlines: a step darker than divider lines, so cards and tables still show on a projector. */
+    --color-edge: color-mix(in srgb, var(--color-line) 55%, var(--color-fog));
+}
+
+@theme {
+    --font-sans: 'DM Sans Variable', 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans Arabic', Tahoma, sans-serif;
+
+    /* Masari brand: blue for primary actions, teal for progress, navy for headings and the logo tile.
+       The token is still called iris so existing classes keep working; its value is the brand blue. */
+    --color-iris: #1d4ed8;
+    --color-iris-deep: #1e3a8a;
+    --color-teal: #0f766e;
+    --color-navy: #0f172a;
+    --color-ink: #0f172a;
+    --color-deep: #1e293b;
+    --color-muted: #475569;
+    --color-fog: #94a3b8;
+    --color-canvas: #f3f6fc;
+    --color-lilac: #e2ebfd;
+    --color-line: #d5deee;
+    --color-surface: #ffffff;   /* cards, fields, bars */
+    --color-band: #0f172a;      /* dark call-out bands and toasts */
+
+
+    /* Result states. Always paired with an icon and a text label. */
+    --color-ok: #0f766e;
+    --color-ok-bg: #dcf4f0;
+    --color-bad: #a8202f;
+    --color-bad-bg: #fde8ea;
+    --color-warn: #7a5200;
+    --color-warn-bg: #fcf0d4;
+
+    --shadow-sm: 0 2px 4px 0 rgba(40, 46, 62, 0.1);
+    --shadow-md: 0 4px 16px 0 rgba(40, 46, 62, 0.1);
+
+    --radius-control: 10px;
+    --radius-card: 16px;
+    --radius-feature: 24px;
+}
+
+/* Five background themes. Each one swaps the page canvas, the tinted surface and the hairline colour. */
+/* Default theme is Masari: a blue-tinted canvas with a blue and a teal glow, the logo's two colours. */
+:root { --page-tint: #d3e2ff; }
+[data-theme='chalk'] { --color-canvas: #f6f7f9; --color-lilac: #eceff4; --color-line: #dadfe7; --page-tint: #e9edf5; }
+[data-theme='sand'] { --color-canvas: #faf6ef; --color-lilac: #f3ead9; --color-line: #e4dac8; --page-tint: #fbe6c8; }
+[data-theme='mint'] { --color-canvas: #f2f9f5; --color-lilac: #ddf1e6; --color-line: #cfe3d8; --page-tint: #c9efdb; }
+[data-theme='sky'] { --color-canvas: #eff8fd; --color-lilac: #d6eefb; --color-line: #c8e0ee; --page-tint: #bfe6fb; }
+[data-theme='rose'] { --color-canvas: #fcf4f6; --color-lilac: #f8e1e8; --color-line: #ead3da; --page-tint: #fbd3df; }
+
+/* Night: a soft navy dark theme. Text tokens turn light, surfaces turn dark, the accent brightens. */
+[data-theme='night'] {
+    color-scheme: dark;
+    --color-canvas: #0b1120; --color-surface: #131c31; --color-lilac: #1c2a4a; --color-line: #27344f; --color-band: #1a2540;
+    --color-ink: #f1f5f9; --color-deep: #dbe3ee; --color-muted: #a3b1c6; --color-fog: #74839b;
+    --color-iris: #6aa5ff; --color-iris-deep: #a9c9ff; --color-teal: #2dd4bf;
+    --color-ok: #5eead4; --color-ok-bg: #0f3a36; --color-bad: #ff9eaa; --color-bad-bg: #46212b; --color-warn: #f3cc7c; --color-warn-bg: #3f3317;
+    --shadow-sm: 0 2px 4px 0 rgba(0, 0, 0, 0.35); --shadow-md: 0 6px 20px 0 rgba(0, 0, 0, 0.4);
+    --page-tint: #17316b;
+}
+/* Dusk: the earlier dark theme, kept as a choice. Violet-tinted navy with a violet accent. */
+[data-theme='dusk'] {
+    color-scheme: dark;
+    --color-canvas: #12152a; --color-surface: #1c2140; --color-lilac: #272d52; --color-line: #333a61; --color-band: #262c50;
+    --color-ink: #f0f2fc; --color-deep: #d6dbf0; --color-muted: #a6aecb; --color-fog: #7a83a3;
+    --color-iris: #8e9bff; --color-iris-deep: #b3bcff; --color-teal: #7be3b3;
+    --color-ok: #7be3b3; --color-ok-bg: #143a2c; --color-bad: #ff9eaa; --color-bad-bg: #46212b; --color-warn: #f3cc7c; --color-warn-bg: #3f3317;
+    --shadow-sm: 0 2px 4px 0 rgba(0, 0, 0, 0.35); --shadow-md: 0 6px 20px 0 rgba(0, 0, 0, 0.4);
+    --page-tint: #2b3270;
+}
+[data-theme='dusk'] :is(.bg-iris, .btn-primary, .hover\:bg-iris:hover, .chip input:checked + span) { color: #10132a; }
+[data-theme='dusk'] .field:focus { box-shadow: 0 0 0 3px rgba(142, 155, 255, .3); }
+/* On the brighter night accent, dark text reads better than white. */
+[data-theme='night'] :is(.bg-iris, .btn-primary, .hover\:bg-iris:hover, .chip input:checked + span) { color: #0b1120; }
+:is([data-theme='night'], [data-theme='dusk']) .logo-mark { border-radius: 25%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
+:is([data-theme='night'], [data-theme='dusk']) .sticker { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .5)); }
+[data-theme='night'] .field:focus { box-shadow: 0 0 0 3px rgba(106, 165, 255, .3); }
+
+@layer base {
+    html { scroll-behavior: smooth; scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    /* Thin, quiet scrollbars where a row or table scrolls sideways (Windows shows them by default). */
+    * { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+    img, svg, video { max-width: 100%; }
+    input, select, textarea, button { font: inherit; }
+    /* One wash for every theme: the theme's tint across the top, fading into the canvas. */
+    body { background-image: linear-gradient(180deg, var(--page-tint) 0, transparent 560px); background-repeat: no-repeat; background-attachment: fixed; }
+    body { @apply bg-canvas text-ink antialiased; font-size: 16px; line-height: 24px; }
+    h1, h2, h3 { @apply font-semibold text-ink; text-wrap: balance; }
+    p { text-wrap: pretty; }
+    :focus-visible { outline: 2px solid var(--color-iris); outline-offset: 2px; border-radius: 4px; }
+    [x-cloak] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+}
+
+@keyframes done-pop { 0% { scale: .4; opacity: 0; } 60% { scale: 1.12; opacity: 1; } 100% { scale: 1; } }
+@keyframes sticker-pop { 0% { scale: 1; } 40% { scale: 1.18; } 100% { scale: 1; } }
+@keyframes m-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@keyframes m-shadow { 0%, 100% { transform: scaleX(1); opacity: .16; } 50% { transform: scaleX(.78); opacity: .09; } }
+@keyframes m-pop { 0% { scale: 0; rotate: -40deg; } 60% { scale: 1.18; rotate: 8deg; } 80% { scale: .94; rotate: -3deg; } 100% { scale: 1; rotate: 0deg; } }
+@keyframes m-blink { 0%, 91%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+/* Squash before the jump, stretch in the air, squash again on landing. */
+@keyframes m-hop {
+    0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(3px) scale(1.14, .84); }
+    40% { transform: translateY(-20px) scale(.9, 1.12); } 60% { transform: translateY(-22px) scale(.96, 1.05); }
+    80% { transform: translateY(0) scale(1.12, .86); } 90% { transform: translateY(-3px) scale(.98, 1.03); }
+}
+@keyframes m-wave { 0%, 100% { transform: rotate(0); } 18% { transform: rotate(-150deg); } 34% { transform: rotate(-118deg); } 50% { transform: rotate(-152deg); } 66% { transform: rotate(-118deg); } 82% { transform: rotate(-150deg); } }
+@keyframes m-look { 0%, 100% { transform: rotate(0); } 20%, 40% { transform: rotate(-11deg); } 60%, 80% { transform: rotate(11deg); } }
+@keyframes m-look-eyes { 0%, 100% { transform: translateX(0); } 20%, 40% { transform: translateX(-5px); } 60%, 80% { transform: translateX(5px); } }
+@keyframes m-spin { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(200deg) scale(1.1); } 100% { transform: rotate(360deg) scale(1); } }
+@keyframes m-think { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes m-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, .97); } }
+@keyframes m-swing { 0%, 100% { transform: rotate(6deg); } 50% { transform: rotate(-4deg); } }
+@keyframes m-jet { 0%, 100% { transform: scale(1, 1); opacity: .95; } 50% { transform: scale(.8, 1.5); opacity: .7; } }
+@keyframes m-glow { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes m-zzz { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -22px) scale(1.2); } }
+@keyframes sticker-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+
+@layer components {
+    /* Three page widths: full for lists and grids, read for single-column pages, narrow for step-by-step forms. */
+    .wrap { @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8; }
+    .wrap-read { @apply max-w-[800px]; }
+    .wrap-narrow { @apply max-w-[640px]; }
+
+    .h-display { @apply text-[32px] leading-[41px] font-semibold tracking-tight sm:text-[44px] sm:leading-[55px]; }
+    .h-page { @apply text-2xl leading-8 font-semibold sm:text-[32px] sm:leading-[41px]; }
+    .h-section { @apply text-xl leading-7 font-semibold sm:text-2xl sm:leading-8; }
+    .lead { @apply text-muted sm:text-lg sm:leading-7; }
+
+    .btn {
+        @apply inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-control px-4 text-[15px] font-semibold whitespace-nowrap select-none;
+        transition: background-color .15s, color .15s, box-shadow .15s, transform .15s, border-color .15s;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+    .btn:disabled { @apply cursor-not-allowed opacity-50; }
+    .btn-primary { @apply bg-iris text-white shadow-sm hover:bg-iris-deep hover:shadow-md; }
+    .btn-outline { @apply border border-iris bg-transparent text-iris hover:bg-lilac; }
+    .btn-quiet { @apply text-ink hover:bg-lilac hover:text-iris; }
+    .btn-white { @apply border border-line bg-surface text-ink hover:border-iris hover:text-iris; }
+    .btn-danger { @apply border border-bad/40 bg-surface text-bad hover:bg-bad-bg; }
+    .btn-sm { @apply h-9 px-3 text-sm; }
+
+    .link { @apply text-iris underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current; }
+
+    .card { @apply rounded-card border-2 border-edge bg-surface p-5 sm:p-6; }
+    .card-link { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+    .card-link:hover { @apply shadow-md; transform: translateY(-3px); border-color: color-mix(in srgb, var(--color-iris) 45%, var(--color-line)); }
+    /* The major already chosen while a comparison is being set up. */
+    .card-picked { border-color: var(--color-iris); box-shadow: inset 0 0 0 1px var(--color-iris); background: color-mix(in srgb, var(--color-iris) 6%, var(--color-surface)); }
+
+    .label { @apply mb-1.5 block text-sm font-semibold text-ink; }
+    .hint { @apply mt-1.5 text-sm text-muted; }
+    .field {
+        @apply block h-11 w-full rounded-control border border-line bg-surface px-3 text-ink placeholder:text-fog;
+        transition: border-color .15s, box-shadow .15s;
+    }
+    textarea.field { @apply h-auto py-2.5; }
+    select.field {
+        appearance: none; padding-inline-end: 2.5rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238b93a7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-size: 1.25rem; background-position: right .75rem center;
+    }
+    [dir='rtl'] select.field { background-position: left .75rem center; }
+    .field:focus { @apply border-iris outline-none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-iris) 22%, transparent); }
+    .field-error { @apply mt-1.5 text-sm font-medium text-bad; }
+    .field-pill { @apply ps-11; }
+    /* Heading of a group of related fields. Markup: fieldset > legend.form-group */
+    .form-group { @apply mb-4 block w-full border-b border-line pb-2 text-base font-semibold text-ink; }
+    /* Numbers line up by digit and sit at the end of their cell or field, so values can be compared down a column. */
+    dd, td, .num { font-variant-numeric: tabular-nums; }
+    .num { text-align: end; }
+
+    .badge { @apply inline-flex items-center gap-1.5 rounded-[6px] px-2 py-1 text-xs leading-4 font-medium; }
+    .badge-neutral { @apply bg-canvas text-muted; }
+    .badge-iris { @apply text-iris-deep; background: color-mix(in srgb, var(--color-iris) 12%, var(--color-surface)); }
+    /* Current and proposed values in a data update: a thick coloured edge and a clear tint. */
+    .change-box { @apply rounded-control border-2 px-4 py-3 text-ink; font-size: 15px; line-height: 22px; }
+    .change-old { border-color: var(--color-bad); background: color-mix(in srgb, var(--color-bad) 16%, var(--color-surface)); }
+    .change-new { border-color: var(--color-ok); background: color-mix(in srgb, var(--color-ok) 16%, var(--color-surface)); }
+    .change-label { @apply mb-1 flex items-center gap-1.5 text-sm font-bold; }
+    .change-old .change-label { color: var(--color-bad); }
+    .change-new .change-label { color: var(--color-ok); }
+    .badge-ok { @apply bg-ok-bg text-ok; }
+    .badge-bad { @apply bg-bad-bg text-bad; }
+    .badge-warn { @apply bg-warn-bg text-warn; }
+
+    /* Checkbox / radio rendered as a selectable chip. Markup: label.chip > input + span */
+    .chip { @apply relative inline-flex cursor-pointer; }
+    .chip input { @apply sr-only; }
+    .chip span {
+        @apply inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3.5 text-sm font-medium text-deep select-none;
+        transition: background-color .15s, border-color .15s, color .15s;
+    }
+    .chip:hover span { @apply border-iris text-iris; }
+    .chip:active span { transform: scale(.97); }
+    .chip input:checked + span { @apply border-iris bg-iris text-white; }
+    .chip input:focus-visible + span { outline: 2px solid var(--color-iris); outline-offset: 2px; }
+
+    /* Larger option tile for stage / answer choices. Markup: label.tile > input + div */
+    .tile { @apply relative block cursor-pointer; }
+    .tile input { @apply sr-only; }
+    .tile > div {
+        @apply flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 font-medium text-deep;
+        transition: background-color .15s, border-color .15s, box-shadow .15s;
+    }
+    .tile:hover > div { @apply border-iris; }
+    .tile input:checked + div { @apply border-iris bg-lilac text-iris-deep; box-shadow: inset 0 0 0 1px var(--color-iris); }
+    .tile input:focus-visible + div { outline: 2px solid var(--color-iris); outline-offset: 2px; }
+
+    .nav-link { @apply relative inline-flex h-10 items-center rounded-control px-3 text-sm text-ink transition-colors hover:bg-canvas hover:text-iris; }
+    .nav-link[aria-current='page'] { @apply font-semibold text-iris; }
+    .nav-link[aria-current='page']::after { content: ''; @apply absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-iris; }
+
+    /* A list of rows the student can open: the row under the pointer is marked. */
+    .rows { @apply divide-y divide-line rounded-card border border-line bg-surface; }
+    .rows > li { transition: background-color .15s; }
+    .rows > li:hover { @apply bg-canvas; }
+    .rows > li:first-child { @apply rounded-t-card; }
+    .rows > li:last-child { @apply rounded-b-card; }
+
+    .table-wrap { @apply overflow-hidden rounded-card border-2 border-edge bg-surface; }
+    .table { @apply w-full text-start text-sm; }
+    .table th { @apply bg-canvas px-4 py-3 text-start font-semibold text-muted; }
+    .table td { @apply border-t border-line px-4 py-3 align-top; }
+
+    /* Stickers: vinyl lift on hover, picked up while dragging. */
+    .sticker {
+        @apply inline-block shrink-0 select-none;
+        cursor: grab; touch-action: none; will-change: transform;
+        filter: drop-shadow(0 2px 3px rgba(40, 46, 62, .18));
+        transition: transform .25s cubic-bezier(.2, .9, .3, 1.3), filter .2s ease;
+    }
+    .sticker img { @apply pointer-events-none block h-full w-full object-contain; }
+    .sticker:hover { filter: drop-shadow(0 10px 14px rgba(40, 46, 62, .22)); }
+    .sticker.is-dragging { cursor: grabbing; transition: filter .2s ease; filter: drop-shadow(0 18px 22px rgba(40, 46, 62, .28)); z-index: 30; }
+    .done-check { animation: done-pop .5s cubic-bezier(.2, .9, .3, 1.2) both; }
+    @media (prefers-reduced-motion: reduce) { .done-check { animation: none; } }
+    .sticker.is-pop { animation: sticker-pop .45s cubic-bezier(.2, .9, .3, 1.4); }
+    .sticker-locked { cursor: default; touch-action: auto; filter: grayscale(1); opacity: .22; }
+    .sticker-locked:hover { filter: grayscale(1); }
+    .sticker-float { animation: sticker-float 5s ease-in-out infinite; }
+    .sticker-float:nth-child(even) { animation-delay: -2.5s; }
+
+    /* Comparison table: sticky criterion column, striped rows, one column per major. */
+    .cmp td, .cmp tbody th { @apply border-t border-line; }
+    .cmp td { @apply border-s border-line p-5 align-top; }
+    .cmp-label { @apply sticky start-0 z-10 bg-surface p-4 text-start align-top text-sm font-semibold text-ink; }
+    .cmp-label svg { display: none; }
+    .cmp-item { @apply flex items-baseline gap-2 py-0.5 text-deep; }
+    .cmp-dot { @apply h-1 w-1 shrink-0 -translate-y-1 rounded-full bg-fog; }
+
+    /* ── Mascot ──────────────────────────────────────────────────────────
+       Drawn in the site's accent colour, so it follows every theme. The wrapper carries a
+       mood class (is-wave, is-hop, is-look, is-think, is-fly, is-sleep) and --look-x / --look-y
+       (-1 to 1) for where it is looking. */
+    .mascot { --m: var(--color-iris); --m-deep: color-mix(in srgb, var(--color-iris) 60%, #0f172a); --m-ink: #0f172a; display: block; overflow: visible; }
+    .mascot * { transform-box: fill-box; }
+    .mascot .m-fill { fill: var(--m); }
+    .mascot .m-deep, .mascot .m-arm { fill: var(--m-deep); }
+    .mascot .m-shade { fill: #0c1040; opacity: .16; }
+    .mascot .m-gloss { fill: #fff; opacity: .3; }
+    .mascot .m-face { fill: #fff; }
+    .mascot .m-eye { fill: var(--m-ink); transform-origin: center; animation: m-blink 4.4s infinite; }
+    .mascot .m-mouth { fill: none; stroke: var(--m-ink); stroke-width: 3; stroke-linecap: round; }
+    .mascot .m-cheek { fill: #8fddff; opacity: .8; }
+    .mascot .m-bulb { fill: #2ec1d0; }
+    .mascot .m-heart { fill: #fff; opacity: .9; animation: m-glow 2.4s ease-in-out infinite; }
+    .mascot .m-jet { fill: #00b4f5; opacity: 0; transform-origin: 50% 0; transition: opacity .2s; }
+    .mascot .m-shadow { fill: #0c1040; opacity: .16; transform-origin: center; animation: m-shadow 4.6s ease-in-out infinite; }
+    .mascot .m-figure { transform-origin: 50% 100%; }
+    .mascot .m-body { transform-origin: 50% 100%; animation: m-breathe 3.2s ease-in-out infinite; }
+    .mascot .m-arm-l { transform-origin: 50% 12%; animation: m-swing 3.2s ease-in-out infinite; }
+    .mascot .m-arm-r { transform-origin: 50% 12%; transform: rotate(-6deg); }
+    .mascot .m-head { transform-origin: 50% 100%; transform: rotate(calc(var(--look-x, 0) * 7deg)); transition: transform .25s ease-out; }
+    .mascot .m-eyes { transform: translate(calc(var(--look-x, 0) * 4.5px), calc(var(--look-y, 0) * 3px)); transition: transform .2s ease-out; }
+
+    .is-wave .mascot .m-arm-r { animation: m-wave 1s ease-in-out; }
+    .is-hop .mascot .m-figure { animation: m-hop .75s cubic-bezier(.3, .7, .4, 1); }
+    .is-look .mascot .m-head { animation: m-look 1.6s ease-in-out; }
+    .is-look .mascot .m-eyes { animation: m-look-eyes 1.6s ease-in-out; }
+    .is-spin .mascot .m-figure { transform-origin: center; animation: m-spin .8s cubic-bezier(.4, 0, .2, 1); }
+    .is-think .mascot .m-head { animation: m-think 1.1s ease-in-out infinite; }
+    .is-think .mascot .m-eyes { transform: translateY(-3px); }
+    .is-think .mascot .m-bulb { animation: m-glow .5s ease-in-out infinite; }
+    .is-sleep .mascot .m-eye { animation: none; transform: scaleY(.1); }
+    .is-sleep .mascot .m-head { transform: rotate(9deg) translateY(2px); }
+    .is-sleep .mascot .m-bulb { fill: var(--m-deep); }
+    /* Flying: leans into the direction of travel, arms swept back, jet on. --dir is -1 or 1. */
+    .is-fly .mascot .m-figure { transform: rotate(calc(var(--dir, 1) * 13deg)); transition: transform .3s ease-out; }
+    .is-fly .mascot .m-jet { opacity: 1; animation: m-jet .18s linear infinite; }
+    .is-fly .mascot .m-arm-l { animation: none; transform: rotate(calc(var(--dir, 1) * 34deg)); }
+    .is-fly .mascot .m-arm-r { transform: rotate(calc(var(--dir, 1) * 34deg)); }
+    .is-fly .mascot .m-eyes { transform: translateX(calc(var(--dir, 1) * 4px)); }
+
+    /* Moving between pages: the browser cross-fades old and new where it can, and the new page's
+       content rises into place. A thin bar shows that a link is loading. */
+    .page-bar { position: fixed; inset-inline: 0; top: 0; z-index: 100; height: 3px; transform-origin: left; transform: scaleX(0); background: var(--color-iris); opacity: 0; pointer-events: none; }
+    [dir='rtl'] .page-bar { transform-origin: right; }
+    .page-bar.is-loading { opacity: 1; transform: scaleX(.85); transition: transform 2.5s cubic-bezier(.1, .7, .2, 1); }
+    main#main > * { animation: page-in .32s cubic-bezier(.2, .8, .2, 1) both; }
+    @media (prefers-reduced-motion: reduce) { main#main > * { animation: none; } .page-bar { display: none; } }
+
+    /* A question asked by the agent inside a page: its face, then a speech bubble. */
+    .agent-ask { @apply flex items-start gap-3 text-start; }
+    .agent-face { @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lilac; }
+    .agent-bubble { @apply min-w-0 rounded-card rounded-ss-[4px] bg-lilac px-4 py-3 text-lg leading-7 font-semibold text-ink sm:text-xl; }
+
+    /* The mascot is docked in the corner and never moves. */
+    .mascot-dock { position: fixed; inset-inline-end: 16px; bottom: 14px; z-index: 30; display: flex; align-items: flex-end; gap: 8px; pointer-events: none; }
+    .mascot-dock > * { pointer-events: auto; }
+    .mascot-dock > a:last-child { filter: drop-shadow(0 6px 10px rgba(12, 16, 64, .22)); }
+    @media (max-width: 1023px) { .mascot-dock { bottom: 90px; } }
+    .mascot, .mascot * { animation: none !important; }
+
+    /* Entry cards on the home page and dashboard: a plain icon, a title, one line, an arrow.
+       A row on phones, a small tile on wide screens. One accent, no tinted tiles. */
+    .feature {
+        --a: var(--color-iris);
+        @apply flex items-center gap-3.5 rounded-card border border-line bg-surface p-4 text-start lg:flex-col lg:items-start lg:gap-4 lg:p-5;
+        box-shadow: var(--shadow-sm);
+        transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .feature-cyan { --a: #0284c7; }
+    .feature-orange { --a: var(--color-iris); }
+    .feature-pink { --a: var(--color-teal); }
+    .feature-violet { --a: #1e3a8a; }
+    .feature-green { --a: #0891b2; }
+    :is([data-theme='night'], [data-theme='dusk']) .feature-cyan { --a: #38bdf8; }
+    :is([data-theme='night'], [data-theme='dusk']) .feature-violet { --a: #a9c9ff; }
+    :is([data-theme='night'], [data-theme='dusk']) .feature-green { --a: #22d3ee; }
+    .feature-row { @apply lg:flex-row lg:items-center lg:gap-3.5 lg:p-4; }
+    .feature-icon { @apply flex h-12 w-12 shrink-0 items-center justify-center rounded-control; color: var(--a); background: color-mix(in srgb, var(--a) 14%, var(--color-surface)); transition: transform .2s cubic-bezier(.2, .9, .3, 1.3), background-color .18s, color .18s; }
+    .feature-go { @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-full; color: var(--a); background: color-mix(in srgb, var(--a) 10%, var(--color-surface)); transition: transform .18s ease, background-color .18s, color .18s; }
+    .feature:hover { @apply shadow-md; transform: translateY(-3px); border-color: color-mix(in srgb, var(--a) 55%, var(--color-line)); }
+    .feature:hover .feature-icon { transform: scale(1.08) rotate(-5deg); background: var(--a); color: #fff; }
+    .feature:hover .feature-go { transform: translateX(4px); background: var(--a); color: #fff; }
+    [dir='rtl'] .feature:hover .feature-go { transform: translateX(-4px); }
+    .feature:active { transform: scale(.98); }
+    .feature:focus-visible { outline: 2px solid var(--a); outline-offset: 3px; }
+    :is([data-theme='night'], [data-theme='dusk']) .feature:hover :is(.feature-icon, .feature-go) { color: #0f172a; }
+    @media (prefers-reduced-motion: reduce) { .feature, .feature-icon, .feature-go { transition: none; } .feature:hover, .feature:hover .feature-icon, .feature:hover .feature-go { transform: none; } }
+
+
+    /* Tabs inside a page: text with a line under the open one. */
+    /* A suggestion to tap: lifts and takes the accent colour under the pointer. */
+    .pill { @apply inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-deep; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background-color .18s ease, color .18s ease; }
+    .pill:hover { @apply border-iris bg-lilac text-iris-deep shadow-md; transform: translateY(-2px); }
+    .pill:active { transform: scale(.97); }
+    /* One of the round service buttons on the home page: the circle fills with its colour and rises. */
+    .service { @apply flex flex-col items-center gap-3 rounded-card p-2; }
+    .service .feature-icon { @apply h-16 w-16 rounded-full; transition: transform .2s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease; }
+    .service:hover .feature-icon { background: var(--a); color: #fff; transform: translateY(-4px) scale(1.06); box-shadow: 0 10px 24px -10px var(--a); }
+    .service:hover span:last-child { color: var(--a); }
+    .service:active .feature-icon { transform: scale(.96); }
+    :is([data-theme='night'], [data-theme='dusk']) .service:hover .feature-icon { color: #0f172a; }
+    /* The bar a message to Masari is typed in, on the home page and in the chat. */
+    .ask-bar { @apply flex items-center gap-2 rounded-full border border-line bg-surface p-1.5 ps-5 shadow-sm; transition: box-shadow .18s ease, border-color .18s ease; }
+    .ask-bar:hover { @apply shadow-md; border-color: color-mix(in srgb, var(--color-iris) 45%, var(--color-line)); }
+    .ask-bar:focus-within { @apply border-iris shadow-md; }
+    .ask-bar input { @apply h-11 min-w-0 grow bg-transparent text-base outline-none placeholder:text-fog; }
+    .ask-bar .btn { @apply h-11 w-11 shrink-0 rounded-full px-0; }
+    @media (prefers-reduced-motion: reduce) { .pill, .pill:hover, .service .feature-icon, .service:hover .feature-icon { transition: none; transform: none; } }
+    /* Tabs are pills, like the suggestions on the home page; the open one is filled. */
+    .tabs { @apply flex flex-wrap gap-2; }
+    .tab { @apply inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-deep transition-colors hover:border-iris hover:text-iris; }
+    .tab[aria-selected='true'] { @apply border-iris bg-iris text-surface hover:text-surface; }
+
+    /* On/off switch. Off is neutral; only "on" takes the accent, so the two states are never both shouting. */
+    .switch { @apply relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border border-line bg-canvas; transition: background-color .15s, border-color .15s; }
+    .switch > span { @apply block h-5 w-5 rounded-full bg-fog; margin-inline-start: 3px; transition: margin .15s, background-color .15s; }
+    .switch.is-on { @apply border-iris bg-iris; }
+    .switch.is-on > span { @apply bg-white; margin-inline-start: 23px; }
+
+    /* A button whose form has been sent. */
+    .btn[aria-busy='true'] { @apply cursor-progress opacity-70; }
+
+    .bar { @apply h-2 overflow-hidden rounded-full bg-lilac; }
+    .bar > i { @apply block h-full rounded-full bg-teal; transition: width .5s cubic-bezier(.2, .8, .2, 1); }
+}
+
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: .16s ease-out both vt-out; }
+::view-transition-new(root) { animation: .22s ease-out both vt-in; }
+/* From the home page into the chat: the ask bar and Masari's face travel to their new place while the rest of the page fades. */
+::view-transition-group(ask-bar), ::view-transition-group(masari-face) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(ask-bar), ::view-transition-new(ask-bar) { height: 100%; }
+/* A message that has just joined the conversation rises into place. */
+.bubble-in { animation: .28s cubic-bezier(.2, .8, .2, 1) both page-in; }
+@media (prefers-reduced-motion: reduce) { .bubble-in { animation: none; } ::view-transition-group(ask-bar), ::view-transition-group(masari-face) { animation: none; } }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Fingers need a larger target than a mouse pointer. */
+@media (pointer: coarse) {
+    .btn-sm, .nav-link { min-height: 2.75rem; }
+}
+
+/* Printing a result or a list of recommendations: the content only, in black on white. */
+@media print {
+    .btn, .switch { display: none !important; }
+    body { background: #fff; color: #000; }
+    .card, .rows { break-inside: avoid; box-shadow: none; }
+    .wrap { max-width: none; padding: 0; }
+}
