@@ -2,10 +2,46 @@
 @section('title', $name)
 
 @section('content')
-{{-- The conversation with Masari on a page of its own: what was said, the choices for the current question, and one field to type in. --}}
-<div class="wrap flex max-w-5xl flex-col gap-4 pt-6 pb-10 sm:pt-8 lg:flex-row lg:items-start">
-    <div class="card min-w-0 grow p-0 sm:p-0" x-data="companion({ history: @js($history), start: @js($start), clearUrl: '{{ route('assistant.clear') }}', url: '{{ route('companion.answer') }}', askUrl: '{{ route('assistant.message') }}', csrf: '{{ csrf_token() }}', first: @js($opening), pet: @js(auth()->user()?->companion_pet), petUrl: '{{ route('companion.pet') }}', reportUrl: '{{ url('/chat/messages') }}', name: @js(\App\Http\Controllers\CompanionController::name(auth()->user())), renameUrl: @js(auth()->check() && ! auth()->user()->isAdmin() ? route('companion.rename') : null), skipped: @js(__('Skip')), none: @js(__('None of these')), unavailable: @js(__('Masari could not answer just now. Your messages are kept.')) })">
-        <header class="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
+{{-- The conversation with Masari across the whole page, like a chat app: messages in one centred column, the field
+     to type in at the bottom, and earlier chats in a narrow rail on the side that opens when the pointer rests on it.
+     On a phone the rail is a drawer opened from the clock button. --}}
+<div x-data="{ rail: false }" @keydown.escape.window="rail = false" class="relative flex h-[calc(100dvh-3.5rem-76px)] lg:h-[calc(100dvh-4rem)]">
+    <div x-cloak x-show="rail" x-transition.opacity @click="rail = false" class="fixed inset-0 z-40 bg-black/50 lg:hidden" aria-hidden="true"></div>
+
+    {{-- Earlier conversations. Opening one brings it back into the chat. --}}
+    <aside id="chat-history" aria-labelledby="previous-chats" @mouseenter="rail = true" @mouseleave="rail = false" @focusin="rail = true" @focusout="$el.contains($event.relatedTarget) || (rail = false)"
+        class="fixed inset-y-0 start-0 z-50 flex flex-col overflow-hidden bg-surface transition-[width,box-shadow] duration-200 ease-out lg:absolute lg:z-30 lg:border-e lg:border-line"
+        :class="rail ? 'w-72 shadow-xl' : 'w-0 lg:w-14'">
+        <div class="flex w-72 flex-col gap-1 p-2">
+            <form method="POST" action="{{ route('assistant.clear') }}">
+                @csrf @method('DELETE')
+                <button class="flex h-10 w-full items-center gap-3 rounded-control px-2.5 text-sm font-semibold hover:bg-canvas" title="{{ __('New chat') }}"><x-icon name="plus" class="shrink-0" /><span class="whitespace-nowrap transition-opacity" :class="rail || 'opacity-0'">{{ __('New chat') }}</span></button>
+            </form>
+            <p class="flex h-10 items-center gap-3 px-2.5 text-sm text-muted"><x-icon name="clock" class="shrink-0" /><span id="previous-chats" class="whitespace-nowrap font-semibold transition-opacity" :class="rail || 'opacity-0'">{{ __('Previous chats') }}</span></p>
+        </div>
+        <ul x-show="rail" x-transition.opacity.duration.150ms class="w-72 min-h-0 grow overflow-y-auto px-2 pb-3">
+            @forelse ($chats as $chat)
+                <li class="group flex items-center rounded-control hover:bg-canvas" @if (request()->route('chat')?->is($chat)) aria-current="true" @endif>
+                    <a href="{{ route('chat.open', $chat) }}" class="min-w-0 grow px-2.5 py-2">
+                        <span class="block truncate text-sm font-medium" dir="auto">{{ $chat->title }}</span>
+                        <span class="block text-xs text-muted">{{ \Illuminate\Support\Carbon::parse($chat->messages_max_sent_at ?? $chat->created_at)->diffForHumans() }}</span>
+                    </a>
+                    <form method="POST" action="{{ route('chat.forget', $chat) }}" x-data @submit="if (!confirm(@js(__('Delete this chat? This cannot be undone.')))) $event.preventDefault()">
+                        @csrf @method('DELETE')
+                        <button class="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-bad lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><x-icon name="x" :size="14" /></button>
+                    </form>
+                </li>
+            @empty
+                <li class="px-2 py-2 text-sm text-muted">{{ __('Nothing yet.') }}</li>
+            @endforelse
+        </ul>
+        {{-- Every chat, with deleting one or all of them, is on its own page. --}}
+        <a x-show="rail" href="{{ route('chat.history') }}" class="mx-2 mb-3 flex h-10 w-68 shrink-0 items-center gap-3 rounded-control px-2.5 text-sm font-semibold text-muted hover:bg-canvas hover:text-iris"><x-icon name="trash" :size="18" class="shrink-0" />{{ __('Manage chat history') }}</a>
+    </aside>
+
+    <div class="flex min-w-0 grow flex-col lg:ps-14" x-data="companion({ history: @js($history), start: @js($start), clearUrl: '{{ route('assistant.clear') }}', url: '{{ route('companion.answer') }}', askUrl: '{{ route('assistant.message') }}', csrf: '{{ csrf_token() }}', first: @js($opening), pet: @js(auth()->user()?->companion_pet), petUrl: '{{ route('companion.pet') }}', reportUrl: '{{ url('/chat/messages') }}', name: @js(\App\Http\Controllers\CompanionController::name(auth()->user())), renameUrl: @js(auth()->check() && ! auth()->user()->isAdmin() ? route('companion.rename') : null), skipped: @js(__('Skip')), none: @js(__('None of these')), back: @js(__('Something else')), unavailable: @js(__('Masari could not answer just now. Your messages are kept.')) })">
+        <header class="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
+            <button type="button" @click="rail = true" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-iris lg:hidden" aria-label="{{ __('Previous chats') }}" aria-controls="chat-history" :aria-expanded="rail"><x-icon name="clock" /></button>
             @if (config('masari.companion.choose_pet'))<button type="button" class="agent-face transition hover:scale-105" @click="choosing = !choosing" :aria-expanded="choosing" aria-label="{{ __('Choose your companion') }}"><x-pet :size="30" /></button>@else<span class="agent-face" style="view-transition-name: masari-face" aria-hidden="true"><x-pet :size="30" /></span>@endif
             <div class="min-w-0 grow">
                 <p class="flex items-center gap-1.5 font-semibold leading-5" x-show="!naming">
@@ -24,7 +60,7 @@
 
         @if (config('masari.companion.choose_pet'))
         {{-- Pick a companion: a row of small pictures. Shown first to a student who has not chosen one; reopened from the face above. --}}
-        <div x-cloak x-show="choosing" class="flex items-center gap-2 border-b border-line px-4 py-3 sm:px-5" role="group" aria-label="{{ __('Choose your companion') }}">
+        <div x-cloak x-show="choosing" class="flex items-center gap-2 border-b border-line px-4 py-3 sm:px-6" role="group" aria-label="{{ __('Choose your companion') }}">
             @foreach (config('masari.companion.pets') as $key => $pet)
                 <button type="button" @click="pick('{{ $key }}')" :aria-pressed="pet === '{{ $key }}'" aria-label="{{ __($pet['name']) }}" title="{{ __($pet['name']) }}"
                     class="flex h-12 w-12 items-center justify-center rounded-full border bg-canvas transition hover:scale-105 hover:border-iris"
@@ -35,26 +71,31 @@
         </div>
         @endif
 
-        <div x-ref="log" class="h-[calc(100dvh-27rem)] min-h-[280px] space-y-3 overflow-y-auto px-4 py-5 sm:px-6" aria-live="polite">
-            <template x-for="(m, n) in thread" :key="n">
-                <div class="bubble-in flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
-                    <div class="max-w-[80%] rounded-card px-4 py-2.5 leading-7" dir="auto" :class="m.role === 'user' ? 'bg-iris text-white' : 'bg-lilac text-ink'">
-                        <p class="whitespace-pre-line" x-text="m.text"></p>
-                        <div class="mt-2 flex flex-wrap gap-1.5" x-show="m.links && m.links.length">
-                            <template x-for="l in (m.links || [])" :key="l.url"><a :href="l.url" class="badge badge-iris" x-text="l.label"></a></template>
+        <div x-ref="log" class="min-h-0 grow overflow-y-auto" aria-live="polite">
+            <div class="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 lg:py-10">
+                <template x-for="(m, n) in thread" :key="n">
+                    <div class="bubble-in flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
+                        {{-- The student's messages sit in a bubble on their side; Masari's replies are plain text across the column. --}}
+                        <div dir="auto" :class="m.role === 'user' ? 'max-w-[80%] rounded-3xl bg-iris px-4 py-2.5 leading-7 text-white' : 'w-full leading-7 text-ink'">
+                            <p x-show="m.role === 'user'" class="whitespace-pre-line" x-text="m.text"></p>
+                            {{-- Masari's replies keep their paragraphs, lists and code; masariFormat escapes the text first. --}}
+                            <div x-show="m.role !== 'user'" class="reply" x-html="m.role !== 'user' ? masariFormat(m.text) : ''"></div>
+                            <div class="mt-3 flex flex-wrap gap-1.5" x-show="m.links && m.links.length">
+                                <template x-for="l in (m.links || [])" :key="l.url"><a :href="l.url" class="badge badge-iris" x-text="l.label"></a></template>
+                            </div>
+                            <template x-if="m.role !== 'user' && m.id && !m.key && !m.question && !['guide', 'greet'].includes(m.tag)">
+                                <button type="button" class="mt-2 block text-xs text-muted underline-offset-2 hover:underline disabled:no-underline" :disabled="m.reported" @click="report(m)"
+                                    x-text="m.reported ? @js(__('Reported. Thank you.')) : @js(__('Report as incorrect'))"></button>
+                            </template>
                         </div>
-                        <template x-if="m.role !== 'user' && m.id">
-                            <button type="button" class="mt-1 block text-xs text-muted underline-offset-2 hover:underline disabled:no-underline" :disabled="m.reported" @click="report(m)"
-                                x-text="m.reported ? @js(__('Reported. Thank you.')) : @js(__('Report as incorrect'))"></button>
-                        </template>
                     </div>
-                </div>
-            </template>
-            <div x-cloak x-show="busy" x-transition.opacity.duration.200ms class="flex justify-start"><div class="flex gap-1 rounded-card bg-lilac px-4 py-3.5" aria-label="{{ __('Working…') }}">
-                <span class="h-2 w-2 animate-bounce rounded-full bg-fog"></span><span class="h-2 w-2 animate-bounce rounded-full bg-fog [animation-delay:.15s]"></span><span class="h-2 w-2 animate-bounce rounded-full bg-fog [animation-delay:.3s]"></span></div></div>
+                </template>
+                <div x-cloak x-show="busy" x-transition.opacity.duration.200ms class="flex items-center gap-2.5 text-sm text-muted" role="status">
+                    <span class="flex gap-1" aria-hidden="true"><span class="h-2 w-2 animate-bounce rounded-full bg-fog"></span><span class="h-2 w-2 animate-bounce rounded-full bg-fog [animation-delay:.15s]"></span><span class="h-2 w-2 animate-bounce rounded-full bg-fog [animation-delay:.3s]"></span></span>{{ __('Thinking…') }}</div>
+            </div>
         </div>
 
-        <div class="border-t border-line px-4 py-4 sm:px-5" :class="busy && 'pointer-events-none opacity-60'">
+        <div class="mx-auto w-full max-w-3xl shrink-0 px-4 pt-2 pb-4 sm:px-6 sm:pb-6" :class="busy && 'pointer-events-none opacity-60'">
             <p x-cloak x-show="q.at && q.type === 'text'" class="mb-2 text-xs font-medium text-muted" x-text="@js(__('Question :at of up to :of')).replace(':at', q.at).replace(':of', q.of)"></p>
             {{-- Answers the student can tap --}}
             <div class="flex flex-wrap gap-2" x-show="q.options && q.options.length">
@@ -87,30 +128,5 @@
             </div>
         </div>
     </div>
-
-    {{-- Earlier conversations, beside the chat on the left. Opening one brings it back into the chat. --}}
-    <aside class="card shrink-0 p-3 sm:p-3 lg:order-first lg:w-64 rtl:lg:order-last" aria-labelledby="previous-chats">
-        <form method="POST" action="{{ route('assistant.clear') }}">
-            @csrf @method('DELETE')
-            <button class="btn btn-white btn-sm w-full justify-start gap-2"><x-icon name="plus" :size="16" />{{ __('New chat') }}</button>
-        </form>
-        <h2 id="previous-chats" class="mt-4 px-2 text-xs font-semibold text-muted">{{ __('Previous chats') }}</h2>
-        <ul class="mt-1 max-h-[calc(100dvh-20rem)] overflow-y-auto">
-            @forelse ($chats as $chat)
-                <li class="group flex items-center rounded-control hover:bg-canvas">
-                    <a href="{{ route('chat.open', $chat) }}" class="min-w-0 grow px-2 py-2">
-                        <span class="block truncate text-sm font-medium" dir="auto">{{ $chat->title }}</span>
-                        <span class="block text-xs text-muted">{{ \Illuminate\Support\Carbon::parse($chat->messages_max_sent_at ?? $chat->created_at)->diffForHumans() }}</span>
-                    </a>
-                    <form method="POST" action="{{ route('chat.forget', $chat) }}" x-data @submit="if (!confirm(@js(__('Delete this chat? This cannot be undone.')))) $event.preventDefault()">
-                        @csrf @method('DELETE')
-                        <button class="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-bad" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><x-icon name="x" :size="14" /></button>
-                    </form>
-                </li>
-            @empty
-                <li class="px-2 py-2 text-sm text-muted">{{ __('Nothing yet.') }}</li>
-            @endforelse
-        </ul>
-    </aside>
 </div>
 @endsection

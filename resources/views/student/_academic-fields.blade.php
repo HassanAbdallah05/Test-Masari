@@ -13,6 +13,17 @@ $stage = old('stage', $profile->education_stage);
         @error('stage')<p class="field-error">{{ $message }}</p>@enderror
     </fieldset>
 
+    <fieldset>
+        <legend class="text-lg font-semibold">{{ __('Gender') }}</legend>
+        <div class="mt-4 flex flex-wrap gap-2">
+            @foreach (config('masari.genders') as $key => $label)
+                <label class="chip"><input type="radio" name="gender" value="{{ $key }}" @checked(old('gender', $profile->gender) === $key)><span>{{ __($label) }}</span></label>
+            @endforeach
+            <label class="chip"><input type="radio" name="gender" value="" @checked(! old('gender', $profile->gender))><span>{{ __('Prefer not to say') }}</span></label>
+        </div>
+        @error('gender')<p class="field-error">{{ $message }}</p>@enderror
+    </fieldset>
+
     <div x-cloak x-show="stage === 'ku'">
         <p class="text-lg font-semibold">{{ __('Current college and major') }}</p>
         <div class="mt-4">@include('student._major-picker')</div>

@@ -12,6 +12,7 @@ use Illuminate\Support\Collection;
  * Deterministic admission checking against stored rules. The AI API never takes part.
  *
  * What is checked, following Kuwait University's published table of aptitude tests and weights:
+ *  - that the college admits the student's high-school stream;
  *  - the minimum high-school percentage to apply, by stream;
  *  - the college's own minimum high-school percentage, where one is published;
  *  - that every aptitude test in the college's equivalent average has a score, and any minimum for it;
@@ -120,8 +121,16 @@ class AdmissionEvaluator
         $school = $in['school_percentage'] ?? null;
         $stream = $in['stream'] ?? null;
 
-        // 1. Minimum to apply, by stream
-        $min = $stream ? (self::generalMinimum()[$stream] ?? null) : null;
+        // 1. The streams the college admits
+        if ($rule->streams && $stream) {
+            $ok = in_array($stream, $rule->streams, true);
+            $failed = $failed || ! $ok;
+            $out['checks'][] = ['label' => __('Academic stream'), 'state' => $ok ? 'ok' : 'fail', 'detail' => self::streamsLabel($rule->streams)];
+        }
+
+        // 2. Minimum to apply, by stream. Some colleges hold every applicant to one stream's minimum.
+        $minStream = $stream ? ($rule->min_as ?? $stream) : null;
+        $min = $minStream ? (self::generalMinimum()[$minStream] ?? null) : null;
         if (! $stream) {
             $out['missing'][] = __('Academic stream');
         }
@@ -132,12 +141,14 @@ class AdmissionEvaluator
             $ok = $school >= $min;
             $failed = $failed || ! $ok;
             $out['checks'][] = ['label' => __('Minimum to apply'), 'state' => $ok ? 'ok' : 'fail',
-                'detail' => __(':stream needs :min or higher. Yours: :mine', ['stream' => __(config("masari.streams.$stream")), 'min' => $pct($min), 'mine' => $pct($school)])];
+                'detail' => $minStream === $stream
+                    ? __(':stream needs :min or higher. Yours: :mine', ['stream' => __(config("masari.streams.$stream")), 'min' => $pct($min), 'mine' => $pct($school)])
+                    : __('This college needs :min or higher from every applicant. Yours: :mine', ['min' => $pct($min), 'mine' => $pct($school)])];
         } else {
             $out['checks'][] = ['label' => __('Minimum to apply'), 'state' => 'unknown', 'detail' => __('Needs your stream and high-school percentage.')];
         }
 
-        // 2. College minimum for the high-school percentage
+        // 3. College minimum for the high-school percentage
         if ($rule->min_school !== null) {
             if ($school === null) {
                 $out['checks'][] = ['label' => __('College minimum'), 'state' => 'unknown', 'detail' => __(':min or higher in the high-school certificate.', ['min' => $pct($rule->min_school)])];
@@ -149,7 +160,7 @@ class AdmissionEvaluator
             }
         }
 
-        // 3. Aptitude tests that count toward the equivalent average
+        // 4. Aptitude tests that count toward the equivalent average
         $sum = 0.0;
         $complete = true;
         foreach ($rule->weights as $key => $weight) {
@@ -182,6 +193,18 @@ class AdmissionEvaluator
         $out['status'] = $failed ? self::NOT_MET : (empty($out['missing']) ? self::MEETS : self::INSUFFICIENT);
 
         return $out;
+    }
+
+    /**
+     * Says which high-school streams a college admits.
+     *
+     * @param  array<int,string>  $streams
+     */
+    public static function streamsLabel(array $streams): string
+    {
+        return count($streams) === 1
+            ? __('Admits :stream graduates only.', ['stream' => __(config('masari.streams.'.$streams[0]))])
+            : __('Admits both science and arts stream graduates.');
     }
 
     /**
@@ -225,7 +248,7 @@ class AdmissionEvaluator
      */
     public function saveResults(User $user, array $in): Collection
     {
-        return Major::with(['college', 'rule'])->orderBy('name_en')->get()->map(fn (Major $m) => $this->saveResult($user, $in, $m));
+        return Major::offered()->with(['college', 'rule'])->orderBy('name_en')->get()->map(fn (Major $m) => $this->saveResult($user, $in, $m));
     }
 
     /**
@@ -255,7 +278,7 @@ class AdmissionEvaluator
     /** @return Collection<int,array> */
     public function evaluateAll(array $in): Collection
     {
-        return Major::with(['college', 'rule'])->orderBy('name_en')->get()
+        return Major::offered()->with(['college', 'rule'])->orderBy('name_en')->get()
             ->map(fn (Major $m) => $this->evaluate($in, $m));
     }
 
@@ -293,9 +316,13 @@ class AdmissionEvaluator
         }
         $pct = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.').'%';
         $general = self::generalMinimum();
-        $minimums = [$stream && isset($general[$stream])
-            ? __('Minimum to apply').': '.__(':stream needs :min or higher.', ['stream' => __(config("masari.streams.$stream")), 'min' => $pct($general[$stream])])
-            : __('Minimum to apply').': '.__('Science :s% · Arts :a%', ['s' => $general['science'], 'a' => $general['arts']])];
+        $minimums = $rule->streams ? [__('Academic stream').': '.self::streamsLabel($rule->streams)] : [];
+        $minimums[] = match (true) {
+            $rule->min_as !== null => __('Minimum to apply').': '.__(':min or higher from every applicant.', ['min' => $pct($general[$rule->min_as])]),
+            $stream && isset($general[$stream]) => __('Minimum to apply').': '.__(':stream needs :min or higher.', ['stream' => __(config("masari.streams.$stream")), 'min' => $pct($general[$stream])]),
+            $rule->streams && count($rule->streams) === 1 => __('Minimum to apply').': '.__(':min or higher.', ['min' => $pct($general[$rule->streams[0]])]),
+            default => __('Minimum to apply').': '.__('Science :s% · Arts :a%', ['s' => $general['science'], 'a' => $general['arts']]),
+        };
         if ($rule->min_school !== null) {
             $minimums[] = __('College minimum').': '.__(':min or higher in the high-school certificate.', ['min' => $pct($rule->min_school)]);
         }

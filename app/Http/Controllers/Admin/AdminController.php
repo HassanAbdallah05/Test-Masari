@@ -83,6 +83,7 @@ class AdminController extends Controller
             'courses' => ['nullable', 'string', 'max:4000'], 'skills' => ['nullable', 'string', 'max:4000'],
             'careers' => ['nullable', 'array'], 'careers.*' => ['exists:careers,id'],
             'verified' => ['nullable', 'boolean'],
+            'review_status' => ['nullable', Rule::in(['pending', 'approved'])], 'is_discontinued' => ['nullable', 'boolean'],
             'transfer_en' => ['nullable', 'string', 'max:3000'], 'transfer_ar' => ['nullable', 'string', 'max:3000'], 'transfer_source' => ['nullable', 'string', 'max:255'],
             'related_subjects' => ['nullable', 'array'], 'related_subjects.*' => [Rule::in(config('masari.subjects'))],
             'related_interests' => ['nullable', 'array'], 'related_interests.*' => [Rule::in(config('masari.interests'))],
@@ -94,6 +95,8 @@ class AdminController extends Controller
 
         $fields = collect($data)->only(['college_id', 'name_en', 'name_ar', 'field_en', 'field_ar', 'summary_en', 'summary_ar', 'overview_en', 'overview_ar', 'transfer_en', 'transfer_ar', 'transfer_source'])->all();
         $fields['is_sample'] = ! $request->boolean('verified');
+        $fields['review_status'] = $data['review_status'] ?? $major?->review_status ?? 'approved';
+        $fields['is_discontinued'] = $request->boolean('is_discontinued');
         $fields['related_subjects'] = array_values($data['related_subjects'] ?? []);
         $fields['related_interests'] = array_values($data['related_interests'] ?? []);
         if ($major) {
@@ -136,7 +139,7 @@ class AdminController extends Controller
             KuRule::publishForMajor($major, $data['rule_cycle'], [
                 'weights' => $weights->all(), 'min_school' => $data['rule_min_school'] ?? null,
                 'min_tests' => collect($data['rule_min_tests'] ?? [])->filter(fn ($v) => $v !== null && (float) $v > 0)->map(fn ($v) => (float) $v)->all() ?: null,
-                'placement_tests' => $major->rule?->placement_tests,
+                'placement_tests' => $major->rule?->placement_tests, 'streams' => $major->rule?->streams, 'min_as' => $major->rule?->min_as,
                 'is_demo' => $demo,
                 'notes_en' => $demo ? 'Demonstration rule used to show how checks work. Not official KU criteria.' : $major->rule?->notes_en,
                 'notes_ar' => $demo ? 'قاعدة تجريبية لتوضيح طريقة الفحص. ليست معايير رسمية لجامعة الكويت.' : $major->rule?->notes_ar,

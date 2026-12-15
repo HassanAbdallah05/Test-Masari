@@ -34,7 +34,7 @@ class ToolsController extends Controller
             'stage' => $typed['stage'] ?? (in_array($user?->education_stage, $stages, true) ? $user->education_stage : 'grade12'),
             'stream' => $typed ? $typed['stream'] : $user?->actual_stream,
             'record' => $typed ? (object) $typed : ($user?->record ?? (object) []),
-            'majors' => Major::with('college')->orderBy('name_en')->get(),
+            'majors' => Major::offered()->with(['college', 'rule'])->orderBy('name_en')->get(),
             'picked' => Major::where('slug', $asked)->orWhere('id', ctype_digit($asked) ? (int) $asked : 0)->value('id'),
             'hasResults' => (bool) $user?->calculatorResults()->where('calculator_type', 'admission')->exists(),
         ]);
@@ -53,7 +53,7 @@ class ToolsController extends Controller
         foreach (AdmissionEvaluator::COMPONENTS as $key => $column) {
             $in[$column] = isset($data[$column]) && $data[$column] !== '' && in_array($key, AdmissionEvaluator::collected(), true) ? (float) $data[$column] : null;
         }
-        $major = Major::with(['college', 'rule'])->findOrFail($data['major_id']);
+        $major = Major::offered()->with(['college', 'rule'])->findOrFail($data['major_id']);
         $user = $request->user()?->isAdmin() === false ? $request->user() : null;
         // Before Grade 12 the scores can only be expected ones, so the result is never kept as an actual one.
         $canSave = $user && AdmissionEvaluator::canSitAptitude($in['stage']);
@@ -179,5 +179,13 @@ class ToolsController extends Controller
         $recommendation->delete();
 
         return redirect()->route('recommendations.history')->with('status', __('Removed from your history.'));
+    }
+
+    /** The student clears their whole recommendation history. Their saved interests are kept. */
+    public function forgetAllRecommendations(Request $request)
+    {
+        $request->user()->recommendations()->get()->each->delete();
+
+        return redirect()->route('recommendations.history')->with('status', __('Recommendation history deleted.'));
     }
 }

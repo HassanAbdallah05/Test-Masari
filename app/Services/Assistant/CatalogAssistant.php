@@ -22,6 +22,8 @@ class CatalogAssistant implements AssistantDriver
         'skills' => ['skill', 'مهار'],
         'compare' => ['compare', 'difference', ' vs ', 'versus', 'قارن', 'مقارن', 'الفرق', 'فرق'],
         'aptitude' => ['aptitude', 'قدرات'],
+        // Signs that a message is about school work in a subject, not about the major of the same name.
+        'schoolwork' => ['exam', 'revis', 'homework', 'quiz', 'lesson', 'stress', 'امتحان', 'مراجع', 'مذاكر', 'واجب', 'درس'],
         'minimum' => ['minimum', 'lowest', 'الحد الادني', 'ادني نسبه', 'اقل نسبه'],
         'recommend' => ['recommend', 'suggest', 'best major', 'suit', 'توصي', 'اقترح', 'انسب', 'يناسبني'],
         'eligible' => ['eligible', 'eligibility', 'can i', 'my chance', 'qualify', 'مؤهل', 'اهليتي', 'هل اقدر', 'هل استطيع', 'هل يمكنني'],
@@ -30,6 +32,7 @@ class CatalogAssistant implements AssistantDriver
         'gpa' => ['gpa', 'المعدل التراكمي'],
         'planning' => ['prerequisite', 'semester', 'study plan', 'plan my', 'study strateg', 'study tip', 'how to study', 'how should i study', 'متطلب سابق', 'متطلبات سابقه', 'الفصل الدراسي', 'خطه دراسيه', 'خطتي', 'استذكار', 'مذاكره', 'كيف ادرس'],
         'greet' => ['hi', 'hello', 'hey', 'help', 'what can you do', 'مرحبا', 'السلام', 'اهلا', 'مساعده', 'ماذا تستطيع'],
+        'help' => ['help', 'what can you do', 'مساعده', 'ماذا تستطيع'],
     ];
 
     public function __construct(private AssistantTools $tools, private AdmissionEvaluator $evaluator) {}
@@ -52,12 +55,14 @@ class CatalogAssistant implements AssistantDriver
         if ($is('planning')) {
             return $this->studyGuidance($user, $majors->first());
         }
-        if ($majors->isNotEmpty()) {
+        // "My physics exam" is school work, not a question about the Physics major, unless it asks for something a major has.
+        $asksAboutMajor = $is('transfer') || $is('requirements') || $is('minimum') || $is('eligible') || $is('aptitude') || $is('courses') || $is('careers') || $is('skills');
+        if ($majors->isNotEmpty() && ($asksAboutMajor || ! $is('schoolwork'))) {
             $major = $majors->first();
 
             return match (true) {
                 $is('transfer') => $this->act('transfer_requirements', fn () => $this->majorTransfer($major)),
-                $is('requirements') || $is('minimum') || $is('eligible') => $this->act('major_requirements', fn () => $this->majorRequirements($major, $user)),
+                $is('requirements') || $is('minimum') || $is('eligible') || $is('aptitude') => $this->act('major_requirements', fn () => $this->majorRequirements($major, $user)),
                 $is('courses') => $this->majorList($major, __('Courses in :major', ['major' => $major->t('name')]), $major->courses->map->t('name')),
                 $is('careers') => $this->act('career_paths', fn () => $this->majorCareers($major)),
                 $is('skills') => $this->majorList($major, __('Skills in :major', ['major' => $major->t('name')]), $major->skills->map->t('name')),
@@ -95,12 +100,14 @@ class CatalogAssistant implements AssistantDriver
                 [['label' => __('Explore majors'), 'url' => route('majors.index')]]);
         }
         if ($is('greet')) {
-            return $this->welcome();
+            // A bare greeting is tagged so an AI service can greet back in its own words; a request for help gets the list.
+            return $this->answer($this->welcome()['text'], [], null, $is('help') ? 'masari' : 'greet');
         }
 
-        $found = $this->search($text);
+        $found = $is('schoolwork') ? collect() : $this->search($text);
         if ($found->isNotEmpty()) {
-            return $this->answer(__('These majors mention what you asked about:'), $found->map(fn ($m) => ['label' => $m->t('name'), 'url' => route('majors.show', $m)])->all());
+            // A loose word match is a guess, tagged so an AI service can answer the question instead.
+            return $this->answer(__('These majors mention what you asked about:'), $found->map(fn ($m) => ['label' => $m->t('name'), 'url' => route('majors.show', $m)])->all(), null, 'search');
         }
 
         return $this->answer(__('I can\'t answer that yet. I can tell you about majors, their courses, admission requirements and careers, or compare two majors. General study help needs the AI service, which is not connected.'), [], null, 'unknown');
@@ -159,11 +166,36 @@ class CatalogAssistant implements AssistantDriver
         return $this->answer(__('Ask me about a major, its courses or admission requirements, a career, or to compare two majors.'));
     }
 
+    /** Tagged 'overview' so an AI service can answer the student's actual question from the major's facts. */
     private function majorOverview(Major $major): array
     {
         return $this->answer(
             $major->t('name').' · '.$major->college->t('name')."\n".($major->t('overview') ?: $major->t('summary')),
-            [['label' => __('View details'), 'url' => route('majors.show', $major)]]);
+            [['label' => __('View details'), 'url' => route('majors.show', $major)]], null, 'overview');
+    }
+
+    /**
+     * Masari's checked facts about the major a message names, for an AI service to answer from,
+     * or null when no major is named.
+     */
+    public function facts(string $message): ?string
+    {
+        $major = $this->matchMajors(' '.$this->normalize($message).' ')->first();
+        if (! $major) {
+            return null;
+        }
+        $major->loadMissing(['college', 'courses', 'careers', 'skills']);
+        $list = fn (Collection $items) => $items->isEmpty() ? __('Not yet available') : $items->join(__(', '));
+
+        return implode("\n", array_filter([
+            'Major: '.$major->name_en.' ('.$major->name_ar.'), '.$major->college->name_en,
+            'Overview: '.($major->overview_en ?: $major->summary_en),
+            'Admission requirements'.($major->rule ? ' ('.$major->rule->cycle.')' : '').":\n".($this->tools->requirements($major) ?? 'No verified rule is stored yet.'),
+            $major->transfer_en ? 'Transfer requirements: '.$major->transfer_en : null,
+            'Courses: '.$list($major->courses->pluck('name_en')),
+            'Careers: '.$list($major->careers->pluck('title_en')),
+            'Skills: '.$list($major->skills->pluck('name_en')),
+        ]));
     }
 
     private function majorRequirements(Major $major, ?User $user): array
@@ -189,9 +221,10 @@ class CatalogAssistant implements AssistantDriver
 
     private function majorList(Major $major, string $title, Collection $items): array
     {
+        // With nothing listed yet, the question is tagged so an AI service can answer it from the major's other facts.
         $body = $items->isEmpty() ? __('Not yet available') : $items->map(fn ($i) => '• '.$i)->join("\n");
 
-        return $this->answer($title."\n".$body, [['label' => __('View details'), 'url' => route('majors.show', $major)]]);
+        return $this->answer($title."\n".$body, [['label' => __('View details'), 'url' => route('majors.show', $major)]], null, $items->isEmpty() ? 'overview' : 'masari');
     }
 
     private function majorCareers(Major $major): array
@@ -318,7 +351,7 @@ class CatalogAssistant implements AssistantDriver
     private function search(string $text): Collection
     {
         $tokens = collect(explode(' ', trim($text)))->filter(fn ($t) => mb_strlen($t) >= 4)
-            ->reject(fn ($t) => in_array($t, ['what', 'which', 'about', 'tell', 'know', 'want', 'like', 'with', 'that', 'this', 'have', 'does', 'اريد', 'ماهو', 'ماهي', 'هذا', 'هذه'], true));
+            ->reject(fn ($t) => in_array($t, ['what', 'which', 'about', 'tell', 'know', 'want', 'like', 'with', 'that', 'this', 'have', 'does', 'from', 'explain', 'please', 'could', 'would', 'give', 'show', 'mean', 'means', 'define', 'اريد', 'ماهو', 'ماهي', 'هذا', 'هذه'], true));
         if ($tokens->isEmpty()) {
             return collect();
         }

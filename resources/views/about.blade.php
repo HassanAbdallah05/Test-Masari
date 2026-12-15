@@ -13,10 +13,10 @@
 
         <section class="card" id="sources">
             <h2 class="text-lg font-semibold">{{ __('Sources') }}</h2>
-            <p class="mt-2 text-sm text-deep">{{ __('Admission weights, minimums and test eligibility come from these publications. Majors, careers and descriptions are still sample records.') }}</p>
+            <p class="mt-2 text-sm text-deep">{{ __('Colleges, majors, admission weights, minimums and test rules come from these Kuwait University publications. Careers, course lists and skills are still sample records.') }}</p>
             <ul class="mt-4 space-y-3 text-sm">
-                @foreach (array_merge(config('masari.sources'), [config('masari.gpa.source')]) as $src)
-                    <li><a href="{{ $src['url'] }}" class="link font-medium" target="_blank" rel="noopener" dir="ltr">{{ $src['title'] }}</a><span class="block text-muted">{{ $src['publisher'] }}</span></li>
+                @foreach (array_merge(array_values(config('masari.documents')), config('masari.sources'), [config('masari.gpa.source')]) as $src)
+                    <li>@if ($src['url'])<a href="{{ $src['url'] }}" class="link font-medium" target="_blank" rel="noopener" dir="ltr">{{ $src['title'] }}</a>@else<span class="font-medium" dir="ltr">{{ $src['title'] }}</span>@endif<span class="block text-muted">{{ $src['publisher'] }}</span></li>
                 @endforeach
             </ul>
         </section>

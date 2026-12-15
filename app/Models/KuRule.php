@@ -63,6 +63,22 @@ class KuRule extends Model
         return $this->rule_definition['placement_tests'] ?? null;
     }
 
+    /**
+     * The high-school streams the college admits. Null means the rule does not say.
+     *
+     * @return array<int,string>|null
+     */
+    public function getStreamsAttribute(): ?array
+    {
+        return $this->rule_definition['streams'] ?? null;
+    }
+
+    /** The stream whose minimum to apply every applicant must reach, where the college sets one for all. */
+    public function getMinAsAttribute(): ?string
+    {
+        return $this->rule_definition['min_as'] ?? null;
+    }
+
     public function getNotesEnAttribute(): ?string
     {
         return $this->rule_definition['notes_en'] ?? null;
@@ -87,7 +103,7 @@ class KuRule extends Model
     /** Where the rule comes from: the link of its first source, or that source's title. */
     public function getSourceAttribute(): ?string
     {
-        $source = $this->sources->first();
+        $source = $this->sources->first(fn (KuSource $source) => filled($source->public_url)) ?? $this->sources->first();
 
         return $source?->public_url ?: $source?->title;
     }
@@ -102,12 +118,13 @@ class KuRule extends Model
      * Publishes an admission rule for a major. When it differs from the current one, a new version
      * is saved and the current one is kept as superseded; an identical rule changes nothing.
      *
-     * @param  array<string,mixed>  $definition  weights, min_school, min_tests, placement_tests, notes_en, notes_ar, is_demo
+     * @param  array<string,mixed>  $definition  weights, min_school, min_tests, placement_tests, streams, min_as, notes_en, notes_ar, is_demo
      */
     public static function publishForMajor(Major $major, string $year, array $definition, ?string $source = null, ?User $approver = null): self
     {
         $definition = ['weights' => $definition['weights'] ?? [], 'min_school' => $definition['min_school'] ?? null, 'min_tests' => $definition['min_tests'] ?? null,
-            'placement_tests' => $definition['placement_tests'] ?? null, 'notes_en' => $definition['notes_en'] ?? null, 'notes_ar' => $definition['notes_ar'] ?? null,
+            'placement_tests' => $definition['placement_tests'] ?? null, 'streams' => $definition['streams'] ?? null, 'min_as' => $definition['min_as'] ?? null,
+            'notes_en' => $definition['notes_en'] ?? null, 'notes_ar' => $definition['notes_ar'] ?? null,
             'is_demo' => (bool) ($definition['is_demo'] ?? false)];
         $current = $major->rule()->first();
         if ($current && $current->academic_year === $year && $current->rule_definition == $definition) {

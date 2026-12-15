@@ -15,8 +15,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 /**
- * Sample records that demonstrate the interface. Nothing here is verified
- * Kuwait University data: majors are flagged is_sample and rules is_demo.
+ * Sample records that demonstrate the interface: the majors written here are flagged is_sample.
+ * Verified Kuwait University colleges, majors and admission rules come from KuCatalogSeeder.
  */
 class DatabaseSeeder extends Seeder
 {
@@ -106,6 +106,9 @@ class DatabaseSeeder extends Seeder
                 $mapping->save();
             }
         }
+
+        // The rest of Kuwait University's colleges and majors, with their admission rules, from the university's guides.
+        $this->call(KuCatalogSeeder::class);
 
         // Sample tags linking majors to school subjects and interest areas (used by Quick Discovery).
         foreach ([
@@ -243,15 +246,14 @@ class DatabaseSeeder extends Seeder
 
     private function colleges(): array
     {
-        // Weights as published by Kuwait University for 2026/2027.
-        $noAverage = ['Admission is by high-school percentage. Aptitude tests are for placement only.', 'القبول حسب نسبة الثانوية. اختبارات القدرات لتحديد المستوى فقط.'];
-        $sci = ['weights' => ['school' => 1.0], 'placement_tests' => ['english', 'math', 'chemistry', 'arabic'], 'notes_en' => $noAverage[0], 'notes_ar' => $noAverage[1]];
-        $law = ['weights' => ['school' => 1.0], 'notes_en' => 'Admission is by high-school percentage. No aptitude test is required.', 'notes_ar' => 'القبول حسب نسبة الثانوية. لا يشترط اختبار قدرات.'];
-        $eng = ['weights' => ['school' => 0.65, 'english' => 0.15, 'math' => 0.20], 'min_school' => 80.0, 'placement_tests' => ['chemistry']];
-        $bus = ['weights' => ['school' => 0.70, 'english' => 0.15, 'math' => 0.15], 'min_tests' => ['english' => 40]];
-        $artEnglish = ['weights' => ['school' => 0.85, 'english' => 0.15]];
-        $art = ['weights' => ['school' => 0.85, 'arabic' => 0.15]];
-        $soc = ['weights' => ['school' => 0.90, 'arabic' => 0.10]];
+        // Admission rules as published by Kuwait University for 2026/2027.
+        $sci = KuCatalogSeeder::RULES['science'];
+        $law = KuCatalogSeeder::RULES['law'];
+        $eng = KuCatalogSeeder::RULES['engineering'];
+        $bus = KuCatalogSeeder::RULES['business'];
+        $artEnglish = KuCatalogSeeder::RULES['arts_english'];
+        $art = KuCatalogSeeder::RULES['arts'];
+        $soc = KuCatalogSeeder::RULES['social'];
 
         return [
             ['en' => 'College of Science', 'ar' => 'كلية العلوم',

@@ -33,6 +33,15 @@ $linked = old('careers', $major->exists ? $major->careers->pluck('id')->all() : 
             </div>
         @endforeach
         <label class="flex min-h-11 items-center gap-2.5 text-sm font-medium"><input type="checkbox" name="verified" value="1" class="h-4 w-4 accent-iris" @checked(old('verified', $major->exists && ! $major->is_sample))>{{ __('This record has been verified against a Kuwait University source') }}</label>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div><label class="label" for="review_status">{{ __('Review status') }}</label>
+                <select id="review_status" name="review_status" class="field">
+                    @foreach (['approved' => __('Approved'), 'pending' => __('Pending review')] as $value => $label)<option value="{{ $value }}" @selected(old('review_status', $major->review_status ?? 'approved') === $value)>{{ $label }}</option>@endforeach
+                </select>
+                <p class="hint mt-1">{{ __('Students see a major only once it is approved.') }}</p>
+            </div>
+        </div>
+        <label class="flex min-h-11 items-center gap-2.5 text-sm font-medium"><input type="checkbox" name="is_discontinued" value="1" class="h-4 w-4 accent-iris" @checked(old('is_discontinued', $major->is_discontinued))>{{ __('Kuwait University no longer offers this major') }}</label>
     </section>
 
     <section class="card">

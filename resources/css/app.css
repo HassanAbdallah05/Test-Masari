@@ -1,3 +1,4 @@
+@import '@fontsource-variable/alexandria';
 @import '@fontsource-variable/dm-sans';
 @import '@fontsource/ibm-plex-sans-arabic/400.css';
 @import '@fontsource/ibm-plex-sans-arabic/600.css';
@@ -7,13 +8,14 @@
 @source '../views';
 @source '../../app';
 
-/* Tokens from DESIGN.md. Hurme Geometric Sans is substituted with DM Sans; Arabic uses IBM Plex Sans Arabic. */
+/* Headings are set in Alexandria, which draws Latin and Arabic in one style. Text is DM Sans; Arabic text is IBM Plex Sans Arabic. */
 @theme inline {
     /* Box outlines: a step darker than divider lines, so cards and tables still show on a projector. */
     --color-edge: color-mix(in srgb, var(--color-line) 55%, var(--color-fog));
 }
 
 @theme {
+    --font-display: 'Alexandria Variable', 'DM Sans Variable', 'IBM Plex Sans Arabic', system-ui, sans-serif;
     --font-sans: 'DM Sans Variable', 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans Arabic', Tahoma, sans-serif;
 
     /* Masari brand: blue for primary actions, teal for progress, navy for headings and the logo tile.
@@ -95,7 +97,10 @@
     /* One wash for every theme: the theme's tint across the top, fading into the canvas. */
     body { background-image: linear-gradient(180deg, var(--page-tint) 0, transparent 560px); background-repeat: no-repeat; background-attachment: fixed; }
     body { @apply bg-canvas text-ink antialiased; font-size: 16px; line-height: 24px; }
-    h1, h2, h3 { @apply font-semibold text-ink; text-wrap: balance; }
+    h1, h2, h3, .h-hero, .h-display, .h-page, .h-section { font-family: var(--font-display); }
+    h1, h2, h3 { @apply font-bold text-ink; text-wrap: balance; letter-spacing: -0.02em; }
+    /* Arabic letters join, so they are never tracked. */
+    [dir='rtl'] :is(h1, h2, h3, .h-hero, .h-display) { letter-spacing: 0; }
     p { text-wrap: pretty; }
     :focus-visible { outline: 2px solid var(--color-iris); outline-offset: 2px; border-radius: 4px; }
     [x-cloak] { display: none !important; }
@@ -135,30 +140,40 @@
     .wrap-read { @apply max-w-[800px]; }
     .wrap-narrow { @apply max-w-[640px]; }
 
-    .h-display { @apply text-[32px] leading-[41px] font-semibold tracking-tight sm:text-[44px] sm:leading-[55px]; }
-    .h-page { @apply text-2xl leading-8 font-semibold sm:text-[32px] sm:leading-[41px]; }
-    .h-section { @apply text-xl leading-7 font-semibold sm:text-2xl sm:leading-8; }
+    .h-display { @apply text-[34px] leading-[40px] font-extrabold sm:text-[48px] sm:leading-[54px]; letter-spacing: -0.03em; }
+    /* The landing page headline: the heaviest weight, set tight. */
+    .h-hero { @apply font-black text-ink; font-size: clamp(2.5rem, 6.2vw, 4.75rem); line-height: 1.05; letter-spacing: -0.045em; text-wrap: balance; }
+    [dir='rtl'] .h-hero { font-size: clamp(2.5rem, 5.6vw, 4.25rem); line-height: 1.35; }
+    .h-page { @apply text-2xl leading-8 font-extrabold sm:text-[32px] sm:leading-[41px]; letter-spacing: -0.02em; }
+    .h-section { @apply text-xl leading-7 font-bold sm:text-2xl sm:leading-8; }
     .lead { @apply text-muted sm:text-lg sm:leading-7; }
 
+    /* Buttons are pills that sit on a solid edge: they rise a step under the pointer and press down on a click. */
     .btn {
-        @apply inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-control px-4 text-[15px] font-semibold whitespace-nowrap select-none;
-        transition: background-color .15s, color .15s, box-shadow .15s, transform .15s, border-color .15s;
+        --edge: transparent;
+        @apply inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap select-none;
+        box-shadow: 0 3px 0 var(--edge);
+        transition: background-color .15s, color .15s, border-color .15s, box-shadow .12s ease, transform .12s ease;
     }
-    .btn:hover:not(:disabled) { transform: translateY(-1px); }
-    .btn:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 0 var(--edge); }
+    .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
     .btn:disabled { @apply cursor-not-allowed opacity-50; }
-    .btn-primary { @apply bg-iris text-white shadow-sm hover:bg-iris-deep hover:shadow-md; }
+    .btn-primary { @apply bg-iris text-white; --edge: color-mix(in srgb, var(--color-iris) 62%, #000); }
+    .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--color-iris) 90%, #fff); }
     .btn-outline { @apply border border-iris bg-transparent text-iris hover:bg-lilac; }
     .btn-quiet { @apply text-ink hover:bg-lilac hover:text-iris; }
-    .btn-white { @apply border border-line bg-surface text-ink hover:border-iris hover:text-iris; }
-    .btn-danger { @apply border border-bad/40 bg-surface text-bad hover:bg-bad-bg; }
-    .btn-sm { @apply h-9 px-3 text-sm; }
+    .btn-white { @apply border border-line bg-surface text-ink hover:border-iris hover:text-iris; --edge: var(--color-edge); }
+    .btn-danger { @apply border border-bad/40 bg-surface text-bad hover:bg-bad-bg; --edge: color-mix(in srgb, var(--color-bad) 30%, var(--color-line)); }
+    .btn-lg { @apply h-14 px-7 text-[17px] font-bold; box-shadow: 0 4px 0 var(--edge); }
+    .btn-lg:hover:not(:disabled) { box-shadow: 0 5px 0 var(--edge); }
+    .btn-sm { @apply h-9 px-4 text-sm; box-shadow: 0 2px 0 var(--edge); }
+    .btn-sm:hover:not(:disabled) { box-shadow: 0 3px 0 var(--edge); }
 
     .link { @apply text-iris underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current; }
 
     .card { @apply rounded-card border-2 border-edge bg-surface p-5 sm:p-6; }
     .card-link { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
-    .card-link:hover { @apply shadow-md; transform: translateY(-3px); border-color: color-mix(in srgb, var(--color-iris) 45%, var(--color-line)); }
+    .card-link:hover { @apply shadow-md; transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-iris) 45%, var(--color-line)); }
     /* The major already chosen while a comparison is being set up. */
     .card-picked { border-color: var(--color-iris); box-shadow: inset 0 0 0 1px var(--color-iris); background: color-mix(in srgb, var(--color-iris) 6%, var(--color-surface)); }
 
@@ -221,9 +236,11 @@
     .tile input:checked + div { @apply border-iris bg-lilac text-iris-deep; box-shadow: inset 0 0 0 1px var(--color-iris); }
     .tile input:focus-visible + div { outline: 2px solid var(--color-iris); outline-offset: 2px; }
 
-    .nav-link { @apply relative inline-flex h-10 items-center rounded-control px-3 text-sm text-ink transition-colors hover:bg-canvas hover:text-iris; }
-    .nav-link[aria-current='page'] { @apply font-semibold text-iris; }
-    .nav-link[aria-current='page']::after { content: ''; @apply absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-iris; }
+    /* Navigation links are pills. The pointer tints one; the open page stays filled. */
+    .nav-link { @apply relative inline-flex h-9 items-center rounded-full px-3.5 text-sm font-medium text-deep; transition: background-color .15s, color .15s, transform .12s; }
+    .nav-link:hover { @apply bg-lilac text-iris-deep; }
+    .nav-link:active { transform: scale(.96); }
+    .nav-link[aria-current='page'] { @apply bg-ink font-semibold text-surface; }
 
     /* A list of rows the student can open: the row under the pointer is marked. */
     .rows { @apply divide-y divide-line rounded-card border border-line bg-surface; }
@@ -319,6 +336,34 @@
     .agent-face { @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lilac; }
     .agent-bubble { @apply min-w-0 rounded-card rounded-ss-[4px] bg-lilac px-4 py-3 text-lg leading-7 font-semibold text-ink sm:text-xl; }
 
+    /* The way back to the chat: one small pill in the bottom corner, above the phone tab bar. */
+    .back-chat {
+        position: fixed; inset-inline-start: 16px; bottom: 20px; z-index: 35;
+        display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 9999px;
+        background: var(--color-iris); color: #fff;
+        box-shadow: 0 3px 0 color-mix(in srgb, var(--color-iris) 62%, #000), 0 10px 22px -10px rgba(15, 23, 42, .55);
+    }
+    .back-chat > * { display: inline-flex; align-items: center; justify-content: center; height: 36px; border-radius: 9999px; transition: background-color .15s, transform .12s; }
+    .back-chat a { gap: 6px; padding-inline: 12px 14px; font-size: 14px; font-weight: 600; }
+    .back-chat button { width: 36px; cursor: pointer; opacity: .85; }
+    .back-chat > :hover { background: rgba(255, 255, 255, .16); opacity: 1; }
+    .back-chat > :active { transform: scale(.95); }
+    :is([data-theme='night'], [data-theme='dusk']) .back-chat { color: #0b1120; }
+    :is([data-theme='night'], [data-theme='dusk']) .back-chat > :hover { background: rgba(11, 17, 32, .12); }
+    @media (max-width: 1023px) { .back-chat { inset-inline-start: 12px; bottom: calc(60px + 12px + env(safe-area-inset-bottom)); } }
+
+    /* A formatted reply in the chat: paragraphs, lists, bold terms and code. */
+    .reply > * + * { margin-top: .75rem; }
+    .reply ul, .reply ol { padding-inline-start: 1.4rem; }
+    .reply ul { list-style: disc; }
+    .reply ol { list-style: decimal; }
+    .reply li + li { margin-top: .3rem; }
+    .reply li::marker { color: var(--color-iris); }
+    .reply strong { font-weight: 700; color: var(--color-ink); }
+    .reply code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; padding: .1em .35em; border-radius: 6px; background: var(--color-lilac); }
+    .reply pre { overflow-x: auto; padding: .85rem 1rem; border-radius: var(--radius-control); border: 1px solid var(--color-line); background: var(--color-canvas); font-size: 14px; line-height: 22px; direction: ltr; text-align: left; }
+    .reply pre code { padding: 0; background: none; font-size: inherit; }
+
     /* The mascot is docked in the corner and never moves. */
     .mascot-dock { position: fixed; inset-inline-end: 16px; bottom: 14px; z-index: 30; display: flex; align-items: flex-end; gap: 8px; pointer-events: none; }
     .mascot-dock > * { pointer-events: auto; }
@@ -354,6 +399,60 @@
     :is([data-theme='night'], [data-theme='dusk']) .feature:hover :is(.feature-icon, .feature-go) { color: #0f172a; }
     @media (prefers-reduced-motion: reduce) { .feature, .feature-icon, .feature-go { transition: none; } .feature:hover, .feature:hover .feature-icon, .feature:hover .feature-go { transform: none; } }
 
+
+
+    /* ── Landing page ─────────────────────────────────────────────────── */
+    /* The hero fills the first screen together with the facts band under it. */
+    .hero { @apply grid items-center gap-10 py-10 lg:grid-cols-[1.05fr_1fr] lg:py-0; }
+    @media (min-width: 1024px) { .hero { min-height: calc(100dvh - 64px - 132px); } }
+    .hero-accent { color: var(--color-iris); }
+    /* A board of squares; the filled ones are Masari's tools. Each one pops in once, then lifts under the pointer. */
+    .board { @apply mx-auto grid w-full max-w-[520px] grid-cols-6 gap-2.5 sm:gap-3.5; }
+    .board > * { @apply flex aspect-square items-center justify-center rounded-[22%]; }
+    .board > span { border: 1.5px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 55%, transparent); }
+    .board > a {
+        --a: var(--color-iris);
+        color: #fff; background: var(--a);
+        box-shadow: 0 3px 0 color-mix(in srgb, var(--a) 62%, #000), 0 10px 18px -10px var(--a);
+        animation: board-in .5s cubic-bezier(.2, .9, .3, 1.25) both; animation-delay: calc(var(--i, 0) * 45ms + 120ms);
+        transition: transform .16s ease, box-shadow .16s ease;
+    }
+    .board > a svg { width: 46%; height: 46%; }
+    .board > a:hover { transform: translateY(-4px); box-shadow: 0 7px 0 color-mix(in srgb, var(--a) 62%, #000), 0 18px 22px -12px var(--a); }
+    .board > a:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--a) 62%, #000); }
+    .board > a.is-light { color: var(--a); background: var(--color-surface); box-shadow: 0 3px 0 var(--color-edge), 0 10px 18px -12px rgba(15, 23, 42, .35); }
+    .board > a.is-light:hover { box-shadow: 0 7px 0 var(--color-edge), 0 18px 22px -12px rgba(15, 23, 42, .35); }
+    :is([data-theme='night'], [data-theme='dusk']) .board > a:not(.is-light) { color: #0b1120; }
+    @keyframes board-in { from { opacity: 0; scale: .5; } to { opacity: 1; scale: 1; } }
+    .hero-text > * { animation: page-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+    .hero-text > :nth-child(2) { animation-delay: 70ms; }
+    .hero-text > :nth-child(3) { animation-delay: 140ms; }
+
+    /* The brand band: three facts in white on the accent colour. */
+    .band { @apply grid gap-x-8 gap-y-3 rounded-feature px-6 py-5 text-white sm:grid-cols-3 sm:px-8; background: var(--color-iris); box-shadow: 0 4px 0 color-mix(in srgb, var(--color-iris) 62%, #000); }
+    .band strong { @apply block text-2xl leading-8 font-extrabold; font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+    .band span { @apply text-sm leading-5; opacity: .88; }
+    :is([data-theme='night'], [data-theme='dusk']) .band { color: #0b1120; }
+
+    /* A tab strip in one track: the open tab is a white pill. */
+    .seg { @apply inline-flex gap-1 rounded-full p-1; background: color-mix(in srgb, var(--color-line) 60%, transparent); }
+    .seg button { @apply h-9 cursor-pointer rounded-full px-4 text-sm font-semibold text-muted; transition: background-color .15s, color .15s, box-shadow .15s; }
+    .seg button:hover { @apply text-ink; }
+    .seg button[aria-selected='true'] { @apply bg-surface text-ink shadow-sm; }
+
+    /* A gallery card: a framed preview of the real screen, then its name and one line. */
+    .shot { @apply relative flex flex-col overflow-hidden rounded-card border-2 border-edge bg-surface; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+    .shot:hover { @apply shadow-md; transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-iris) 45%, var(--color-line)); }
+    .shot-view { @apply flex h-48 flex-col justify-center gap-2 overflow-hidden border-b border-line px-5 text-sm; background: color-mix(in srgb, var(--color-lilac) 55%, var(--color-surface)); }
+    .shot-view > * { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+    .shot:hover .shot-view > * { transform: translateY(-2px); }
+    .shot:hover .shot-view > :nth-child(2) { transition-delay: 40ms; }
+    .shot:hover .shot-view > :nth-child(3) { transition-delay: 80ms; }
+    .shot-row { @apply flex items-center gap-2.5 rounded-control border border-line bg-surface px-3 py-2 text-deep; }
+    .say { @apply max-w-[85%] rounded-card px-3.5 py-2 leading-5; }
+    .say-me { @apply self-end rounded-ee-[4px] bg-iris text-white; }
+    .say-it { @apply self-start rounded-ss-[4px] border border-line bg-surface text-deep; }
+    :is([data-theme='night'], [data-theme='dusk']) .say-me { color: #0b1120; }
 
     /* Tabs inside a page: text with a line under the open one. */
     /* A suggestion to tap: lifts and takes the accent colour under the pointer. */

@@ -76,6 +76,8 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::delete('/settings/account', [StudentController::class, 'deleteAccount'])->name('settings.delete');
 
     Route::get('/chat', [CompanionController::class, 'chat'])->name('chat');
+    Route::get('/chat/history', [CompanionController::class, 'history'])->name('chat.history');
+    Route::delete('/chat/history', [CompanionController::class, 'forgetAll'])->name('chat.forget-all');
     Route::get('/chat/{chat}', [CompanionController::class, 'open'])->name('chat.open');
     Route::delete('/chat/{chat}', [CompanionController::class, 'forget'])->name('chat.forget');
     Route::post('/chat/messages/{message}/report', [CompanionController::class, 'report'])->name('chat.report');
@@ -90,6 +92,7 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::get('/recommendations', [ToolsController::class, 'recommendations'])->name('recommendations');
     Route::post('/recommendations', [ToolsController::class, 'recommendFromSaved'])->middleware('throttle:generate')->name('recommendations.saved');
     Route::get('/recommendations/history', [ToolsController::class, 'recommendationHistory'])->name('recommendations.history');
+    Route::delete('/recommendations/history', [ToolsController::class, 'forgetAllRecommendations'])->name('recommendations.forget-all');
     Route::delete('/recommendations/{recommendation}', [ToolsController::class, 'forgetRecommendation'])->name('recommendations.forget');
 });
 

@@ -1,0 +1,1140 @@
+{
+ "colleges": [
+  {
+   "name_en": "College of Law",
+   "name_ar": "كلية الحقوق",
+   "description_en": "The College of Law teaches law over four years under a yearly system and awards a bachelor's degree (Licence) in Law. Fourth-year students train one day a week in a ministry or institution. It also offers three master's programmes.",
+   "description_ar": "تدرّس كلية الحقوق القانون على مدى أربع سنوات وفق النظام السنوي وتمنح الإجازة الجامعية في الحقوق. يتدرب طلبة السنة الرابعة يوماً في الأسبوع في إحدى الوزارات أو المؤسسات، وتقدم الكلية أيضاً ثلاثة برامج ماجستير.",
+   "majors": [
+    {
+     "slug": "law",
+     "name_en": "Law",
+     "name_ar": "الحقوق",
+     "field_en": "Law",
+     "field_ar": "القانون",
+     "rule": "law"
+    }
+   ]
+  },
+  {
+   "name_en": "College of Arts",
+   "name_ar": "كلية الآداب",
+   "description_en": "The College of Arts opened in 1966 as one of the first colleges of Kuwait University. It awards the Bachelor of Arts (BA) in Arabic, English, History, Philosophy, Mass Communication, and French Language and Culture.",
+   "description_ar": "افتُتحت كلية الآداب عام 1966 وهي من أوائل كليات جامعة الكويت. تمنح درجة البكالوريوس في الآداب في تخصصات اللغة العربية واللغة الإنجليزية والتاريخ والفلسفة والإعلام واللغة الفرنسية وثقافاتها.",
+   "majors": [
+    {
+     "slug": "arabic-language-and-literature",
+     "name_en": "Arabic Language and Literature",
+     "name_ar": "اللغة العربية وآدابها",
+     "field_en": "Languages",
+     "field_ar": "اللغات",
+     "rule": "arts",
+     "summary_en": "Students study the Arabic language, its grammar, literature and criticism, and build strong reading, writing, listening and speaking skills.",
+     "summary_ar": "يدرس الطالب اللغة العربية ونحوها وأدبها ونقدها، وينمّي مهارات القراءة والكتابة والاستماع والمحادثة.",
+     "overview_en": "The department was founded in 1966/67. The programme develops language communication skills and analytical thinking. Students choose a minor inside the department, either in language and grammar or in literature and criticism, and can also take a supporting specialisation from outside the department. Job titles listed for graduates include junior language proofreader, junior text reviewer, junior text censor, language researcher and language content writer.",
+     "overview_ar": "نشأ القسم عام 1966/67. ينمّي البرنامج مهارات الاتصال اللغوي والتفكير التحليلي. يختار الطالب تخصصاً فرعياً من داخل القسم، إما في اللغة والنحو أو في النقد والأدب، ويمكنه كذلك اختيار تخصص مساند من خارج القسم. من المسميات الوظيفية لخريجي القسم: مصحح لغوي مبتدئ، مراجع نصوص مبتدئ، رقيب نصوص مبتدئ، باحث لغوي، وكاتب محتوى لغوي."
+    },
+    {
+     "slug": "english-language-and-literature",
+     "name_en": "English Language and Literature",
+     "name_ar": "اللغة الإنجليزية وآدابها",
+     "field_en": "Languages",
+     "field_ar": "اللغات",
+     "rule": "arts_english"
+    },
+    {
+     "slug": "history-and-archaeology",
+     "name_en": "History and Archaeology",
+     "name_ar": "التاريخ والآثار",
+     "field_en": "Humanities",
+     "field_ar": "العلوم الإنسانية",
+     "rule": "arts",
+     "summary_en": "Students study the history of Kuwait and the world in ancient, medieval and modern times, with archaeology offered as a supporting specialisation.",
+     "summary_ar": "يدرس الطالب تاريخ الكويت والعالم في العصور القديمة والوسيطة والحديثة، مع إمكانية دراسة الآثار كتخصص مساند.",
+     "overview_en": "Courses cover ancient civilisations such as Egypt, Mesopotamia, the Arabian Peninsula and Gulf, Greece and Rome, then Islamic history and medieval Europe, then the modern and contemporary history of the Arabs, the Gulf and Kuwait and other regions of the world. Students also take a course in historical research methods and complete a graduation research project. Graduates can continue to postgraduate study or work in cultural fields. Those who take the archaeology track gain field experience in excavations, museums and classifying antiquities.",
+     "overview_ar": "تغطي المقررات الحضارات القديمة مثل مصر وبلاد النهرين وشبه الجزيرة والخليج العربيين واليونان والرومان، ثم التاريخ الإسلامي وتاريخ أوروبا الوسيط، ثم التاريخ الحديث والمعاصر للعرب والخليج والكويت ومناطق أخرى من العالم. يدرس الطالب كذلك مقرراً في منهج البحث التاريخي وينجز مشروع بحث التخرج. يمكن للخريج استكمال الدراسات العليا أو العمل في المجالات الثقافية. ويكتسب دارسو شعبة الآثار المساندة خبرة ميدانية في الحفريات والمتاحف وتصنيف الآثار."
+    },
+    {
+     "slug": "philosophy",
+     "name_en": "Philosophy",
+     "name_ar": "الفلسفة",
+     "field_en": "Humanities",
+     "field_ar": "العلوم الإنسانية",
+     "rule": "arts",
+     "summary_en": "Students study philosophical concepts and theories and the history of thought, and develop analytical, critical and independent thinking.",
+     "summary_ar": "يدرس الطالب المفاهيم والنظريات الفلسفية وتاريخ الفكر، وينمّي مهارات التحليل والنقد والتفكير المستقل.",
+     "overview_en": "The department was founded with the university in 1966/67. The programme covers both the historical side of philosophy and its topics, and one of the department's aims is the study of Islamic philosophy and its relation to other philosophies. It aims to build skills in analysis, criticism and combining ideas. Expected work fields are teaching in the Ministry of Education and working in cultural centres, such as the sectors of the National Council for Culture, Arts and Letters.",
+     "overview_ar": "تأسس القسم مع بداية الجامعة عام 1966/67. يشمل البرنامج الجانب التاريخي للفلسفة وجانبها الموضوعي، ومن أهداف القسم دراسة الفلسفة الإسلامية وعلاقتها بالفلسفات الأخرى. ويهدف إلى تنمية مهارات التحليل والنقد والجمع بين الأفكار. مجالات العمل المتوقعة هي التدريس في وزارة التربية والعمل في المراكز الثقافية، مثل قطاعات المجلس الوطني للثقافة والفنون والآداب."
+    },
+    {
+     "slug": "mass-communication",
+     "name_en": "Mass Communication",
+     "name_ar": "الإعلام",
+     "field_en": "Media",
+     "field_ar": "الإعلام",
+     "rule": "arts"
+    },
+    {
+     "slug": "french-language-and-culture",
+     "name_en": "French Language and Culture",
+     "name_ar": "اللغة الفرنسية وثقافتها",
+     "field_en": "Languages",
+     "field_ar": "اللغات",
+     "rule": "arts_french",
+     "summary_en": "Students study the French language, French and Francophone literature and culture, and translation skills.",
+     "summary_ar": "يدرس الطالب اللغة الفرنسية والأدب والثقافة الفرنسية والفرانكوفونية ومهارات الترجمة.",
+     "overview_en": "The programme offers courses in French language and linguistics, French, Francophone and comparative literature, culture, criticism, history, philosophy, politics and the arts, along with language skills and translation. Study mixes theory with practical work in language labs. Students can choose a supporting specialisation in translation or from other departments. Graduates can work in administrative, legal, educational and banking sectors, in scientific and cultural research, and in translation.",
+     "overview_ar": "يقدم البرنامج مقررات في اللغة الفرنسية وعلومها، والأدب الفرنسي والفرانكوفوني والمقارن، والثقافة والنقد والتاريخ والفلسفة والسياسة والفنون، إضافة إلى المهارات اللغوية والترجمة. تجمع الدراسة بين الجانب النظري والتطبيق العملي في المختبرات اللغوية. يمكن للطالب اختيار تخصص مساند في الترجمة أو من أقسام أخرى. يعمل الخريج في القطاعات الإدارية والقانونية والتربوية والبنكية، وفي البحث العلمي والثقافي، وفي الترجمة."
+    }
+   ]
+  },
+  {
+   "name_en": "College of Science",
+   "name_ar": "كلية العلوم",
+   "description_en": "The College of Science offers bachelor's programmes in mathematical and natural sciences, such as mathematics, chemistry, physics, earth sciences, statistics, computer science and marine science, and in biological sciences.",
+   "description_ar": "تقدم كلية العلوم برامج بكالوريوس في العلوم الرياضية والطبيعية، مثل الرياضيات والكيمياء والفيزياء وعلوم الأرض والإحصاء وعلوم الحاسوب وعلوم البحار، وفي العلوم البيولوجية.",
+   "majors": [
+    {
+     "slug": "mathematics",
+     "name_en": "Mathematics",
+     "name_ar": "الرياضيات",
+     "field_en": "Mathematical sciences",
+     "field_ar": "العلوم الرياضية",
+     "rule": "science"
+    },
+    {
+     "slug": "financial-and-actuarial-mathematics",
+     "name_en": "Financial and Actuarial Mathematics",
+     "name_ar": "الرياضيات المالية والاكتوارية",
+     "field_en": "Mathematical sciences",
+     "field_ar": "العلوم الرياضية",
+     "rule": "science",
+     "summary_en": "A bachelor's programme in financial and actuarial mathematics offered by the Department of Mathematics.",
+     "summary_ar": "برنامج بكالوريوس في الرياضيات المالية والاكتوارية يقدمه قسم الرياضيات.",
+     "overview_en": "The guide names this as one of the two bachelor's programmes of the Department of Mathematics and gives no separate details about it. The work fields it lists for the department's graduates include insurance companies, financial institutes, banks, information technology companies, oil companies, ministries, and teaching and research bodies.",
+     "overview_ar": "يذكر الدليل هذا البرنامج كأحد برنامجي البكالوريوس في قسم الرياضيات دون تفاصيل خاصة به. ومن مجالات العمل التي يذكرها لخريجي القسم: شركات التأمين والمعاهد المالية والبنوك وشركات تكنولوجيا المعلومات وشركات النفط والوزارات وجهات التدريس والبحث العلمي."
+    },
+    {
+     "slug": "computer-science",
+     "name_en": "Computer Science",
+     "name_ar": "علوم الحاسوب",
+     "field_en": "Computing",
+     "field_ar": "الحاسوب",
+     "rule": "science"
+    },
+    {
+     "slug": "cybersecurity",
+     "name_en": "Cybersecurity",
+     "name_ar": "الأمن السيبراني",
+     "field_en": "Computing",
+     "field_ar": "الحاسوب",
+     "rule": "science",
+     "summary_en": "Students learn how to protect computer systems, networks and important data from cyber threats.",
+     "summary_ar": "يتعلم الطالب حماية أنظمة الحاسوب والشبكات والبيانات المهمة من التهديدات السيبرانية.",
+     "overview_en": "The programme builds on computer science basics and specialises in areas such as network security and secure programming. It is based on the principles of integrity, confidentiality and availability, and covers both the technical and human sides of security. In the graduation project students work on real security problems. Graduates can work in government bodies and ministries, banks, the oil sector and technology start-ups, in jobs such as secure software developer, cybersecurity engineer, cybersecurity analyst and systems administrator.",
+     "overview_ar": "يبني البرنامج على أساسيات علوم الحاسوب ويتخصص في مجالات مثل أمن الشبكات والبرمجة الآمنة. يقوم على مبادئ النزاهة والسرية والتوافر، ويشمل الجوانب التقنية والبشرية للأمن. يعالج الطلبة في مشروع التخرج مشكلات أمنية واقعية. يعمل الخريج في الهيئات والوزارات الحكومية والبنوك والقطاع النفطي والشركات التكنولوجية الناشئة، في وظائف مثل مطور البرمجيات الآمنة ومهندس الأمن السيبراني ومحلل الأمن السيبراني ومدير النظم."
+    },
+    {
+     "slug": "chemistry",
+     "name_en": "Chemistry",
+     "name_ar": "الكيمياء",
+     "field_en": "Natural sciences",
+     "field_ar": "العلوم الطبيعية",
+     "rule": "science",
+     "summary_en": "Students study chemistry, one of the oldest sciences, which helps solve problems of food, clothing, medicines and many other materials.",
+     "summary_ar": "يدرس الطالب الكيمياء، وهي من أقدم العلوم، وتسهم في حل مشكلات الغذاء والكساء والدواء ومواد أخرى كثيرة.",
+     "overview_en": "The guide describes chemistry only briefly. It says chemistry is one of the oldest sciences known to people and a way to solve problems of food and clothing and to prepare drugs, medicines and many other materials.",
+     "overview_ar": "يتناول الدليل الكيمياء بإيجاز. يذكر أنها من أقدم العلوم التي عرفها الإنسان، وأنها السبيل لحل مشكلات الغذاء والكساء وتحضير العقاقير والدواء والعديد من المواد الأخرى."
+    },
+    {
+     "slug": "applied-chemistry",
+     "name_en": "Applied Chemistry",
+     "name_ar": "الكيمياء التطبيقية",
+     "field_en": "Natural sciences",
+     "field_ar": "العلوم الطبيعية",
+     "rule": "science",
+     "summary_en": "Students study chemistry with a focus on its practical uses in different fields.",
+     "summary_ar": "يدرس الطالب الكيمياء مع التركيز على تطبيقاتها العملية في مجالات مختلفة.",
+     "overview_en": "The guide describes this programme only briefly. It says chemistry is central to all areas of life and has many applications, such as forensic science, product quality control, and production units for plastics, dyes, detergents and other products.",
+     "overview_ar": "يتناول الدليل هذا البرنامج بإيجاز. يذكر أن الكيمياء محور العلوم في كل نواحي الحياة وأن تطبيقاتها كثيرة، مثل علم الأدلة الجنائية والرقابة على المنتجات ووحدات إنتاج اللدائن والأصباغ والمنظفات وغيرها."
+    },
+    {
+     "slug": "physics",
+     "name_en": "Physics",
+     "name_ar": "الفيزياء",
+     "field_en": "Natural sciences",
+     "field_ar": "العلوم الطبيعية",
+     "rule": "science",
+     "summary_en": "Students study the basic concepts of physics and the fundamental laws of nature, and build related scientific skills.",
+     "summary_ar": "يدرس الطالب المفاهيم الأساسية في الفيزياء والقوانين الأساسية للطبيعة، وينمّي المهارات العلمية المرتبطة بها.",
+     "overview_en": "The Department of Physics was founded in 1966 and offers a bachelor's degree in basic physics, as well as a master's degree. The curriculum focuses on deepening the main concepts of physics and the skills linked to them. Graduates can work at Kuwait University, PAAET, the Ministry of Education as teachers, criminal investigation in the Ministry of Interior, radiation and medical equipment labs in the Ministry of Health, the Ministry of Defence, the Environment Public Authority, KISR, oil companies and civil aviation.",
+     "overview_ar": "أُسس قسم الفيزياء عام 1966 ويمنح درجة البكالوريوس في الفيزياء الأساسية، وكذلك درجة الماجستير. يركز المنهج على تعميق المفاهيم الأساسية في الفيزياء وتنمية المهارات المتعلقة بها. يعمل الخريج في جامعة الكويت، والهيئة العامة للتعليم التطبيقي والتدريب، والتدريس في وزارة التربية، والمباحث الجنائية في وزارة الداخلية، ومختبرات الإشعاع والأجهزة الطبية في وزارة الصحة، ووزارة الدفاع، والهيئة العامة للبيئة، ومعهد الكويت للأبحاث العلمية، وشركات النفط، والطيران المدني."
+    },
+    {
+     "slug": "engineering-physics",
+     "name_en": "Engineering Physics",
+     "name_ar": "الفيزياء الهندسية",
+     "field_en": "Natural sciences",
+     "field_ar": "العلوم الطبيعية",
+     "rule": "science",
+     "summary_en": "Students study a mix of science and mathematics courses and how to apply them to solve technical problems across physics and engineering.",
+     "summary_ar": "يدرس الطالب مزيجاً من مقررات العلوم والرياضيات وتطبيقاتها لحل المشكلات التقنية في مجالات الفيزياء والهندسة.",
+     "overview_en": "Engineering Physics is a bachelor's programme of the Department of Physics. It includes two tracks: remote sensing, and lasers and optical communications. It suits students with strong interest and high ability, and prepares graduates to serve industrial and economic sectors or to continue to postgraduate study. Work fields listed for the department's graduates include the Ministry of Defence (instrument calibration and remote sensing), oil companies, civil aviation, KISR and several ministries.",
+     "overview_ar": "الفيزياء الهندسية برنامج بكالوريوس في قسم الفيزياء، ويشمل مسارين: الاستشعار عن بعد، والليزر والاتصالات البصرية. يناسب الطلبة ذوي الميول القوية والقدرات العالية، ويؤهل خريجيه لخدمة القطاعات الصناعية والاقتصادية أو متابعة الدراسات العليا. من مجالات العمل المذكورة لخريجي القسم: وزارة الدفاع (معايرة الأجهزة والاستشعار عن بعد)، وشركات النفط، والطيران المدني، ومعهد الكويت للأبحاث العلمية، وعدد من الوزارات."
+    },
+    {
+     "slug": "geology",
+     "name_en": "Geology",
+     "name_ar": "الجيولوجيا",
+     "field_en": "Earth sciences",
+     "field_ar": "علوم الأرض",
+     "rule": "science",
+     "summary_en": "Students study the Earth: its origin, structure, materials, rocks, minerals, fossils and the processes that shaped it over billions of years.",
+     "summary_ar": "يدرس الطالب الأرض: نشأتها وتركيبها وموادها وصخورها ومعادنها وأحافيرها والعمليات التي شكّلتها عبر مليارات السنين.",
+     "overview_en": "The Department of Earth and Environmental Sciences covers the Earth's history, materials and physical properties, along with global environmental issues. Geologists help explore and extract natural resources such as oil, gas and minerals. Courses also look at how human activity affects the environment and at natural hazards such as earthquakes, landslides and floods. Graduates can work at the Environment Public Authority, KISR, the Ministry of Education, the Ministry of Electricity, Water and Renewable Energy, the Ministry of Public Works, and national and international oil companies.",
+     "overview_ar": "يتناول قسم علوم الأرض والبيئة تاريخ الأرض وموادها وخصائصها الفيزيائية، إضافة إلى القضايا البيئية العالمية. يساهم الجيولوجي في استكشاف واستخراج الموارد الطبيعية مثل النفط والغاز والمعادن. تتناول المقررات كذلك تأثير الأنشطة البشرية على البيئة والمخاطر الطبيعية مثل الزلازل والانهيارات الأرضية والفيضانات. يعمل الخريج في الهيئة العامة للبيئة، ومعهد الكويت للأبحاث العلمية، ووزارة التربية، ووزارة الكهرباء والماء والطاقة المتجددة، ووزارة الأشغال العامة، والشركات النفطية الوطنية والعالمية."
+    },
+    {
+     "slug": "desert-and-arid-land-sciences",
+     "name_en": "Desert and Arid Land Sciences",
+     "name_ar": "علوم الصحراء والأراضي القاحلة",
+     "field_en": "Earth sciences",
+     "field_ar": "علوم الأرض",
+     "rule": "science",
+     "summary_en": "A programme of the Department of Earth and Environmental Sciences on deserts and arid lands.",
+     "summary_ar": "برنامج في قسم علوم الأرض والبيئة يُعنى بالصحراء والأراضي القاحلة.",
+     "overview_en": null,
+     "overview_ar": null
+    },
+    {
+     "slug": "marine-science",
+     "name_en": "Marine Science",
+     "name_ar": "علوم البحار",
+     "field_en": "Earth sciences",
+     "field_ar": "علوم الأرض",
+     "rule": "science",
+     "summary_en": "Students study the marine environment and marine life, and how biological, chemical and physical factors interact in the sea.",
+     "summary_ar": "يدرس الطالب البيئة البحرية والحياة البحرية، وتفاعل المكونات البيولوجية والكيميائية والفيزيائية في البحر.",
+     "overview_en": "The programme focuses on environmental challenges, especially those facing Kuwait and the region, and mixes theory with practical work. It prepares graduates to help protect and sustain marine resources and support the marine economy. Graduates can work at the Environment Public Authority, KISR, the Public Authority for Agriculture Affairs and Fish Resources, the Scientific Center, Kuwait Municipality, the General Administration of Customs, several ministries, and oil companies.",
+     "overview_ar": "يركز البرنامج على التحديات البيئية، وخصوصاً التي تواجه الكويت والمنطقة، ويجمع بين التدريس النظري والتطبيق العملي. يعدّ خريجين قادرين على المساهمة في حماية الموارد البحرية واستدامتها ودعم الاقتصاد البحري. يعمل الخريج في الهيئة العامة للبيئة، ومعهد الكويت للأبحاث العلمية، والهيئة العامة لشؤون الزراعة والثروة السمكية، والمركز العلمي، وبلدية الكويت، والإدارة العامة للجمارك، وعدد من الوزارات، وشركات البترول."
+    },
+    {
+     "slug": "statistics-and-operations-research",
+     "name_en": "Statistics and Operations Research",
+     "name_ar": "الإحصاء وبحوث العمليات",
+     "field_en": "Mathematical sciences",
+     "field_ar": "العلوم الرياضية",
+     "rule": "science",
+     "summary_en": "Students learn to collect, organise, analyse and interpret data, and to find the best use of resources and the best design of systems.",
+     "summary_ar": "يتعلم الطالب جمع البيانات وتنظيمها وتحليلها وتفسيرها، والاستخدام الأمثل للموارد والتصميم الأمثل للأنظمة.",
+     "overview_en": "Statistics and operations research both aim to help managers and decision makers reach sound choices, and both use quantitative methods. Statistics deals with collecting, organising, analysing and interpreting data to draw conclusions. Operations research deals with the best use of available resources and the best design of systems.",
+     "overview_ar": "يهدف الإحصاء وبحوث العمليات إلى مساعدة الإداريين وصنّاع القرار على الوصول إلى خيارات سليمة، ويستخدم كلاهما الأساليب الكمية. يهتم الإحصاء بجمع البيانات وتنظيمها وتحليلها وتفسيرها لاستخلاص النتائج. وتهتم بحوث العمليات بالاستخدام الأمثل للموارد المتوفرة والتصميم الأمثل للأنظمة."
+    },
+    {
+     "slug": "applied-statistics",
+     "name_en": "Applied Statistics",
+     "name_ar": "الإحصاء التطبيقي",
+     "field_en": "Mathematical sciences",
+     "field_ar": "العلوم الرياضية",
+     "rule": "science",
+     "summary_en": "Students learn to use statistical tools to solve real problems in economics, applied sciences, engineering, medicine and other fields.",
+     "summary_ar": "يتعلم الطالب استخدام الأدوات الإحصائية لمعالجة مشكلات واقعية في الاقتصاد والعلوم التطبيقية والهندسة والطب وغيرها.",
+     "overview_en": "Applied statistics uses statistical tools to deal with many real-life problems in areas such as economics, applied sciences, engineering and medicine. It involves collecting, organising and analysing data to find what it shows and to help decision makers in their organisations.",
+     "overview_ar": "يستخدم الإحصاء التطبيقي الأدوات الإحصائية لمعالجة كثير من المشكلات الحياتية في مجالات مثل الاقتصاد والعلوم التطبيقية والهندسة والطب. ويتضمن جمع البيانات وتنظيمها وتحليلها لمعرفة ما تدل عليه ومساعدة صنّاع القرار في مؤسساتهم."
+    },
+    {
+     "slug": "zoology",
+     "name_en": "Zoology",
+     "name_ar": "بيولوجيا الحيوان",
+     "field_en": "Biological sciences",
+     "field_ar": "العلوم البيولوجية",
+     "rule": "science",
+     "summary_en": "Students study animal life, including biodiversity, evolution, ecology, physiology, embryology, parasites, insects and animal behaviour.",
+     "summary_ar": "يدرس الطالب حياة الحيوان، ومنها التنوع البيولوجي والتطور وعلم البيئة ووظائف الأعضاء والأجنة والطفيليات والحشرات وسلوك الحيوان.",
+     "overview_en": "The programme prepares students for jobs in animal biology, livestock, environmental protection and supporting medical services. Courses cover classification, evolution, desert and marine ecology, how form relates to function, and the animal diversity of Kuwait. Work fields listed for biological sciences graduates include the Environment Public Authority, the Public Authority for Agriculture and Fish Resources (including the zoo and fisheries), KISR, the ministries of Education and Health, and veterinary and medical laboratories.",
+     "overview_ar": "يعدّ البرنامج الطلبة لوظائف في بيولوجيا الحيوان والثروة الحيوانية وحماية البيئة والخدمات الطبية المساندة. تغطي المقررات التصنيف والتطور وعلم البيئة الصحراوي والبحري والعلاقة بين الشكل والوظيفة والتنوع الحيواني في الكويت. من مجالات العمل المذكورة لخريجي العلوم البيولوجية: الهيئة العامة للبيئة، والهيئة العامة للزراعة والثروة السمكية (ومنها حديقة الحيوان والثروة السمكية)، ومعهد الكويت للأبحاث العلمية، ووزارتا التربية والصحة، والمختبرات البيطرية والطبية."
+    },
+    {
+     "slug": "botany",
+     "name_en": "Botany",
+     "name_ar": "بيولوجيا النبات",
+     "field_en": "Biological sciences",
+     "field_ar": "العلوم البيولوجية",
+     "rule": "science",
+     "summary_en": "Students study plant life: plant structure, classification, functions, growth and reproduction, genetics, and plant environments.",
+     "summary_ar": "يدرس الطالب حياة النبات: بنيته وتصنيفه ووظائفه ونموه وتكاثره ووراثته وبيئاته.",
+     "overview_en": "The programme also covers plant tissue culture, crop improvement, plant biotechnology, algae and aquatic plants, soil science, economically important plants and plant diseases. It offers a supporting specialisation in agricultural botany with courses such as horticulture and crop production. Work fields listed for biological sciences graduates include the Public Authority for Agriculture and Fish Resources (agricultural research labs, nurseries), the Environment Public Authority, KISR, the Ministry of Education, and companies that produce and sell agricultural products and ornamental plants.",
+     "overview_ar": "يشمل البرنامج كذلك زراعة الأنسجة النباتية وتحسين المحاصيل والتكنولوجيا الحيوية للنبات والطحالب والنباتات المائية وعلوم التربة والنباتات ذات الأهمية الاقتصادية وأمراض النبات. ويطرح تخصصاً مسانداً في علم النبات الزراعي بمقررات مثل البستنة وإنتاج المحاصيل. من مجالات العمل المذكورة لخريجي العلوم البيولوجية: الهيئة العامة للزراعة والثروة السمكية (مختبرات البحوث الزراعية والمشاتل)، والهيئة العامة للبيئة، ومعهد الكويت للأبحاث العلمية، ووزارة التربية، وشركات إنتاج وتسويق المنتجات الزراعية ونباتات الزينة."
+    },
+    {
+     "slug": "microbiology",
+     "name_en": "Microbiology",
+     "name_ar": "الميكروبيولوجيا",
+     "field_en": "Biological sciences",
+     "field_ar": "العلوم البيولوجية",
+     "rule": "science",
+     "summary_en": "Students study microorganisms such as bacteria, archaea, fungi, algae, protozoa and viruses, and the techniques used to identify them.",
+     "summary_ar": "يدرس الطالب الكائنات الدقيقة مثل البكتيريا والأركيا والفطريات والطحالب والأوليات والفيروسات، وتقنيات التعرف عليها.",
+     "overview_en": "The programme looks at what microorganisms do in air, soil, water and harsh environments, and their role in nutrient cycles, biodegradation and cleaning polluted environments. It also covers microbial plant diseases, food poisoning organisms, industrial and biotechnology uses, and how microbes interact with the immune system. Work fields listed for biological sciences graduates include the Ministry of Health, medical laboratories, food testing and quality labs, food and pharmaceutical companies, KISR and the Environment Public Authority.",
+     "overview_ar": "يتناول البرنامج نشاط الكائنات الدقيقة في الهواء والتربة والماء والبيئات القاسية، ودورها في دورات الغذاء والتحلل الحيوي وإعادة تأهيل البيئات الملوثة. ويشمل أيضاً أمراض النبات الميكروبية والكائنات المسببة للتسمم الغذائي والاستخدامات الصناعية والتكنولوجية الحيوية وتفاعل الكائنات الدقيقة مع الجهاز المناعي. من مجالات العمل المذكورة لخريجي العلوم البيولوجية: وزارة الصحة، والمختبرات الطبية، ومختبرات فحص الأغذية والجودة، وشركات الأغذية والأدوية، ومعهد الكويت للأبحاث العلمية، والهيئة العامة للبيئة."
+    },
+    {
+     "slug": "biochemistry",
+     "name_en": "Biochemistry",
+     "name_ar": "الكيمياء الحيوية",
+     "field_en": "Biological sciences",
+     "field_ar": "العلوم البيولوجية",
+     "rule": "science",
+     "summary_en": "Students study biological systems using the principles of chemistry, physics and mathematics.",
+     "summary_ar": "يدرس الطالب الأنظمة البيولوجية باستخدام مبادئ الكيمياء والفيزياء والرياضيات.",
+     "overview_en": "The guide describes this programme briefly. It aims to understand living systems in their normal state and when something goes wrong, in order to solve scientific and medical problems. Work fields listed for biological sciences graduates include the Ministry of Health, medical laboratories in the private sector, pharmaceutical and food companies, KISR, the Dasman Diabetes Institute, and teaching and research at Kuwait University.",
+     "overview_ar": "يتناول الدليل هذا البرنامج بإيجاز. يهدف إلى فهم النظم الحيوية في حالتها الطبيعية وفي حالات الخلل، من أجل حل المعضلات العلمية والطبية. من مجالات العمل المذكورة لخريجي العلوم البيولوجية: وزارة الصحة، والمختبرات الطبية في القطاع الخاص، وشركات الأدوية والأغذية، ومعهد الكويت للأبحاث العلمية، ومعهد دسمان للسكري، والتدريس والبحث في جامعة الكويت."
+    },
+    {
+     "slug": "molecular-biology",
+     "name_en": "Molecular Biology",
+     "name_ar": "البيولوجيا الجزيئية",
+     "field_en": "Biological sciences",
+     "field_ar": "العلوم البيولوجية",
+     "rule": "science",
+     "summary_en": "Students study how cells work at the molecular level through DNA, RNA and proteins and the techniques used to isolate and analyse them.",
+     "summary_ar": "يدرس الطالب العمليات الحيوية في الخلية على المستوى الجزيئي عبر DNA وRNA والبروتينات وتقنيات عزلها وتحليلها.",
+     "overview_en": "The programme offers theory and lab courses, including molecular genetics, molecular cell biology, molecular immunology and bioinformatics. Molecular biology is applied in medical sciences, forensic evidence, biotechnology and genetic engineering. Work fields listed for biological sciences graduates include the Kuwait Medical Genetics Centre, the forensic evidence labs of the Ministry of Interior, the Ministry of Health, the Dasman Diabetes Institute, KISR and private medical laboratories.",
+     "overview_ar": "يقدم البرنامج مقررات نظرية ومخبرية، منها الوراثة الجزيئية وعلم الخلية الجزيئي وعلم المناعة الجزيئية والمعلوماتية الحياتية. تُطبّق البيولوجيا الجزيئية في العلوم الطبية والأدلة الجنائية والتكنولوجيا الحيوية والهندسة الوراثية. من مجالات العمل المذكورة لخريجي العلوم البيولوجية: مركز الكويت للأمراض الوراثية، ومختبرات الأدلة الجنائية في وزارة الداخلية، ووزارة الصحة، ومعهد دسمان للسكري، ومعهد الكويت للأبحاث العلمية، والمختبرات الطبية الخاصة."
+    }
+   ]
+  },
+  {
+   "name_en": "College of Engineering and Petroleum",
+   "name_ar": "كلية الهندسة والبترول",
+   "description_en": "Founded in September 1975, the college has seven engineering departments: electrical, civil, mechanical, chemical, petroleum, industrial and management systems, and computer. Students complete 132 credit units to earn a Bachelor of Science.",
+   "description_ar": "أُنشئت الكلية في سبتمبر 1975 وتضم سبعة أقسام هندسية: الكهربائية والمدنية والميكانيكية والكيميائية والبترول والصناعية والنظم الإدارية والكمبيوتر. يجتاز الطالب 132 وحدة دراسية لينال بكالوريوس العلوم.",
+   "majors": [
+    {
+     "slug": "electrical-engineering",
+     "name_en": "Electrical Engineering",
+     "name_ar": "الهندسة الكهربائية",
+     "field_en": "Engineering",
+     "field_ar": "الهندسة",
+     "rule": "engineering",
+     "summary_en": "Students learn to design and analyse electrical and electronic systems in power, communications, electronics and control.",
+     "summary_ar": "يتعلم الطالب تصميم وتحليل الأنظمة الكهربائية والإلكترونية في مجالات القوى والاتصالات والإلكترونيات والتحكم.",
+     "overview_en": "The programme has courses in four areas: electrical power systems, communications, electronics and control systems. Students practise in laboratories for power and machines, electronics, communications and antennas, control and robotics, and renewable energy. Graduates work in ministries such as Electricity, Water and Renewable Energy, Communications and Public Works, in oil companies such as KPC, KOC and KNPC, and in bodies such as the Kuwait Institute for Scientific Research and the communications and IT authority.",
+     "overview_ar": "يضم البرنامج مقررات في أربعة مجالات: نظم القوى الكهربائية والاتصالات والإلكترونيات ونظم التحكم. يتدرب الطلبة في مختبرات القوى والآلات والإلكترونيات والاتصالات والهوائيات والتحكم والروبوتات والطاقة المتجددة. يعمل الخريجون في وزارات مثل الكهرباء والماء والطاقة المتجددة والمواصلات والأشغال العامة، وفي شركات نفطية مثل مؤسسة البترول الكويتية وشركة نفط الكويت وشركة البترول الوطنية، وفي جهات مثل معهد الكويت للأبحاث العلمية والهيئة العامة للاتصالات وتقنية المعلومات."
+    },
+    {
+     "slug": "civil-engineering",
+     "name_en": "Civil Engineering",
+     "name_ar": "الهندسة المدنية",
+     "field_en": "Engineering",
+     "field_ar": "الهندسة",
+     "rule": "engineering"
+    },
+    {
+     "slug": "mechanical-engineering",
+     "name_en": "Mechanical Engineering",
+     "name_ar": "الهندسة الميكانيكية",
+     "field_en": "Engineering",
+     "field_ar": "الهندسة",
+     "rule": "engineering",
+     "summary_en": "Students study energy and its conversion, power generation, water desalination, and the design, making and maintenance of machines.",
+     "summary_ar": "يدرس الطالب الطاقة وتحويلها وتوليد القوى وتحلية المياه، وتصميم الآلات والأجهزة وتصنيعها وصيانتها.",
+     "overview_en": "The department was set up with the college in 1975. Its courses focus on energy, its conversion and conservation, power generation, water desalination, and the design, manufacturing and maintenance of machines and equipment. Graduates work in ministries such as Defence, Oil, Electricity and Water, and Public Works, in oil refineries, the Kuwait Institute for Scientific Research, Kuwait Airways, engineering and consulting offices, and industry.",
+     "overview_ar": "أُنشئ القسم مع الكلية عام 1975. تركز مقرراته على الطاقة وتحويلها والمحافظة عليها، وتوليد القوى، وتحلية المياه، وتصميم الآلات والأجهزة وتصنيعها وصيانتها. يعمل الخريجون في وزارات مثل الدفاع والنفط والكهرباء والماء والأشغال العامة، وفي محطات تكرير النفط ومعهد الكويت للأبحاث العلمية والخطوط الجوية الكويتية والمكاتب الهندسية والاستشارية وقطاع الصناعة."
+    },
+    {
+     "slug": "chemical-engineering",
+     "name_en": "Chemical Engineering",
+     "name_ar": "الهندسة الكيميائية",
+     "field_en": "Engineering",
+     "field_ar": "الهندسة",
+     "rule": "engineering",
+     "summary_en": "Students learn to design and run industrial processes that change raw materials into useful products safely and efficiently.",
+     "summary_ar": "يتعلم الطالب تصميم وتشغيل العمليات الصناعية التي تحوّل المواد الأولية إلى منتجات ذات قيمة بكفاءة وأمان.",
+     "overview_en": "Chemical engineering applies natural science, chemistry and mathematics to develop, design and operate industrial processes and equipment. Besides the basics, the department offers specialised courses such as petroleum refining, petrochemical industries, gas engineering, air pollution, polymers, industrial waste treatment, corrosion and water desalination. Graduates work in oil refineries, petrochemical plants, desalination and water treatment units, the Environment Public Authority, research institutes, and the pharmaceutical, food and plastics industries.",
+     "overview_ar": "الهندسة الكيميائية تطبيق لمبادئ العلوم الطبيعية والكيميائية والرياضية في تطوير وتصميم وتشغيل العمليات والمعدات الصناعية. إلى جانب الأساسيات يطرح القسم مقررات متخصصة مثل تكرير البترول والصناعات البتروكيميائية وهندسة الغاز وتلوث الهواء والبلمرة ومعالجة المخلفات الصناعية والتآكل وتحلية المياه. يعمل الخريجون في مصافي النفط ومصانع البتروكيماويات ووحدات تحلية ومعالجة المياه والهيئة العامة للبيئة ومعاهد الأبحاث والصناعات الدوائية والغذائية والبلاستيكية."
+    },
+    {
+     "slug": "petroleum-engineering",
+     "name_en": "Petroleum Engineering",
+     "name_ar": "هندسة البترول",
+     "field_en": "Engineering",
+     "field_ar": "الهندسة",
+     "rule": "engineering",
+     "summary_en": "Students study how oil, gas and water flow in underground reservoirs and how they are drilled for, produced and treated.",
+     "summary_ar": "يدرس الطالب تدفق النفط والغاز والماء في المكامن البترولية وطرق حفر الآبار والإنتاج والمعالجة السطحية.",
+     "overview_en": "Petroleum engineering applies physics, chemistry, mathematics and geology to oil and gas. The programme balances three main areas: reservoir engineering, well drilling and production engineering, with further topics such as well logging, natural gas engineering and petroleum economics. An optional field training places students with Kuwait Oil Company or international oil companies in Kuwait. Graduates work in oil producing companies, petroleum service companies, and research and economic studies in universities, institutes and ministries.",
+     "overview_ar": "هندسة البترول تطبيق للفيزياء والكيمياء والرياضيات والجيولوجيا على النفط والغاز. يوازن البرنامج بين ثلاثة مجالات رئيسية: هندسة المكامن وحفر الآبار وهندسة الإنتاج، مع موضوعات أخرى مثل سجلات الآبار وهندسة الغاز الطبيعي واقتصاديات البترول. ويتيح تدريباً ميدانياً اختيارياً في شركة نفط الكويت أو شركات نفطية عالمية داخل الكويت. يعمل الخريجون في الشركات البترولية المنتجة وشركات الخدمات البترولية وفي الأبحاث والدراسات الاقتصادية بالجامعات والمعاهد والوزارات."
+    },
+    {
+     "slug": "industrial-and-management-systems-engineering",
+     "name_en": "Industrial and Management Systems Engineering",
+     "name_ar": "الهندسة الصناعية والنظم الإدارية",
+     "field_en": "Engineering",
+     "field_ar": "الهندسة",
+     "rule": "engineering",
+     "summary_en": "Students learn to plan, design and manage industrial and service systems to raise productivity, control cost and keep work safe.",
+     "summary_ar": "يتعلم الطالب تخطيط وتصميم وإدارة النظم الصناعية والخدمية لرفع الإنتاجية وضبط التكلفة مع مراعاة السلامة.",
+     "overview_en": "The department deals with planning, designing, carrying out and managing industrial and service systems as a whole, to improve profit, cost, efficiency and productivity while keeping safety in mind. The industrial engineer draws on basic sciences, computer science, management science, humanities and communication skills, and works with people as well as things. Graduates can work in industrial and service companies, government departments, banks, hospitals and other organisations.",
+     "overview_ar": "يهتم القسم بتخطيط وتصميم وتنفيذ وإدارة النظم الصناعية والخدمية من منظور تكاملي، لتحقيق الربح وضبط التكلفة ورفع الفعالية والإنتاجية مع مراعاة الأمن والسلامة. يعتمد المهندس الصناعي على العلوم الأساسية وعلوم الحاسوب وعلوم الإدارة والعلوم الإنسانية ومهارات التواصل، ويتناول الإنسان كما يتناول الأشياء. يمكن للخريج العمل في الشركات الصناعية والخدمية والإدارات الحكومية والمصارف والمستشفيات وغيرها."
+    },
+    {
+     "slug": "computer-engineering",
+     "name_en": "Computer Engineering",
+     "name_ar": "هندسة الكمبيوتر",
+     "field_en": "Engineering",
+     "field_ar": "الهندسة",
+     "rule": "engineering"
+    }
+   ]
+  },
+  {
+   "name_en": "College of Allied Health Sciences",
+   "name_ar": "كلية العلوم الطبية المساعدة",
+   "description_en": "Set up as an independent college in 1982, it offers bachelor's degrees in health fields that support patient care in prevention, diagnosis and treatment, such as medical laboratory sciences, physical therapy, radiologic sciences, health informatics, occupational therapy and nursing.",
+   "description_ar": "تأسست كلية مستقلة عام 1982، وتمنح درجة البكالوريوس في تخصصات صحية تساند رعاية المريض في الوقاية والتشخيص والعلاج، مثل علوم المختبرات الطبية والعلاج الطبيعي وعلوم الأشعة والمعلوماتية الصحية والعلاج المهني والتمريض.",
+   "majors": [
+    {
+     "slug": "health-informatics-and-information-management",
+     "name_en": "Health Informatics and Information Management",
+     "name_ar": "المعلوماتية وإدارة المعلومات الصحية",
+     "field_en": "Health",
+     "field_ar": "الصحة",
+     "rule": "allied",
+     "summary_en": "Students study how health data and information systems are managed, combining clinical practice, information management and informatics.",
+     "summary_ar": "يدرس الطالب إدارة البيانات الصحية ونظم معلوماتها، جامعاً بين الممارسة السريرية وإدارة المعلومات والمعلوماتية.",
+     "overview_en": "The Bachelor of Science programme is built on three areas: clinical practice, information management principles and informatics concepts. Topics include biomedical sciences, health data, healthcare statistics and research, quality management, organisation of health services, applied health informatics, privacy and legal and ethical issues, and information technology and systems. Graduation requires 127 credit hours.",
+     "overview_ar": "بُني برنامج بكالوريوس العلوم على ثلاثة مجالات: الممارسة السريرية ومبادئ إدارة المعلومات ومفاهيم المعلوماتية. يشمل المنهج العلوم الطبية الحيوية والبيانات الصحية وإحصاءات وأبحاث الرعاية الصحية وإدارة الجودة وتنظيم الخدمات الصحية والمعلوماتية الصحية التطبيقية والخصوصية والجوانب القانونية والأخلاقية وتكنولوجيا المعلومات والأنظمة. يتطلب التخرج 127 ساعة معتمدة."
+    },
+    {
+     "slug": "physical-therapy",
+     "name_en": "Physical Therapy",
+     "name_ar": "العلاج الطبيعي",
+     "field_en": "Health",
+     "field_ar": "الصحة",
+     "rule": "allied",
+     "summary_en": "Students learn to examine and treat people whose illness or injury stops them from doing their daily work properly.",
+     "summary_ar": "يتعلم الطالب فحص وعلاج من يمنعهم المرض أو الإصابة من أداء عملهم بشكل مناسب.",
+     "overview_en": "Physical therapy is a core profession in patient care. It organises and guides programmes for people who cannot function properly because of illness or injury. The department prepares students for clinical examination and treatment through study and continuous clinical training, to meet Kuwait's healthcare needs. Physical therapists work in hospital areas such as women's and children's care, medical wards, intensive care, burns, surgery, geriatrics, psychiatry, orthopaedics, neurology and sports rehabilitation.",
+     "overview_ar": "العلاج الطبيعي من المهن الأساسية في رعاية المرضى، ويقوم على تنظيم وتوجيه برامج لرعاية من يحول المرض أو الإصابة دون قيامهم بعملهم. يُعِدّ القسم الطلبة للفحص والعلاج الإكلينيكي عبر الدراسة والتدريب الإكلينيكي المستمر لتلبية حاجة الرعاية الصحية في الكويت. يعمل أخصائيو العلاج الطبيعي في المستشفيات في مجالات مثل أمراض النساء والأطفال والأجنحة الطبية والعناية المركزة والحروق والجراحة وطب الشيخوخة والطب النفسي والعظام والأعصاب والتأهيل الرياضي."
+    },
+    {
+     "slug": "diagnostic-radiologic-technology",
+     "name_en": "Diagnostic Radiologic Technology",
+     "name_ar": "تكنولوجيا الأشعة التشخيصية",
+     "field_en": "Health",
+     "field_ar": "الصحة",
+     "rule": "allied",
+     "summary_en": "Students train to become specialists in diagnostic radiographic imaging used to help diagnose patients.",
+     "summary_ar": "يتدرب الطالب ليصبح اختصاصياً في التصوير الإشعاعي التشخيصي المستخدم في تشخيص المرضى.",
+     "overview_en": "The Department of Radiologic Sciences trains students to become specialists in either diagnostic radiographic imaging or nuclear medicine imaging; this is its diagnostic imaging track. Students study basic biological, physical, computer and radiation sciences, and train in the college laboratories and in Ministry of Health hospitals and clinics. Graduates work in radiology and nuclear medicine departments in Ministry of Health and private hospitals, in radiation protection, and in research and teaching.",
+     "overview_ar": "يُعِدّ قسم علوم الأشعة الطلبة ليصبحوا اختصاصيين في التصوير الإشعاعي التشخيصي أو تصوير الطب النووي، وهذا مسار التصوير التشخيصي. يدرس الطلبة العلوم البيولوجية والفيزيائية والحاسوبية والإشعاعية الأساسية، ويتدربون في مختبرات الكلية وفي مستشفيات وعيادات وزارة الصحة. يعمل الخريجون في أقسام الأشعة والطب النووي في مستشفيات وزارة الصحة والقطاع الخاص، وفي إدارة الوقاية من الإشعاع، وفي الأبحاث والتدريس."
+    },
+    {
+     "slug": "nuclear-medicine-technology",
+     "name_en": "Nuclear Medicine Technology",
+     "name_ar": "تكنولوجيا الطب النووي",
+     "field_en": "Health",
+     "field_ar": "الصحة",
+     "rule": "allied",
+     "summary_en": "Students train to become specialists in nuclear medicine imaging as part of the healthcare team.",
+     "summary_ar": "يتدرب الطالب ليصبح اختصاصياً في تصوير الطب النووي ضمن فريق الرعاية الصحية.",
+     "overview_en": "The Department of Radiologic Sciences trains students to become specialists in either diagnostic radiographic imaging or nuclear medicine imaging; this is its nuclear medicine track. Students study basic biological, physical, computer and radiation sciences, and train in the college laboratories and in Ministry of Health hospitals and clinics. Graduates work in radiology and nuclear medicine departments in Ministry of Health and private hospitals, in radiation protection, and in research and teaching.",
+     "overview_ar": "يُعِدّ قسم علوم الأشعة الطلبة ليصبحوا اختصاصيين في التصوير الإشعاعي التشخيصي أو تصوير الطب النووي، وهذا مسار الطب النووي. يدرس الطلبة العلوم البيولوجية والفيزيائية والحاسوبية والإشعاعية الأساسية، ويتدربون في مختبرات الكلية وفي مستشفيات وعيادات وزارة الصحة. يعمل الخريجون في أقسام الأشعة والطب النووي في مستشفيات وزارة الصحة والقطاع الخاص، وفي إدارة الوقاية من الإشعاع، وفي الأبحاث والتدريس."
+    },
+    {
+     "slug": "medical-laboratory-sciences",
+     "name_en": "Medical Laboratory Sciences",
+     "name_ar": "علوم المختبرات الطبية",
+     "field_en": "Health",
+     "field_ar": "الصحة",
+     "rule": "allied",
+     "summary_en": "Students learn the laboratory tests and analyses that help doctors diagnose and treat patients.",
+     "summary_ar": "يتعلم الطالب الاختبارات والتحليلات المخبرية التي تساعد الأطباء في تشخيص المرضى وعلاجهم.",
+     "overview_en": "The programme prepares students for a professional future covering clinical chemistry, haematology, microbiology, parasitology, histology and cytology. It prepares them either to meet the needs of the health sector or to become researchers in medical sciences. The department has modern laboratories with automated analysers and cell sorters, and encourages students to continue to graduate studies in Kuwait or abroad.",
+     "overview_ar": "يُعِدّ البرنامج الطلبة لمستقبل مهني يشمل الكيمياء الإكلينيكية وعلم أمراض الدم والميكروبات والطفيليات وعلم الأنسجة وعلم الخلايا، سواء لسد حاجات القطاع الصحي أو ليكونوا باحثين في العلوم الطبية. يضم القسم مختبرات حديثة فيها أجهزة تحليل آلية وفارز للخلايا، ويشجع طلبته على استكمال الدراسات العليا داخل الكويت وخارجها."
+    },
+    {
+     "slug": "occupational-therapy",
+     "name_en": "Occupational Therapy",
+     "name_ar": "العلاج المهني",
+     "field_en": "Health",
+     "field_ar": "الصحة",
+     "rule": "allied",
+     "summary_en": "Students learn to treat and rehabilitate patients through purposeful activities so they can be independent in daily life.",
+     "summary_ar": "يتعلم الطالب علاج المرضى وتأهيلهم عبر أنشطة علاجية هادفة ليستقلوا في حياتهم اليومية.",
+     "overview_en": "Occupational therapy is an allied health field that treats and rehabilitates patients by involving them in meaningful, purposeful therapeutic activities. The aim is for patients to reach the greatest possible independence in daily living, which improves their quality of life. Graduates can work in areas such as orthopaedics, neurological rehabilitation, burns, children's rehabilitation, intensive care, mental health, swallowing difficulties, driving rehabilitation, assistive technology, schools and palliative care.",
+     "overview_ar": "العلاج المهني من التخصصات الطبية المساندة، ويهتم بعلاج المرضى وتأهيلهم بإشراكهم في أنشطة علاجية ذات هدف ومعنى. الغاية أن يصل المريض إلى أقصى درجات الاستقلالية في أنشطة الحياة اليومية بما يرفع جودة حياته. يمكن للخريجين العمل في مجالات مثل العظام وتأهيل الأعصاب والحروق وتأهيل الأطفال والعناية المركزة والصحة النفسية وصعوبات البلع وتأهيل قيادة المركبات والتكنولوجيا المساعدة والمدارس والرعاية التلطيفية."
+    },
+    {
+     "slug": "nursing",
+     "name_en": "Nursing",
+     "name_ar": "التمريض",
+     "field_en": "Health",
+     "field_ar": "الصحة",
+     "rule": "allied",
+     "summary_en": "Students learn the foundations of nursing and applied medical sciences, then train in one of four nursing specialisations.",
+     "summary_ar": "يدرس الطالب أسس التمريض والعلوم الطبية التطبيقية ثم يتدرب في أحد أربعة تخصصات تمريضية دقيقة.",
+     "overview_en": "The department offers a bachelor's degree in four specialisations: midwifery, forensic nursing, critical care nursing and surgical nursing. Courses in the first three years are shared and cover nursing foundations, applied medical sciences and research, with practical and clinical training in government hospitals according to each specialisation. Graduates are prepared to meet the needs of the Ministry of Health and can continue to master's and doctoral studies.",
+     "overview_ar": "يقدم القسم درجة البكالوريوس في أربعة تخصصات دقيقة: تمريض القبالة والتوليد، وتمريض الطب الشرعي، وتمريض الحالات الحرجة، وتمريض الطب الجراحي. مقررات السنوات الثلاث الأولى مشتركة وتشمل أسس التمريض والعلوم الطبية التطبيقية والبحوث، مع تدريب عملي وسريري في المستشفيات الحكومية بحسب التخصص. يُعَدّ الخريج لتلبية احتياجات وزارة الصحة ويمكنه متابعة الماجستير والدكتوراه."
+    }
+   ]
+  },
+  {
+   "name_en": "College of Education",
+   "name_ar": "كلية التربية",
+   "description_en": "Opened in September 1981, the college prepares teachers and education specialists. It has four departments and offers kindergarten, primary, and intermediate and secondary teaching programmes in many school subjects.",
+   "description_ar": "بدأت الكلية في سبتمبر 1981، وتُعِدّ المعلمين والاختصاصيين التربويين. تضم أربعة أقسام علمية وتقدم برامج رياض الأطفال والابتدائي والمتوسط والثانوي في تخصصات تدريسية متعددة.",
+   "majors": [
+    {
+     "slug": "kindergarten-education",
+     "name_en": "Kindergarten Education",
+     "name_ar": "رياض الأطفال",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_arts_only",
+     "summary_en": "Prepares teachers for kindergarten.",
+     "summary_ar": "يُعِدّ معلمين لمرحلة رياض الأطفال.",
+     "overview_en": "The College of Education's kindergarten programme has one specialisation, kindergarten. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "يضم برنامج رياض الأطفال في كلية التربية تخصصاً واحداً هو رياض الأطفال. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "primary-education-arabic-language",
+     "name_en": "Primary Education: Arabic Language",
+     "name_ar": "الابتدائي: اللغة العربية",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_arts",
+     "summary_en": "Prepares teachers of Arabic for primary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس اللغة العربية في المرحلة الابتدائية.",
+     "overview_en": "This is one of six specialisations in the College of Education's primary programme: mathematics, science, Arabic, Islamic studies, English and social studies. Students here specialise in Arabic. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "هذا أحد ستة تخصصات في برنامج الابتدائي بكلية التربية: الرياضيات والعلوم واللغة العربية والدراسات الإسلامية واللغة الإنجليزية والاجتماعيات. يتخصص الطالب هنا في اللغة العربية. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "primary-education-islamic-studies",
+     "name_en": "Primary Education: Islamic Studies",
+     "name_ar": "الابتدائي: الدراسات الإسلامية",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_arts",
+     "summary_en": "Prepares teachers of Islamic studies for primary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس الدراسات الإسلامية في المرحلة الابتدائية.",
+     "overview_en": "This is one of six specialisations in the College of Education's primary programme: mathematics, science, Arabic, Islamic studies, English and social studies. Students here specialise in Islamic studies. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "هذا أحد ستة تخصصات في برنامج الابتدائي بكلية التربية: الرياضيات والعلوم واللغة العربية والدراسات الإسلامية واللغة الإنجليزية والاجتماعيات. يتخصص الطالب هنا في الدراسات الإسلامية. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "primary-education-english-language",
+     "name_en": "Primary Education: English Language",
+     "name_ar": "الابتدائي: اللغة الإنجليزية",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_arts",
+     "summary_en": "Prepares teachers of English for primary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس اللغة الإنجليزية في المرحلة الابتدائية.",
+     "overview_en": "This is one of six specialisations in the College of Education's primary programme: mathematics, science, Arabic, Islamic studies, English and social studies. Students here specialise in English. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "هذا أحد ستة تخصصات في برنامج الابتدائي بكلية التربية: الرياضيات والعلوم واللغة العربية والدراسات الإسلامية واللغة الإنجليزية والاجتماعيات. يتخصص الطالب هنا في اللغة الإنجليزية. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "primary-education-social-studies",
+     "name_en": "Primary Education: Social Studies",
+     "name_ar": "الابتدائي: الاجتماعيات",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_arts_only",
+     "summary_en": "Prepares teachers of social studies for primary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس الاجتماعيات في المرحلة الابتدائية.",
+     "overview_en": "This is one of six specialisations in the College of Education's primary programme: mathematics, science, Arabic, Islamic studies, English and social studies. Students here specialise in social studies. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "هذا أحد ستة تخصصات في برنامج الابتدائي بكلية التربية: الرياضيات والعلوم واللغة العربية والدراسات الإسلامية واللغة الإنجليزية والاجتماعيات. يتخصص الطالب هنا في الاجتماعيات. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "primary-education-mathematics",
+     "name_en": "Primary Education: Mathematics",
+     "name_ar": "الابتدائي: الرياضيات",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_science",
+     "summary_en": "Prepares teachers of mathematics for primary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس الرياضيات في المرحلة الابتدائية.",
+     "overview_en": "This is one of six specialisations in the College of Education's primary programme: mathematics, science, Arabic, Islamic studies, English and social studies. Students here specialise in mathematics. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "هذا أحد ستة تخصصات في برنامج الابتدائي بكلية التربية: الرياضيات والعلوم واللغة العربية والدراسات الإسلامية واللغة الإنجليزية والاجتماعيات. يتخصص الطالب هنا في الرياضيات. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "primary-education-science",
+     "name_en": "Primary Education: Science",
+     "name_ar": "الابتدائي: العلوم",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_science",
+     "summary_en": "Prepares teachers of science for primary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس العلوم في المرحلة الابتدائية.",
+     "overview_en": "This is one of six specialisations in the College of Education's primary programme: mathematics, science, Arabic, Islamic studies, English and social studies. Students here specialise in science. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "هذا أحد ستة تخصصات في برنامج الابتدائي بكلية التربية: الرياضيات والعلوم واللغة العربية والدراسات الإسلامية واللغة الإنجليزية والاجتماعيات. يتخصص الطالب هنا في العلوم. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "intermediate-and-secondary-education-islamic-studies",
+     "name_en": "Intermediate and Secondary Education: Islamic Studies",
+     "name_ar": "المتوسط والثانوي: الدراسات الإسلامية",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_arts",
+     "summary_en": "Prepares teachers of Islamic studies for intermediate and secondary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس الدراسات الإسلامية في المرحلتين المتوسطة والثانوية.",
+     "overview_en": "It is one of the specialisations (Islamic studies) in the College of Education's intermediate and secondary programme. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "هو أحد تخصصات برنامج المتوسط والثانوي بكلية التربية (الدراسات الإسلامية). تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "intermediate-and-secondary-education-arabic-language",
+     "name_en": "Intermediate and Secondary Education: Arabic Language",
+     "name_ar": "المتوسط والثانوي: اللغة العربية",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_arts",
+     "summary_en": "Prepares teachers of Arabic for intermediate and secondary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس اللغة العربية في المرحلتين المتوسطة والثانوية.",
+     "overview_en": "It is one of the specialisations (Arabic) in the College of Education's intermediate and secondary programme. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "هو أحد تخصصات برنامج المتوسط والثانوي بكلية التربية (اللغة العربية). تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "intermediate-and-secondary-education-english-language",
+     "name_en": "Intermediate and Secondary Education: English Language",
+     "name_ar": "المتوسط والثانوي: اللغة الإنجليزية",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_arts",
+     "summary_en": "Prepares teachers of English for intermediate and secondary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس اللغة الإنجليزية في المرحلتين المتوسطة والثانوية.",
+     "overview_en": "It is one of the specialisations (English) in the College of Education's intermediate and secondary programme. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "هو أحد تخصصات برنامج المتوسط والثانوي بكلية التربية (اللغة الإنجليزية). تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "intermediate-and-secondary-education-mathematics",
+     "name_en": "Intermediate and Secondary Education: Mathematics",
+     "name_ar": "المتوسط والثانوي: الرياضيات",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_science",
+     "summary_en": "Prepares teachers of mathematics for intermediate and secondary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس الرياضيات في المرحلتين المتوسطة والثانوية.",
+     "overview_en": "It is one of the specialisations (mathematics) in the College of Education's intermediate and secondary programme. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "هو أحد تخصصات برنامج المتوسط والثانوي بكلية التربية (الرياضيات). تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "intermediate-and-secondary-education-biology",
+     "name_en": "Intermediate and Secondary Education: Biology",
+     "name_ar": "المتوسط والثانوي: العلوم (بيولوجيا)",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_science",
+     "summary_en": "Prepares teachers of biology for intermediate and secondary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس البيولوجيا في المرحلتين المتوسطة والثانوية.",
+     "overview_en": "It is listed as a science specialisation (biology) in the College of Education's intermediate and secondary programme. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "يرد ضمن تخصصات العلوم (البيولوجيا) في برنامج المتوسط والثانوي بكلية التربية. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "intermediate-and-secondary-education-chemistry",
+     "name_en": "Intermediate and Secondary Education: Chemistry",
+     "name_ar": "المتوسط والثانوي: العلوم (كيمياء)",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_science",
+     "summary_en": "Prepares teachers of chemistry for intermediate and secondary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس الكيمياء في المرحلتين المتوسطة والثانوية.",
+     "overview_en": "It is listed as a science specialisation (chemistry) in the College of Education's intermediate and secondary programme. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "يرد ضمن تخصصات العلوم (الكيمياء) في برنامج المتوسط والثانوي بكلية التربية. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "intermediate-and-secondary-education-physics",
+     "name_en": "Intermediate and Secondary Education: Physics",
+     "name_ar": "المتوسط والثانوي: العلوم (فيزياء)",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_science",
+     "summary_en": "Prepares teachers of physics for intermediate and secondary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس الفيزياء في المرحلتين المتوسطة والثانوية.",
+     "overview_en": "It is listed as a science specialisation (physics) in the College of Education's intermediate and secondary programme. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "يرد ضمن تخصصات العلوم (الفيزياء) في برنامج المتوسط والثانوي بكلية التربية. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "intermediate-and-secondary-education-geology",
+     "name_en": "Intermediate and Secondary Education: Geology",
+     "name_ar": "المتوسط والثانوي: العلوم (جيولوجيا)",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_science",
+     "summary_en": "Prepares teachers of geology for intermediate and secondary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس الجيولوجيا في المرحلتين المتوسطة والثانوية.",
+     "overview_en": "It is listed as a science specialisation (geology) in the College of Education's intermediate and secondary programme. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "يرد ضمن تخصصات العلوم (الجيولوجيا) في برنامج المتوسط والثانوي بكلية التربية. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "intermediate-and-secondary-education-history",
+     "name_en": "Intermediate and Secondary Education: History",
+     "name_ar": "المتوسط والثانوي: الاجتماعيات (تاريخ)",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_arts_only",
+     "summary_en": "Prepares teachers of history for intermediate and secondary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس التاريخ في المرحلتين المتوسطة والثانوية.",
+     "overview_en": "It is listed as a social studies specialisation (history) in the College of Education's intermediate and secondary programme. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "يرد ضمن تخصصات الاجتماعيات (التاريخ) في برنامج المتوسط والثانوي بكلية التربية. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "intermediate-and-secondary-education-geography",
+     "name_en": "Intermediate and Secondary Education: Geography",
+     "name_ar": "المتوسط والثانوي: الاجتماعيات (جغرافيا)",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_arts_only",
+     "summary_en": "Prepares teachers of geography for intermediate and secondary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس الجغرافيا في المرحلتين المتوسطة والثانوية.",
+     "overview_en": "It is listed as a social studies specialisation (geography) in the College of Education's intermediate and secondary programme. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "يرد ضمن تخصصات الاجتماعيات (الجغرافيا) في برنامج المتوسط والثانوي بكلية التربية. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "intermediate-and-secondary-education-philosophy",
+     "name_en": "Intermediate and Secondary Education: Philosophy",
+     "name_ar": "المتوسط والثانوي: الاجتماعيات (فلسفة)",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_arts_only",
+     "summary_en": "Prepares teachers of philosophy for intermediate and secondary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس الفلسفة في المرحلتين المتوسطة والثانوية.",
+     "overview_en": "It is listed as a social studies specialisation (philosophy) in the College of Education's intermediate and secondary programme. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "يرد ضمن تخصصات الاجتماعيات (الفلسفة) في برنامج المتوسط والثانوي بكلية التربية. تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    },
+    {
+     "slug": "intermediate-and-secondary-education-psychology-and-social-sciences",
+     "name_en": "Intermediate and Secondary Education: Psychology and Social Sciences",
+     "name_ar": "المتوسط والثانوي: علم النفس والعلوم الاجتماعية",
+     "field_en": "Education",
+     "field_ar": "التربية",
+     "rule": "education_arts_only",
+     "summary_en": "Prepares teachers of psychology and social sciences for intermediate and secondary schools.",
+     "summary_ar": "يُعِدّ معلمين لتدريس علم النفس والعلوم الاجتماعية في المرحلتين المتوسطة والثانوية.",
+     "overview_en": "It is one of the specialisations (psychology and social sciences) in the College of Education's intermediate and secondary programme. The college aims to prepare teachers who have up-to-date theoretical and practical knowledge and can use educational technology.",
+     "overview_ar": "هو أحد تخصصات برنامج المتوسط والثانوي بكلية التربية (علم النفس والعلوم الاجتماعية). تهدف الكلية إلى إعداد معلمين يمتلكون المعرفة النظرية والتطبيقية الحديثة والمهارة في استخدام تكنولوجيا التعليم."
+    }
+   ]
+  },
+  {
+   "name_en": "College of Sharia and Islamic Studies",
+   "name_ar": "كلية الشريعة والدراسات الإسلامية",
+   "description_en": "Founded in 1982, the college teaches Islamic sciences through four departments: Fiqh and Usul al-Fiqh, Comparative Fiqh and Sharia Policy, Tafsir and Hadith, and Aqeedah and Dawah. All students share a first stage of 66 credit units, then specialise.",
+   "description_ar": "تأسست الكلية عام 1982 وتدرّس العلوم الشرعية في أربعة أقسام: الفقه وأصول الفقه، والفقه المقارن والسياسة الشرعية، والتفسير والحديث، والعقيدة والدعوة. يدرس جميع الطلبة مرحلة موحدة من 66 وحدة ثم يتخصصون.",
+   "majors": [
+    {
+     "slug": "fiqh-and-usul-al-fiqh",
+     "name_en": "Fiqh and Usul al-Fiqh",
+     "name_ar": "الفقه وأصول الفقه",
+     "field_en": "Islamic studies",
+     "field_ar": "الدراسات الإسلامية",
+     "rule": "sharia",
+     "summary_en": "Students study Islamic jurisprudence and the principles used to derive rulings from the Quran and Sunnah.",
+     "summary_ar": "يدرس الطالب الفقه الإسلامي والأصول التي تُستنبط بها الأحكام من الكتاب والسنة.",
+     "overview_en": "The department teaches the tools for understanding the Quran and Sunnah, the sources of Islamic legislation, and the schools of legal reasoning and their methods. Students learn the rules for deriving rulings and for reasoning about new contemporary issues. They also study the chapters of fiqh on worship and transactions according to the Hanbali school, with practice in weighing evidence and awareness of the four schools. Graduates of the college work in bodies such as the Ministries of Education, Islamic Affairs and Justice, Zakat House, Islamic banks and Sharia audit offices.",
+     "overview_ar": "يدرّس القسم أدوات فهم الكتاب والسنة ومصادر التشريع الإسلامي والمدارس الاجتهادية ومناهجها. يتعلم الطالب قواعد استنباط الأحكام والاجتهاد في المستجدات والنوازل المعاصرة. ويدرس أبواب الفقه في العبادات والمعاملات وفق المذهب الحنبلي، مع التدرب على النظر في الأدلة والاطلاع على المذاهب الأربعة. يعمل خريجو الكلية في جهات مثل وزارات التربية والشؤون الإسلامية والعدل وبيت الزكاة والبنوك الإسلامية ومكاتب التدقيق الشرعي."
+    },
+    {
+     "slug": "comparative-fiqh-and-sharia-policy",
+     "name_en": "Comparative Fiqh and Sharia Policy",
+     "name_ar": "الفقه المقارن والسياسة الشرعية",
+     "field_en": "Islamic studies",
+     "field_ar": "الدراسات الإسلامية",
+     "rule": "sharia",
+     "summary_en": "Students compare Islamic schools of law with each other and with modern laws, and study Sharia-based governance and economics.",
+     "summary_ar": "يقارن الطالب بين المذاهب الفقهية وبينها وبين القوانين الوضعية، ويدرس السياسة الشرعية والاقتصاد الإسلامي.",
+     "overview_en": "The department studies Islamic fiqh by comparing the Islamic schools with each other and with man-made laws. It also teaches Sharia policy in its wide sense, such as the system of government, international relations, and judicial and economic policy, along with modern topics like contemporary transactions, Islamic economics, money and banking. Courses on Quran verses and hadiths of rulings build the skill of deriving rulings. Graduates of the college work in bodies such as the Ministries of Education, Islamic Affairs and Justice, Zakat House, Islamic banks and Sharia audit offices.",
+     "overview_ar": "يدرس القسم الفقه الإسلامي بالمقارنة بين المذاهب الإسلامية وبينها وبين القوانين الوضعية. ويدرّس السياسة الشرعية بمعناها الواسع كنظام الحكم والعلاقات الدولية والسياسة القضائية والاقتصادية، مع موضوعات معاصرة مثل المعاملات المعاصرة والاقتصاد الإسلامي والنقود والمصارف. وتنمّي مقررات آيات الأحكام وأحاديث الأحكام ملكة الاستنباط. يعمل خريجو الكلية في جهات مثل وزارات التربية والشؤون الإسلامية والعدل وبيت الزكاة والبنوك الإسلامية ومكاتب التدقيق الشرعي."
+    },
+    {
+     "slug": "tafsir-and-hadith",
+     "name_en": "Tafsir and Hadith",
+     "name_ar": "التفسير والحديث",
+     "field_en": "Islamic studies",
+     "field_ar": "الدراسات الإسلامية",
+     "rule": "sharia",
+     "summary_en": "Students study the Quran, its recitation and interpretation, and the Prophet's Sunnah and the sciences of hadith.",
+     "summary_ar": "يدرس الطالب القرآن الكريم تلاوةً وتفسيراً، والسنة النبوية وعلوم الحديث.",
+     "overview_en": "The department focuses on the Quran and the Sunnah. Students study recitation and memorisation of the Quran through tajweed and memorisation courses, and its interpretation through tafsir, principles of tafsir and the methods of the interpreters. In hadith, they study analytical hadith, chains of narration, the evaluation of narrators, the history and status of the Sunnah, and the methods of hadith scholars. Graduates of the college work in bodies such as the Ministries of Education, Islamic Affairs and Justice, Zakat House, Islamic banks and Sharia audit offices.",
+     "overview_ar": "يُعنى القسم بكتاب الله وسنة رسوله. يدرس الطالب القرآن الكريم تلاوةً وحفظاً عبر مقررات التجويد والحفظ، وتفسيراً عبر مقررات التفسير وأصوله ومناهج المفسرين. وفي الحديث يدرس الحديث التحليلي ودراسة الأسانيد والجرح والتعديل وتاريخ السنة ومكانتها ومناهج المحدثين. يعمل خريجو الكلية في جهات مثل وزارات التربية والشؤون الإسلامية والعدل وبيت الزكاة والبنوك الإسلامية ومكاتب التدقيق الشرعي."
+    },
+    {
+     "slug": "aqeedah-and-dawah",
+     "name_en": "Aqeedah and Dawah",
+     "name_ar": "العقيدة والدعوة",
+     "field_en": "Islamic studies",
+     "field_ar": "الدراسات الإسلامية",
+     "rule": "sharia",
+     "summary_en": "Students study Islamic creed, sects, religions and modern schools of thought, and the ways and skills of calling to Islam.",
+     "summary_ar": "يدرس الطالب العقيدة الإسلامية والفرق والأديان والمذاهب الفكرية المعاصرة، وأساليب الدعوة ومهاراتها.",
+     "overview_en": "The department presents Islamic creed in its original form, away from fanaticism and superstition and following the moderate path of Islam. Aqeedah study covers issues of creed and its foundations in the Sharia sources, Islamic sects, religions and contemporary schools of thought. The department also teaches the ways and means of dawah, gives students practical training in it, and explains contemporary dawah concepts and issues. Graduates of the college work in bodies such as the Ministries of Education, Islamic Affairs and Justice, Zakat House, Islamic banks and Sharia audit offices.",
+     "overview_ar": "يقدم القسم العقيدة الإسلامية في صورتها الأصلية بعيداً عن التعصب والخرافات والتزاماً بمنهج الوسطية. تشمل دراسة العقيدة مسائلها وأسسها من مصادرها الشرعية والفرق الإسلامية والأديان والمذاهب الفكرية المعاصرة. ويدرّس القسم سبل الدعوة ووسائلها، ويدرب الطلاب عملياً عليها، ويوضح المفاهيم والمسائل الدعوية المعاصرة. يعمل خريجو الكلية في جهات مثل وزارات التربية والشؤون الإسلامية والعدل وبيت الزكاة والبنوك الإسلامية ومكاتب التدقيق الشرعي."
+    }
+   ]
+  },
+  {
+   "name_en": "College of Business Administration",
+   "name_ar": "كلية العلوم الإدارية",
+   "description_en": "Established in 1995, the college teaches business in six departments, with degrees in management, marketing, finance, information systems, operations and supply chain, accounting and economics. Most courses are taught in English, and the college has held AACSB accreditation since 2005.",
+   "description_ar": "تأسست الكلية عام 1995 وتدرّس إدارة الأعمال في ستة أقسام، وتمنح درجات في الإدارة والتسويق والتمويل ونظم المعلومات وإدارة العمليات وسلسلة الإمدادات والمحاسبة والاقتصاد. أغلب المقررات بالإنجليزية، والكلية معتمدة من AACSB منذ 2005.",
+   "majors": [
+    {
+     "slug": "accounting",
+     "name_en": "Accounting",
+     "name_ar": "المحاسبة",
+     "field_en": "Business",
+     "field_ar": "الأعمال",
+     "rule": "business"
+    },
+    {
+     "slug": "finance",
+     "name_en": "Finance",
+     "name_ar": "التمويل",
+     "field_en": "Business",
+     "field_ar": "الأعمال",
+     "rule": "business"
+    },
+    {
+     "slug": "economics",
+     "name_en": "Economics",
+     "name_ar": "الاقتصاد",
+     "field_en": "Business",
+     "field_ar": "الأعمال",
+     "rule": "business",
+     "summary_en": "Students study economic theory and its applications to understand and analyse real economic problems.",
+     "summary_ar": "يدرس الطالب النظرية الاقتصادية وتطبيقاتها لفهم المشكلات الاقتصادية الواقعية وتحليلها.",
+     "overview_en": "The department gives students theoretical and applied economic knowledge that builds their ability to understand and analyse reality and the world's economic problems. Graduates can work in most public and private organisations, such as the Ministries of Planning, Finance, Commerce and Industry, and Oil, the National Assembly, the Central Bank, banks, and investment, insurance and real estate companies. They can also work in regional bodies such as OAPEC and the Arab Fund for Economic and Social Development.",
+     "overview_ar": "يزوّد القسم الطلبة بالمعلومات الاقتصادية النظرية والتطبيقية التي تنمّي قدرتهم على فهم الواقع وتحليله وما فيه من مشكلات اقتصادية عالمية. يستطيع الخريج العمل في أغلب مؤسسات القطاعين العام والخاص، مثل وزارات التخطيط والمالية والتجارة والصناعة والنفط ومجلس الأمة والبنك المركزي والمصارف وشركات الاستثمار والتأمين والعقارات. ويمكنه العمل في منظمات إقليمية مثل أوابك والصندوق العربي للإنماء الاقتصادي والاجتماعي."
+    },
+    {
+     "slug": "management",
+     "name_en": "Management",
+     "name_ar": "الإدارة",
+     "field_en": "Business",
+     "field_ar": "الأعمال",
+     "rule": "business",
+     "summary_en": "Students learn the basic concepts and theories of organisations and the people who work in them.",
+     "summary_ar": "يدرس الطالب المفاهيم والنظريات الأساسية في مجال التنظيم والأفراد.",
+     "overview_en": "Management is one of the two programmes of the Department of Management and Marketing. The department gives students a basic grounding in the concepts, principles and scientific theories of organisation and people. Graduates of the department work in the government and private sectors, including ministries and government bodies, banks, cooperative societies, and public and private companies.",
+     "overview_ar": "الإدارة أحد برنامجي قسم الإدارة والتسويق. يزوّد القسم الطلبة بالخلفية الأساسية من المفاهيم والأسس والنظريات العلمية في مجال التنظيم والأفراد. يعمل خريجو القسم في القطاعين الحكومي والأهلي، ومن ذلك الوزارات والهيئات الحكومية والبنوك والجمعيات التعاونية والمؤسسات والشركات العامة والخاصة."
+    },
+    {
+     "slug": "marketing",
+     "name_en": "Marketing",
+     "name_ar": "التسويق",
+     "field_en": "Business",
+     "field_ar": "الأعمال",
+     "rule": "business",
+     "summary_en": "Students build the knowledge and skills needed to market goods and services.",
+     "summary_ar": "ينمّي الطالب المعارف والمهارات المتصلة بتسويق السلع والخدمات.",
+     "overview_en": "Marketing is one of the two programmes of the Department of Management and Marketing. Alongside a basic grounding in organisation and people, the department develops students' knowledge and skills in marketing goods and services. Graduates of the department work in the government and private sectors, including ministries and government bodies, banks, cooperative societies, and public and private companies.",
+     "overview_ar": "التسويق أحد برنامجي قسم الإدارة والتسويق. إلى جانب الخلفية الأساسية في التنظيم والأفراد، ينمّي القسم معارف الطلبة ومهاراتهم في تسويق السلع والخدمات. يعمل خريجو القسم في القطاعين الحكومي والأهلي، ومن ذلك الوزارات والهيئات الحكومية والبنوك والجمعيات التعاونية والمؤسسات والشركات العامة والخاصة."
+    },
+    {
+     "slug": "management-information-systems",
+     "name_en": "Management Information Systems",
+     "name_ar": "نظم المعلومات الإدارية",
+     "field_en": "Business",
+     "field_ar": "الأعمال",
+     "rule": "business",
+     "summary_en": "Students learn to use information systems technology and quantitative methods to solve problems and improve organisations.",
+     "summary_ar": "يتعلم الطالب استخدام تكنولوجيا نظم المعلومات والأساليب الكمية لحل المشكلات وتحسين أداء المنظمات.",
+     "overview_en": "Management Information Systems is one of the two programmes of the Department of Information Systems and Operations Management. The department teaches modern methods and tools for analysing problems in organisations and making sound decisions. It draws on quantitative analysis, statistics, mathematics and information systems technology. Graduates work in public and private bodies that deal with information, such as the Ministries of Interior, Health and Education, the civil information authority and commercial banks. Example fields: networks, databases, systems analysis and e-commerce.",
+     "overview_ar": "نظم المعلومات الإدارية أحد برنامجي قسم نظم المعلومات وإدارة العمليات. يدرّس القسم طرقاً وأدوات حديثة لتحليل المشكلات في المنظمات واتخاذ القرارات المناسبة. ويعتمد على التحليل الكمي والإحصاء والرياضيات وتكنولوجيا نظم المعلومات. يعمل الخريجون في المؤسسات العامة والخاصة التي تهتم بالمعلومات، مثل وزارات الداخلية والصحة والتربية والهيئة العامة للمعلومات المدنية والبنوك التجارية. ومن أمثلة مجالات العمل إدارة الشبكات وقواعد البيانات وتحليل النظم والتجارة الإلكترونية."
+    },
+    {
+     "slug": "operations-and-supply-chain-management",
+     "name_en": "Operations and Supply Chain Management",
+     "name_ar": "إدارة العمليات وسلسلة الإمدادات",
+     "field_en": "Business",
+     "field_ar": "الأعمال",
+     "rule": "business",
+     "summary_en": "Students learn scientific and quantitative methods for analysing problems in organisations and making sound decisions.",
+     "summary_ar": "يتعلم الطالب الأساليب العلمية والكمية لتحليل مشكلات المنظمات واتخاذ القرارات المناسبة.",
+     "overview_en": "Operations and Supply Chain Management is one of the two programmes of the Department of Information Systems and Operations Management. The department teaches modern methods and tools for analysing problems in organisations and making sound decisions. It draws on quantitative analysis, statistics, mathematics and information systems technology. Graduates work in public and private bodies that deal with information, such as the Ministries of Interior, Health and Education, the civil information authority and commercial banks.",
+     "overview_ar": "إدارة العمليات وسلسلة الإمدادات أحد برنامجي قسم نظم المعلومات وإدارة العمليات. يدرّس القسم طرقاً وأدوات حديثة لتحليل المشكلات في المنظمات واتخاذ القرارات المناسبة. ويعتمد على التحليل الكمي والإحصاء والرياضيات وتكنولوجيا نظم المعلومات. يعمل الخريجون في المؤسسات العامة والخاصة التي تهتم بالمعلومات، مثل وزارات الداخلية والصحة والتربية والهيئة العامة للمعلومات المدنية والبنوك التجارية."
+    },
+    {
+     "slug": "public-administration",
+     "name_en": "Public Administration",
+     "name_ar": "الإدارة العامة",
+     "field_en": "Business",
+     "field_ar": "الأعمال",
+     "rule": "business",
+     "summary_en": "Students study public administration and are prepared to work in the government sector.",
+     "summary_ar": "يدرس الطالب الإدارة العامة ويُعَدّ للعمل في القطاع الحكومي.",
+     "overview_en": "The department offers integrated programmes and curricula leading to degrees in public administration, and helps prepare students for work in the government sector. Graduates work in all state ministries and authorities, in various bodies and institutions, and in companies in the public and private sectors.",
+     "overview_ar": "يقدم القسم برامج ومناهج علمية متكاملة تمنح درجات علمية في الإدارة العامة، ويسهم في إعداد الطلبة للعمل في القطاع الحكومي. يعمل الخريجون في جميع وزارات الدولة والهيئات، وفي مختلف الهيئات والمؤسسات، وفي الشركات في القطاعين العام والخاص."
+    }
+   ]
+  },
+  {
+   "name_en": "College of Medicine",
+   "name_ar": "كلية الطب",
+   "description_en": "Founded in 1973, the College of Medicine trains doctors through a seven-year programme that joins the basic medical sciences with clinical training. It also teaches the early years of dentistry and pharmacy students.",
+   "description_ar": "تأسست كلية الطب عام 1973، وتعدّ الأطباء عبر برنامج مدته سبع سنوات يدمج العلوم الطبية الأساسية بالتدريب السريري. كما تدرّس طلبة طب الأسنان والصيدلة في سنواتهم الأولى.",
+   "majors": [
+    {
+     "slug": "medicine",
+     "name_en": "Medicine",
+     "name_ar": "الطب",
+     "field_en": "Health",
+     "field_ar": "الصحة",
+     "rule": "medicine",
+     "summary_en": "Students study the basic medical sciences and then clinical medicine over seven years to become doctors.",
+     "summary_ar": "يدرس الطالب العلوم الطبية الأساسية ثم العلوم السريرية على مدى سبع سنوات ليصبح طبيباً بشرياً.",
+     "overview_en": "The programme has three phases over seven years. The first year covers pre-medical sciences such as English, chemistry, medical physics, biology and biostatistics. Years two to four cover the body systems and integrated basic and clinical sciences, and years five to seven are clinical training. Teaching uses problem-based learning with early clinical practice. Graduates work as doctors in the medical sectors of the Ministry of Health.",
+     "overview_ar": "ينقسم البرنامج إلى ثلاث مراحل على مدى سبع سنوات. تشمل السنة الأولى العلوم قبل الطبية مثل اللغة الإنجليزية والكيمياء والفيزياء الطبية وعلم الأحياء والإحصاء الحيوي. وتتناول السنوات من الثانية إلى الرابعة أجهزة الجسم والعلوم الأساسية والسريرية المتكاملة، أما السنوات من الخامسة إلى السابعة فللتدريب السريري. ويعتمد التدريس على التعلم القائم على حل المشكلات مع تدريب سريري مبكر. ويعمل الخريجون أطباء في القطاعات الطبية التابعة لوزارة الصحة."
+    }
+   ]
+  },
+  {
+   "name_en": "College of Dentistry",
+   "name_ar": "كلية طب الأسنان",
+   "description_en": "Founded in 1996, the College of Dentistry offers a seven-year programme leading to the Doctor of Dental Medicine (DMD) degree. Students train on patients in the college's own dental clinics.",
+   "description_ar": "أنشئت كلية طب الأسنان عام 1996، وتقدّم برنامجاً مدته سبع سنوات يمنح درجة دكتور في طب الأسنان (DMD). ويتدرب الطلبة على علاج المرضى في عيادات الكلية.",
+   "majors": [
+    {
+     "slug": "dentistry",
+     "name_en": "Dentistry",
+     "name_ar": "طب الأسنان",
+     "field_en": "Health",
+     "field_ar": "الصحة",
+     "rule": "medicine",
+     "summary_en": "Students study basic medical sciences for four years, then train for three years in dental clinics.",
+     "summary_ar": "يدرس الطالب العلوم الطبية الأساسية أربع سنوات، ثم يتدرب ثلاث سنوات في عيادات طب الأسنان.",
+     "overview_en": "The programme takes seven years. In the first four years students follow the College of Medicine curriculum and earn a bachelor's degree in basic medical sciences. The last three years are clinical, with work on patients in the college's dental clinics, and lead to the Doctor of Dental Medicine (DMD) degree. Graduates work in the Ministry of Health, Kuwait University, the Ministry of Defence, Kuwait Oil Company, and private hospitals, dental centres and specialist clinics.",
+     "overview_ar": "مدة البرنامج سبع سنوات. يتبع الطالب في السنوات الأربع الأولى منهج كلية الطب ويحصل على بكالوريوس العلوم الطبية الأساسية. أما السنوات الثلاث الأخيرة فهي المرحلة الإكلينيكية، وفيها يعالج الطالب المرضى في عيادات الكلية، وتنتهي بدرجة دكتور في طب الأسنان (DMD). ويعمل الخريجون في وزارة الصحة وجامعة الكويت ووزارة الدفاع وشركة نفط الكويت، وفي المستشفيات ومراكز طب الأسنان والعيادات التخصصية في القطاع الخاص."
+    }
+   ]
+  },
+  {
+   "name_en": "College of Pharmacy",
+   "name_ar": "كلية الصيدلة",
+   "description_en": "Founded in 1996, the College of Pharmacy offers the Doctor of Pharmacy (PharmD) programme, a seven-year professional programme that prepares pharmacists to give patient-centred care.",
+   "description_ar": "تأسست كلية الصيدلة عام 1996، وتطرح برنامج دكتور في الصيدلة (PharmD)، وهو برنامج مهني مدته سبع سنوات يعدّ صيادلة قادرين على تقديم رعاية صحية محورها المريض.",
+   "majors": [
+    {
+     "slug": "pharmacy",
+     "name_en": "Pharmacy",
+     "name_ar": "الصيدلة",
+     "field_en": "Health",
+     "field_ar": "الصحة",
+     "rule": "pharmacy",
+     "summary_en": "Students study the pharmaceutical sciences and the skills needed to provide and manage pharmacy services.",
+     "summary_ar": "يدرس الطالب العلوم الصيدلانية والمهارات اللازمة لتقديم الخدمات الصيدلانية وإدارتها.",
+     "overview_en": "The Doctor of Pharmacy (PharmD) programme takes seven years for high-school graduates. The first year covers preparatory subjects and pharmacy subjects run from the second year to the seventh. Students receive a bachelor's degree in pharmaceutical sciences after passing the fourth year. Graduates can work in hospital, medical-centre and private pharmacies, and in regulatory and research bodies, medical stores, inspection and drug factories.",
+     "overview_ar": "مدة برنامج دكتور في الصيدلة (PharmD) سبع سنوات لخريجي الثانوية العامة. تبدأ السنة الأولى بالمواد التمهيدية، وتمتد المواد الصيدلية من السنة الثانية إلى السابعة. ويحصل الطالب على بكالوريوس في علوم الأدوية بعد اجتياز السنة الرابعة. ويمكن للخريج العمل في صيدليات المستشفيات والمراكز الطبية والصيدليات الأهلية، وفي الجهات الرقابية والبحثية والمستودعات الطبية وإدارة التفتيش ومصانع الأدوية."
+    }
+   ]
+  },
+  {
+   "name_en": "College of Public Health",
+   "name_ar": "كلية الصحة العامة",
+   "description_en": "Established in 2013 as the fifth college of the Health Sciences Centre, the College of Public Health teaches how to protect and improve the health of communities. It offers a bachelor's degree in Health and Community Studies.",
+   "description_ar": "أنشئت كلية الصحة العامة عام 2013 لتكون الكلية الخامسة بمركز العلوم الطبية، وتعنى بالمحافظة على صحة المجتمع وتعزيزها. وتطرح برنامج بكالوريوس الصحة ودراسات المجتمع.",
+   "majors": [
+    {
+     "slug": "public-health",
+     "name_en": "Public Health",
+     "name_ar": "الصحة العامة",
+     "field_en": "Health",
+     "field_ar": "الصحة",
+     "rule": "pharmacy",
+     "summary_en": "Students study the health of communities: what affects health, health care systems, epidemiology and data analysis.",
+     "summary_ar": "يدرس الطالب صحة المجتمعات: العوامل المؤثرة في الصحة، وأنظمة الرعاية الصحية، وعلم الأوبئة، وتحليل البيانات.",
+     "overview_en": "The bachelor's degree in Health and Community Studies takes four years (126 credit hours). It covers health determinants, behaviour change, health care systems and resource management, epidemiology, data analysis and research methods. After three years students choose a track; the guide lists four and marks Healthcare Management and Health Research as currently available. Graduates work in health-related jobs in the Ministry of Health and other government bodies, private hospitals, insurance companies and the oil sector.",
+     "overview_ar": "مدة برنامج بكالوريوس الصحة ودراسات المجتمع أربع سنوات (126 ساعة معتمدة). ويتناول محددات الصحة، وتغيير السلوك، وأنظمة الرعاية الصحية وإدارة الموارد، وعلم الأوبئة، وتحليل البيانات، وطرق البحث. وبعد ثلاث سنوات يختار الطالب مساراً؛ ويذكر الدليل أربعة مسارات، المتاح منها حالياً إدارة الرعاية الصحية وأبحاث الصحة. ويعمل الخريجون في وظائف معنية بالصحة في وزارة الصحة وجهات حكومية أخرى، والمستشفيات الخاصة، وشركات التأمين، والقطاع النفطي."
+    }
+   ]
+  },
+  {
+   "name_en": "College of Social Sciences",
+   "name_ar": "كلية العلوم الاجتماعية",
+   "description_en": "Established in 1998, the College of Social Sciences has five departments: Sociology and Social Work, Psychology, Geography, Political Science, and Information Studies. It prepares specialists in the social sciences.",
+   "description_ar": "أنشئت كلية العلوم الاجتماعية عام 1998، وتضم خمسة أقسام: الاجتماع والخدمة الاجتماعية، علم النفس، الجغرافيا، العلوم السياسية، ودراسات المعلومات. وتعدّ متخصصين في مجالات العلوم الاجتماعية.",
+   "majors": [
+    {
+     "slug": "political-science",
+     "name_en": "Political Science",
+     "name_ar": "العلوم السياسية",
+     "field_en": "Social sciences",
+     "field_ar": "العلوم الاجتماعية",
+     "rule": "social",
+     "summary_en": "Students study political theory and thought, comparative politics and international politics.",
+     "summary_ar": "يدرس الطالب النظرية والفكر السياسي والسياسة المقارنة والسياسة الدولية.",
+     "overview_en": "The programme teaches students to observe, analyse and forecast political events, and builds critical thinking, negotiation, teamwork and research skills. Elective courses include development and global sustainability, conflict resolution and international peace, and area studies. Teaching is in Arabic, with some courses in English. Graduates work in the Ministry of Foreign Affairs, the Council of Ministers, the National Assembly, the Amiri Diwan, international organisations, other ministries, and private banks and companies.",
+     "overview_ar": "يعلّم البرنامج الطالب رصد الظواهر السياسية وتحليلها واستشرافها، وينمّي مهارات التفكير النقدي والتفاوض والعمل الجماعي والبحث العلمي. وتشمل المقررات الاختيارية التنمية والاستدامة العالمية، وحل النزاع والسلم الدولي، والدراسات المنطقية. لغة التدريس العربية مع طرح بعض المقررات بالإنجليزية. ويعمل الخريجون في وزارة الخارجية ومجلس الوزراء ومجلس الأمة والديوان الأميري والمنظمات الدولية ووزارات أخرى، وفي البنوك والشركات الخاصة."
+    },
+    {
+     "slug": "geography",
+     "name_en": "Geography",
+     "name_ar": "الجغرافيا",
+     "field_en": "Social sciences",
+     "field_ar": "العلوم الاجتماعية",
+     "rule": "social",
+     "summary_en": "Students study where human and natural features are found on the Earth's surface and why they differ from place to place.",
+     "summary_ar": "يدرس الطالب مواقع الظواهر البشرية والطبيعية على سطح الأرض وأسباب اختلافها من مكان إلى آخر.",
+     "overview_en": "Students choose one of two tracks: Applied Geography or Geographic Information Science. The programme uses quantitative methods, geographic information systems (GIS), and the reading of aerial photos and satellite images, with field and lab work. Teaching is in Arabic. Graduates work in teaching, Kuwait Municipality (maps and surveying, planning), the Ministry of Finance, Civil Aviation (meteorology), military survey, the Kuwait Institute for Scientific Research and the Public Authority for Civil Information.",
+     "overview_ar": "يختار الطالب أحد مسارين: الجغرافيا التطبيقية أو علم المعلومات الجغرافية. ويعتمد البرنامج على الطرق الكمية ونظم المعلومات الجغرافية (GIS) وتفسير الصور الجوية والمرئيات الفضائية، مع دراسات ميدانية ومختبرية. لغة التدريس العربية. ويعمل الخريجون في التدريس، وبلدية الكويت (الخرائط والمساحة والتنظيم)، ووزارة المالية، والطيران المدني (الأرصاد الجوية)، والمساحة العسكرية، ومعهد الكويت للأبحاث العلمية، وهيئة المعلومات المدنية."
+    },
+    {
+     "slug": "psychology",
+     "name_en": "Psychology",
+     "name_ar": "علم النفس",
+     "field_en": "Social sciences",
+     "field_ar": "العلوم الاجتماعية",
+     "rule": "social"
+    },
+    {
+     "slug": "sociology",
+     "name_en": "Sociology",
+     "name_ar": "علم الاجتماع",
+     "field_en": "Social sciences",
+     "field_ar": "العلوم الاجتماعية",
+     "rule": "social",
+     "summary_en": "Students study society and its issues, with courses such as social theory, social demography, and women and society.",
+     "summary_ar": "يدرس الطالب المجتمع وقضاياه عبر مقررات مثل النظرية الاجتماعية والديموغرافيا الاجتماعية والمرأة والمجتمع.",
+     "overview_en": "Sociology is one of the two programmes of the Department of Sociology and Social Work. The guide lists courses such as women and society, social demography, kinship and marriage, sociology of development, social movements, environmental sociology, and classical and contemporary social theory. The programme also builds social research skills. The graduate's job title is junior social researcher.",
+     "overview_ar": "علم الاجتماع أحد برنامجي قسم الاجتماع والخدمة الاجتماعية. ويذكر الدليل مقررات مثل المرأة والمجتمع، والديموغرافيا الاجتماعية، والقرابة والزواج، وعلم اجتماع التنمية، والحركات الاجتماعية، وعلم الاجتماع البيئي، والنظرية الاجتماعية الكلاسيكية والمعاصرة. وينمّي البرنامج كذلك مهارات البحث الاجتماعي. والمسمى الوظيفي للخريج باحث مبتدئ اجتماعي."
+    },
+    {
+     "slug": "social-work",
+     "name_en": "Social Work",
+     "name_ar": "الخدمة الاجتماعية",
+     "field_en": "Social sciences",
+     "field_ar": "العلوم الاجتماعية",
+     "rule": "social_work",
+     "summary_en": "Students study how to practise social work with different groups, with supporting courses in sociology, psychology and anthropology.",
+     "summary_ar": "يدرس الطالب ممارسة الخدمة الاجتماعية مع فئات مختلفة، مع مقررات مساندة في علم الاجتماع وعلم النفس والأنثروبولوجيا.",
+     "overview_en": "Social Work is one of the two programmes of the Department of Sociology and Social Work. It prepares social workers in theory and in the field. The guide lists courses such as practice skills, social work with women, with offenders and with people with disabilities, human rights and justice, and leadership in social work organisations, plus course groups in sociology, psychology and anthropology. The graduate's job title is junior social work researcher.",
+     "overview_ar": "الخدمة الاجتماعية أحد برنامجي قسم الاجتماع والخدمة الاجتماعية، ويعدّ الأخصائيين الاجتماعيين نظرياً وميدانياً. ويذكر الدليل مقررات مثل مهارات الممارسة، والعمل الاجتماعي مع المرأة ومع المنحرفين ومع الأشخاص ذوي الإعاقة، وحقوق الإنسان والعدالة، والقيادة في مؤسسات العمل الاجتماعي، إضافة إلى مجموعات مقررات في علم الاجتماع وعلم النفس والأنثروبولوجيا. والمسمى الوظيفي للخريج باحث مبتدئ خدمة اجتماعية."
+    }
+   ]
+  },
+  {
+   "name_en": "College of Life Sciences",
+   "name_ar": "كلية العلوم الحياتية",
+   "description_en": "The College of Life Sciences has four departments: Food Science and Nutrition, Environmental Sciences, Information Science, and Communication Disorders Sciences. Each awards bachelor's degrees in its field.",
+   "description_ar": "تضم كلية العلوم الحياتية أربعة أقسام: علوم الغذاء والتغذية، العلوم البيئية، علوم المعلومات، وعلوم اضطرابات التواصل. ويمنح كل قسم درجة البكالوريوس في مجاله.",
+   "majors": [
+    {
+     "slug": "communication-disorders-sciences",
+     "name_en": "Communication Disorders Sciences",
+     "name_ar": "علوم اضطرابات التواصل",
+     "field_en": "Health",
+     "field_ar": "الصحة",
+     "rule": "life_interview",
+     "summary_en": "Students learn to assess and treat communication disorders such as speech, language, voice, swallowing and hearing problems.",
+     "summary_ar": "يتعلم الطالب تقييم اضطرابات التواصل وعلاجها، مثل مشاكل النطق والكلام واللغة والصوت والبلع والسمع.",
+     "overview_en": "The programme awards a Bachelor of Science in Communication Disorders Sciences. Students learn to examine, diagnose and treat conditions such as language delay, stuttering, voice disorders, swallowing difficulties and loss of speech after brain injury. It includes field training in hospitals, rehabilitation centres and special education schools. Graduates work as speech and language practitioners in clinics, hospitals, medical centres, schools, special education institutes and rehabilitation centres, or in private practice.",
+     "overview_ar": "يمنح البرنامج درجة بكالوريوس العلوم في علوم اضطرابات التواصل. ويتعلم الطالب فحص وتشخيص وعلاج حالات مثل التأخر اللغوي، واللجلجة، والاضطرابات الصوتية، وصعوبات البلع، والحبسة الكلامية الناتجة عن إصابات الدماغ. ويتضمن تدريباً ميدانياً في المستشفيات ومراكز التأهيل ومدارس التربية الخاصة. ويعمل الخريجون ممارسين لاضطرابات النطق واللغة في العيادات والمستشفيات والمراكز الطبية والمدارس ومعاهد التعليم الخاصة ومراكز إعادة التأهيل، أو في العمل الحر."
+    },
+    {
+     "slug": "nutrition",
+     "name_en": "Nutrition",
+     "name_ar": "التغذية",
+     "field_en": "Life sciences",
+     "field_ar": "العلوم الحياتية",
+     "rule": "life",
+     "summary_en": "Students study human nutrition in health and illness, nutritional needs, clinical nutrition and diet planning.",
+     "summary_ar": "يدرس الطالب تغذية الإنسان في الصحة والمرض، والاحتياجات الغذائية، والتغذية العلاجية، والتخطيط الغذائي.",
+     "overview_en": "The programme awards a Bachelor of Science in Nutrition. Alongside biology, chemistry and human body science, it covers human nutrition through the life stages, metabolism, assessing the nutritional needs of groups in society, clinical nutrition, diet planning and counselling, and food service management. Graduates work as clinical nutrition specialists in health centres and hospitals, as community nutrition specialists in schools, care homes and rehabilitation centres, in nutrition consulting, and in food service management.",
+     "overview_ar": "يمنح البرنامج درجة بكالوريوس علوم في التغذية. وإلى جانب علوم الأحياء والكيمياء وعلم جسم الإنسان، يتناول تغذية الإنسان عبر مراحل الحياة، والتمثيل الغذائي، وتقييم الاحتياجات الغذائية لشرائح المجتمع، والتغذية العلاجية، والتخطيط والإرشاد الغذائي، وإدارة الخدمات الغذائية. ويعمل الخريجون أخصائيي تغذية علاجية في المراكز الصحية والمستشفيات، وأخصائيي تغذية مجتمع في المؤسسات التعليمية ودور الرعاية ومراكز التأهيل، وفي الاستشارات الغذائية وإدارة الخدمات الغذائية."
+    },
+    {
+     "slug": "food-science",
+     "name_en": "Food Science",
+     "name_ar": "علوم الأغذية",
+     "field_en": "Life sciences",
+     "field_ar": "العلوم الحياتية",
+     "rule": "life",
+     "summary_en": "Students study food safety and quality, food processing and manufacturing, food analysis and food regulations.",
+     "summary_ar": "يدرس الطالب سلامة الغذاء وجودته، وتقنيات معالجة الأغذية وتصنيعها، وتحليل الغذاء، ولوائح الغذاء.",
+     "overview_en": "The programme awards a Bachelor of Science in Food Science. Alongside biology, chemistry, food microbiology and food chemistry, it covers food safety management, food processing and manufacturing techniques, food analysis, sensory evaluation of food and food regulations. Graduates work in government bodies and the private sector in food safety and quality management, food processing, food services and catering, food analysis and inspection, and food legislation and standards.",
+     "overview_ar": "يمنح البرنامج درجة بكالوريوس علوم في علوم الأغذية. وإلى جانب علوم الأحياء والكيمياء وجراثيم الغذاء وكيمياء الغذاء، يتناول إدارة سلامة الغذاء، وتقنيات معالجة المنتجات الغذائية وتصنيعها، وتحليل الغذاء، والتقييم الحسي للأغذية، ولوائح الغذاء. ويعمل الخريجون في الجهات الحكومية والقطاع الأهلي في إدارة سلامة وجودة الغذاء، ومعالجة الغذاء، والخدمات الغذائية والإطعام، وتحليل الغذاء والتفتيش الغذائي، والتشريع الغذائي ومواصفات الغذاء."
+    },
+    {
+     "slug": "information-science",
+     "name_en": "Information Science",
+     "name_ar": "علوم المعلومات",
+     "field_en": "Computing",
+     "field_ar": "الحاسوب",
+     "rule": "life",
+     "summary_en": "Students learn to build, develop and manage computer information systems that turn data into knowledge.",
+     "summary_ar": "يتعلم الطالب إنشاء أنظمة المعلومات الحاسوبية وتطويرها وإدارتها لتحويل البيانات إلى معرفة.",
+     "overview_en": "The bachelor's programme in Information Science covers programming languages and software development, information systems design and management, databases, networks and information security, and web and multimedia design. It includes external field training and a final graduation project, and it is accredited by ABET. Graduates work as systems analysts, information systems developers and designers, database administrators, information security managers and IT governance specialists, or in education, training and research.",
+     "overview_ar": "يتناول برنامج بكالوريوس علوم المعلومات لغات البرمجة وتطوير البرمجيات، وتصميم نظم المعلومات وإدارتها، وقواعد البيانات، والشبكات وأمن المعلومات، وتصميم مواقع الإنترنت والوسائط المتعددة. ويتضمن تدريباً ميدانياً خارجياً ومشروع تخرج نهائياً، وهو حاصل على الاعتماد الأكاديمي من ABET. ويعمل الخريجون محللي نظم، ومطوري ومصممي أنظمة معلومات، ومسؤولي قواعد بيانات، ومديري أمن معلومات، ومتخصصين في حوكمة أنظمة المعلومات، أو في التعليم والتدريب والبحث العلمي."
+    },
+    {
+     "slug": "data-science-and-artificial-intelligence",
+     "name_en": "Data Science and Artificial Intelligence",
+     "name_ar": "علم البيانات والذكاء الاصطناعي",
+     "field_en": "Computing",
+     "field_ar": "الحاسوب",
+     "rule": "life",
+     "summary_en": "Students learn to analyse large data sets, build machine learning models and work with artificial intelligence systems.",
+     "summary_ar": "يتعلم الطالب تحليل مجموعات البيانات الضخمة وبناء نماذج التعلم الآلي والتعامل مع أنظمة الذكاء الاصطناعي.",
+     "overview_en": "The bachelor's programme in Data Science and Artificial Intelligence covers programming and computing for data science and AI, advanced data analysis, machine learning models and prediction systems, managing big data, data visualisation to support decisions, and ethical use of data and AI. It includes external field training and a final graduation project. Graduates work as data scientists, AI systems specialists, data mining and machine learning specialists, data visualisation developers and data quality analysts.",
+     "overview_ar": "يتناول برنامج بكالوريوس علم البيانات والذكاء الاصطناعي تقنيات البرمجة والحوسبة لعلم البيانات والذكاء الاصطناعي، وتحليل البيانات المتقدم، ونماذج التعلم الآلي وأنظمة التنبؤ، وإدارة البيانات الضخمة، وتصور البيانات لدعم اتخاذ القرار، والاستخدام الأخلاقي للبيانات والذكاء الاصطناعي. ويتضمن تدريباً ميدانياً خارجياً ومشروع تخرج نهائياً. ويعمل الخريجون علماء بيانات، واختصاصيي أنظمة ذكاء اصطناعي، واختصاصيي تنقيب عن البيانات وتعلم آلي، ومطوري تصورات بيانات، ومحللي جودة بيانات."
+    },
+    {
+     "slug": "environmental-sciences",
+     "name_en": "Environmental Sciences",
+     "name_ar": "العلوم البيئية",
+     "field_en": "Life sciences",
+     "field_ar": "العلوم الحياتية",
+     "rule": "life",
+     "summary_en": "Students study the natural environment and how to manage and solve environmental problems such as pollution and climate change.",
+     "summary_ar": "يدرس الطالب البيئة الطبيعية وكيفية إدارة المشكلات البيئية وحلها، مثل التلوث وتغير المناخ.",
+     "overview_en": "The programme awards a Bachelor of Science in Environmental Sciences, in a department that is the first of its kind in Kuwait. It draws on biology, chemistry, physics, geology and ecology, and covers environmental protection technologies, environmental laws and standards, environmental policy, sustainable development, environmental impact assessment and risk assessment. Graduates work in government bodies, companies and factories, consulting offices and research centres, in fields such as environmental management, monitoring and auditing, lab analysis, and health and safety.",
+     "overview_ar": "يمنح البرنامج درجة بكالوريوس العلوم في العلوم البيئية، في قسم هو الأول من نوعه في الكويت. ويستند إلى علوم الأحياء والكيمياء والفيزياء والجيولوجيا وعلم البيئة، ويتناول تقنيات حماية البيئة، والتشريعات والمعايير البيئية، والسياسات البيئية، والتنمية المستدامة، وتقييم المردود البيئي، وتقييم المخاطر. ويعمل الخريجون في الجهات الحكومية والشركات والمصانع والمكاتب الاستشارية ومراكز الأبحاث، في مجالات مثل الإدارة البيئية، والرقابة والتدقيق البيئي، والتحاليل المخبرية، والصحة والسلامة البيئية."
+    }
+   ]
+  },
+  {
+   "name_en": "College of Architecture",
+   "name_ar": "كلية العمارة",
+   "description_en": "Established in 2010, the College of Architecture is the first college in Kuwait devoted to architecture and design. Its two departments offer bachelor's degrees in Architecture, Visual Design and Interior Architecture.",
+   "description_ar": "أنشئت كلية العمارة عام 2010، وهي أول كلية في الكويت تختص بتعليم العمارة والتصميم. ويقدّم قسماها برامج بكالوريوس في العمارة والتصميم المرئي والعمارة الداخلية.",
+   "majors": [
+    {
+     "slug": "architecture",
+     "name_en": "Architecture",
+     "name_ar": "العمارة",
+     "field_en": "Design",
+     "field_ar": "التصميم",
+     "rule": "life",
+     "summary_en": "Students learn to design buildings and the built environment, from city planning to homes, schools, hospitals and public spaces.",
+     "summary_ar": "يتعلم الطالب تصميم المباني والبيئة العمرانية، من تخطيط المدن إلى المنازل والمدارس والمستشفيات والساحات العامة.",
+     "overview_en": "The Bachelor of Architecture takes five years and at least 166 credit units. It covers the design of buildings, facades and interior layouts, urban planning, sustainability and Kuwaiti architectural heritage, with practical training. The programme holds NAAB International Certification. Graduates work in Kuwait Municipality, the Public Authority for Housing Welfare, the Ministry of Public Works, engineering and consulting offices, contracting and real estate development companies, in teaching and research, or in their own practice.",
+     "overview_ar": "مدة بكالوريوس العمارة خمس سنوات بما لا يقل عن 166 وحدة دراسية. ويتناول تصميم المباني وواجهاتها ومساحاتها الداخلية، والتخطيط الحضري، والاستدامة، والتراث المعماري الكويتي، مع تدريب عملي. والبرنامج حاصل على الاعتماد الدولي من المجلس الوطني الأميركي للاعتماد المعماري (NAAB). ويعمل الخريجون في بلدية الكويت، والمؤسسة العامة للرعاية السكنية، ووزارة الأشغال العامة، والمكاتب الهندسية والاستشارية، وشركات المقاولات والتطوير العقاري، وفي التدريس والبحث العلمي، أو في مكاتبهم الخاصة."
+    },
+    {
+     "slug": "visual-design",
+     "name_en": "Visual Design",
+     "name_ar": "التصميم المرئي",
+     "field_en": "Design",
+     "field_ar": "التصميم",
+     "rule": "life",
+     "summary_en": "Students learn to communicate messages and ideas through colour, shape, type and images, both still and moving.",
+     "summary_ar": "يتعلم الطالب توصيل الرسائل والأفكار باستخدام الألوان والأشكال والخطوط والصور، الثابتة والمتحركة.",
+     "overview_en": "The Bachelor of Science in Visual Design takes four years and at least 126 credit units. It covers logos and brand identities, print and advertising design, and user interfaces for apps and websites, using modern technology and graphics software. Graduates work in government ministries (visual identity, public relations and media), advertising and digital marketing companies, media and the press, technology companies (UI/UX), printing and packaging, games and animation, in teaching, or in their own design business.",
+     "overview_ar": "مدة بكالوريوس علوم التصميم المرئي أربع سنوات بما لا يقل عن 126 وحدة دراسية. ويتناول تصميم الشعارات والهويات التجارية، والمطبوعات والإعلانات، وواجهات المستخدم للتطبيقات والمواقع الإلكترونية، باستخدام التكنولوجيا الحديثة والبرمجيات الرسومية. ويعمل الخريجون في وزارات الدولة (الهوية البصرية والعلاقات العامة والإعلام)، وشركات الدعاية والإعلان والتسويق الرقمي، والإعلام والصحافة، وشركات التكنولوجيا (UI/UX)، والطباعة والتغليف، والألعاب والرسوم المتحركة، وفي التدريس، أو في شركاتهم الخاصة."
+    },
+    {
+     "slug": "interior-architecture",
+     "name_en": "Interior Architecture",
+     "name_ar": "العمارة الداخلية",
+     "field_en": "Design",
+     "field_ar": "التصميم",
+     "rule": "life",
+     "summary_en": "Students learn to design the interior spaces of buildings and to restore and adapt existing buildings for new uses.",
+     "summary_ar": "يتعلم الطالب تصميم المساحات الداخلية للمباني وإعادة تأهيل المباني القائمة لاستخدامات جديدة.",
+     "overview_en": "The Bachelor of Interior Architecture takes four years and at least 134 credit units. It covers interior space design, rehabilitation and reuse of existing and historic buildings, sustainable design, technical construction drawings and design software. It goes beyond interior design by also dealing with structure and building systems. Graduates work in Kuwait Municipality, the National Council for Culture, Arts and Letters, the Ministry of Information, engineering offices and interior design firms, contracting and finishing companies, furniture companies, in teaching, or in their own office.",
+     "overview_ar": "مدة بكالوريوس العمارة الداخلية أربع سنوات بما لا يقل عن 134 وحدة دراسية. ويتناول تصميم المساحات الداخلية، وإعادة تأهيل المباني القائمة والتاريخية وإعادة استخدامها، والتصميم المستدام، ومخططات البناء التقنية، وبرامج التصميم. وهو أشمل من التصميم الداخلي لأنه يتناول أيضاً الأمور الإنشائية وأنظمة المبنى. ويعمل الخريجون في بلدية الكويت، والمجلس الوطني للثقافة والفنون والآداب، ووزارة الإعلام، والمكاتب الهندسية وشركات التصميم الداخلي، وشركات المقاولات والتشطيبات، وشركات الأثاث، وفي التدريس، أو في مكاتبهم الخاصة."
+    }
+   ]
+  }
+ ]
+}

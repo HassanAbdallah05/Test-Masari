@@ -38,7 +38,7 @@ class AssistantTools
     /** @return Collection<int,Major> */
     public function majors(): Collection
     {
-        return Major::with(['college', 'courses', 'skills', 'careers', 'rule'])->orderBy('name_en')->get();
+        return Major::offered()->with(['college', 'courses', 'skills', 'careers', 'rule'])->orderBy('name_en')->get();
     }
 
     /** @return Collection<int,Career> */

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Localized;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Major extends Model
@@ -13,7 +14,19 @@ class Major extends Model
 
     protected function casts(): array
     {
-        return ['is_sample' => 'boolean', 'related_subjects' => 'array', 'related_interests' => 'array'];
+        return ['is_sample' => 'boolean', 'is_discontinued' => 'boolean', 'related_subjects' => 'array', 'related_interests' => 'array'];
+    }
+
+    /** Majors an admin has approved for students to see. */
+    public function scopeApproved(Builder $query): void
+    {
+        $query->where('review_status', 'approved');
+    }
+
+    /** Approved majors that Kuwait University still offers: the ones listed, checked and recommended. */
+    public function scopeOffered(Builder $query): void
+    {
+        $query->approved()->where('is_discontinued', false);
     }
 
     public function getRouteKeyName(): string

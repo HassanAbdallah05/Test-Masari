@@ -32,11 +32,11 @@ class CompanionController extends Controller
         if ($user->onboarded_at !== null) {
             // On the home page Masari always opens with its four choices. On the chat page, questions
             // that were started in this visit and not stopped carry on where they were.
-            if ($resume && is_array($state = $request->session()->get('discovery')) && ($question = app(InterestDiscovery::class)->current($state))) {
+            if ($resume && ($state = self::discoveryOf($request)) && ($question = app(InterestDiscovery::class)->current($state))) {
                 return $question;
             }
 
-            return ($resume && $request->session()->get('profiler') === 'active' ? app(InterestInterview::class)->current($user->profilerAnswers()) : null)
+            return ($resume && self::profilerIsOpen($request) ? app(InterestInterview::class)->current($user->profilerAnswers()) : null)
                 ?? app(JourneyGuide::class)->step($user);
         }
 
@@ -46,6 +46,14 @@ class CompanionController extends Controller
     /** The chat page: the conversation so far, and anything the student tapped or typed on the way in. */
     public function chat(Request $request)
     {
+        // The home page ask bar and its suggestions start a new chat. Earlier ones stay under Previous chats.
+        // The address is then cleaned, so reloading the page does not start yet another chat.
+        if ($request->boolean('new')) {
+            self::leaveChat($request);
+
+            return redirect()->route('chat', $request->only(['q', 'answer', 'key', 'value', 'label']));
+        }
+
         return view('chat', [
             'name' => self::name($request->user()),
             'opening' => self::opening($request, resume: true),
@@ -59,21 +67,43 @@ class CompanionController extends Controller
     public function open(Request $request, Conversation $chat)
     {
         abort_unless($chat->user_id === $request->user()->id, 404);
+        if ((int) $request->session()->get('chat_id') !== $chat->id) {
+            self::leaveChat($request);
+        }
         $request->session()->put(['assistant' => $chat->history((int) config('masari.assistant.history_limit', 40)), 'chat_id' => $chat->id]);
 
         return redirect()->route('chat');
     }
 
-    /** The student removes one of their earlier conversations. */
+    /** Every saved conversation, newest first, each of which can be opened or deleted. */
+    public function history(Request $request)
+    {
+        return view('chat-history', ['chats' => $request->user()->chats()->withCount('messages')->withMax('messages', 'sent_at')->get()]);
+    }
+
+    /** The student removes one of their earlier conversations. From the history page they go back there. */
     public function forget(Request $request, Conversation $chat)
     {
         abort_unless($chat->user_id === $request->user()->id, 404);
         if ((int) $request->session()->get('chat_id') === $chat->id) {
-            $request->session()->forget(['assistant', 'chat_id']);
+            self::leaveChat($request);
         }
+        $request->session()->forget("rounds.{$chat->id}");
         $chat->delete();
 
-        return redirect()->route('chat');
+        return $request->boolean('from_history')
+            ? redirect()->route('chat.history')->with('status', __('Chat deleted.'))
+            : redirect()->route('chat');
+    }
+
+    /** The student removes all of their conversations, with every message in them. */
+    public function forgetAll(Request $request)
+    {
+        $request->user()->chats()->get()->each->delete();
+        self::leaveChat($request);
+        $request->session()->forget('rounds');
+
+        return redirect()->route('chat.history')->with('status', __('All chats deleted.'));
     }
 
     /** The student reports a companion reply as incorrect. Only their own chats, and only a reply. */
@@ -95,28 +125,32 @@ class CompanionController extends Controller
         $user = $request->user();
         $student = $user && ! $user->isAdmin();
 
-        // Interest discovery: up to five short questions, then majors ranked from what the student said.
+        // Interest discovery: up to three short questions, then majors ranked from what the student said.
+        // The round belongs to the chat it was started in, so it never carries over into another chat.
         if ($student && in_array($data['answer'] ?? null, ['discover_start', 'discover_again'], true)) {
             $state = $discovery->start();
-            $next = $discovery->current($state);
-            $request->session()->put('discovery', $state);
+            $reply = $this->remember($request, $data['label'] ?? null, $discovery->current($state));
+            self::keepDiscovery($request, $state);
 
-            return response()->json($this->remember($request, $data['label'] ?? null, $next));
+            return response()->json($reply);
         }
-        if ($student && ($data['key'] ?? null) === 'discover' && is_array($state = $request->session()->get('discovery'))) {
+        if ($student && ($data['key'] ?? null) === 'discover') {
+            $state = self::discoveryOf($request);
+            if (! $state) {
+                // The round ended elsewhere (a new chat, or another tab): say so and offer what Masari does.
+                return response()->json($this->remember($request, $data['label'] ?? null,
+                    ['text' => __('Those questions have ended. What can I help with?')] + $guide->step($user)));
+            }
             $value = $data['value'] ?? null;
             if ($value !== 'skip' && (! is_string($value) || trim($value) === '')) {
                 return response()->json(['message' => __('That answer does not fit the question. Try again.')], 422);
             }
             $state = $value === 'skip' ? ['skipped' => true] + $state : $discovery->accept($state, $value);
             $next = $value === 'skip' ? null : $discovery->current($state);
-            $request->session()->put('discovery', $state);
-            if (! $next) {
-                $next = $discovery->finish($user, $state);
-                $request->session()->forget('discovery');
-            }
+            $reply = $this->remember($request, $data['label'] ?? null, $next ?? $discovery->finish($user, $state));
+            self::keepDiscovery($request, $next ? $state : null);
 
-            return response()->json($this->remember($request, $data['label'] ?? null, $next));
+            return response()->json($reply);
         }
 
         // The optional 30-question interest profiler. Answers are saved one by one, so it can be left and picked up later.
@@ -124,10 +158,11 @@ class CompanionController extends Controller
             if ($data['answer'] === 'profiler_again') {
                 $user->answers()->delete();
             }
-            $request->session()->put('profiler', 'active');
             $kept = $user->profilerAnswers();
+            $reply = $this->remember($request, $data['label'] ?? null, $interest->current($kept) ?? $interest->finish($user, $kept));
+            $request->session()->put('profiler', ['chat' => $request->session()->get('chat_id')]);
 
-            return response()->json($this->remember($request, $data['label'] ?? null, $interest->current($kept) ?? $interest->finish($user, $kept)));
+            return response()->json($reply);
         }
         if ($student && ($data['answer'] ?? null) === 'profiler_stop') {
             $request->session()->forget('profiler');
@@ -143,12 +178,10 @@ class CompanionController extends Controller
             $user->answers()->updateOrCreate(['item_id' => (string) $item], ['response_value' => $level]);
             $answers = $user->profilerAnswers();
             $next = $interest->current($answers);
-            if (! $next) {
-                $next = $interest->finish($user, $answers);
-                $request->session()->forget('profiler');
-            }
+            $reply = $this->remember($request, $data['label'] ?? null, $next ?? $interest->finish($user, $answers));
+            $next ? $request->session()->put('profiler', ['chat' => $request->session()->get('chat_id')]) : $request->session()->forget('profiler');
 
-            return response()->json($this->remember($request, $data['label'] ?? null, $next));
+            return response()->json($reply);
         }
 
         if (empty($data['key'])) {
@@ -196,6 +229,60 @@ class CompanionController extends Controller
 
         // The saved copy carries the message id, which the student needs to report a reply.
         return ['id' => last($request->session()->get('assistant'))['id'] ?? null] + $reply;
+    }
+
+    /**
+     * Leaves the current chat for an empty one. Questions Masari was asking stay with the chat they
+     * were asked in: they wait there and never turn up in another conversation. The empty
+     * conversation stays in the session.
+     */
+    public static function leaveChat(Request $request): void
+    {
+        // A round in a chat that was never saved has nowhere to wait.
+        $request->session()->forget(['chat_id', 'rounds.0', 'discovery']);
+        if (($request->session()->get('profiler')['chat'] ?? 0) === null) {
+            $request->session()->forget('profiler');
+        }
+        $request->session()->put('assistant', []);
+    }
+
+    /**
+     * The interest-discovery round in progress in the current chat, or null.
+     *
+     * @return array<string,mixed>|null
+     */
+    private static function discoveryOf(Request $request): ?array
+    {
+        $state = $request->session()->get('rounds.'.(int) $request->session()->get('chat_id'));
+
+        return is_array($state) ? $state : null;
+    }
+
+    /**
+     * Keeps the round with the current chat, or ends it when there is nothing left to ask. A round
+     * started before the chat was saved moves to the chat once it has an id. Only the latest few are kept.
+     *
+     * @param  array<string,mixed>|null  $state
+     */
+    private static function keepDiscovery(Request $request, ?array $state): void
+    {
+        $rounds = $request->session()->get('rounds', []);
+        unset($rounds[0]);
+        $chat = (int) $request->session()->get('chat_id');
+        if ($state) {
+            $rounds[$chat] = $state;
+        } else {
+            unset($rounds[$chat]);
+        }
+        $request->session()->put('rounds', array_slice($rounds, -8, null, true));
+    }
+
+    /** Whether the interest profiler is being answered in the current chat. */
+    private static function profilerIsOpen(Request $request): bool
+    {
+        $open = $request->session()->get('profiler');
+
+        return is_array($open) && array_key_exists('chat', $open) && $open['chat'] === $request->session()->get('chat_id');
     }
 
     /** Start the questions again. */

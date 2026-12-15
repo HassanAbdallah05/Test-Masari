@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\DB;
  * interest. The point goes to one of three categories: Strong required, Possible required, or
  * Elective. Each tag counts once per major, and a required course is preferred over an elective
  * one. Majors are ordered by the three categories in turn, then by fewer required courses in
- * areas the student wants to avoid, then by id. Grades and eligibility play no part.
+ * areas the student wants to avoid, then by id. Grades and eligibility play no part. An interest
+ * with no approved tag is searched in the verified course information instead (proposal 3.2).
  */
 class MajorTagRanker
 {
@@ -32,6 +33,7 @@ class MajorTagRanker
 
         $links = MajorTagLink::with('tag')->where('review_status', 'approved')
             ->whereHas('tag', fn ($q) => $q->where('status', 'active'))
+            ->whereHas('major', fn ($q) => $q->offered())
             ->when($excludeMajorId, fn ($q) => $q->where('major_id', '!=', $excludeMajorId))
             ->orderBy('major_id')->orderBy('tag_id')->get();
 
@@ -61,12 +63,13 @@ class MajorTagRanker
             $majors[$majorId] = $row;
         }
 
-        // An interest with no approved tag is looked up in the course titles instead.
+        // An interest with no approved tag is looked up in the verified course title, description and
+        // learning outcomes instead. It counts once per major, as an elective-level match.
         foreach ($phrases as $phrase) {
-            foreach ($this->coursesNamed($phrase, $excludeMajorId) as $found) {
+            foreach ($this->coursesAbout($phrase, $excludeMajorId)->unique('major_id') as $found) {
                 $majors[$found->major_id] ??= ['major_id' => (int) $found->major_id, 'strong_required' => 0, 'possible_required' => 0, 'elective' => 0, 'avoided_required' => 0, 'evidence' => []];
                 $majors[$found->major_id]['elective']++;
-                $majors[$found->major_id]['evidence'][] = $this->evidence($phrase, $phrase, $found->name_en, $found->name_ar, 'course search', 'possible', __('Found in the course title.'), true, [$phrase]);
+                $majors[$found->major_id]['evidence'][] = $this->evidence($phrase, $phrase, $found->name_en, $found->name_ar, 'course search', 'possible', $found->where, true, [$phrase]);
             }
         }
 
@@ -84,20 +87,39 @@ class MajorTagRanker
             'category' => $category, 'strength' => $strength, 'source' => $source, 'is_sample' => $sample, 'said' => array_slice($said, 0, 2)];
     }
 
-    /** Courses, with the major whose study plan holds them, whose title contains one of the longer words of the phrase. */
-    private function coursesNamed(string $phrase, ?int $excludeMajorId)
+    /** Everyday words of five letters or more that say nothing about a subject. */
+    private const PLAIN = ['really', 'enjoy', 'would', 'learn', 'learning', 'things', 'about', 'doing', 'there', 'their', 'other', 'which', 'something', 'stuff', 'love', 'liked', 'think', 'because', 'always', 'people'];
+
+    /**
+     * Courses, with the major whose study plan holds them, whose title, description or learning
+     * outcomes contain one of the longer words of the phrase. Each comes with where it was found.
+     */
+    private function coursesAbout(string $phrase, ?int $excludeMajorId)
     {
-        $words = array_filter(preg_split('/[^\p{L}]+/u', mb_strtolower($phrase)) ?: [], fn ($w) => mb_strlen($w) >= 5);
+        $words = array_diff(array_filter(preg_split('/[^\p{L}]+/u', mb_strtolower($phrase)) ?: [], fn ($w) => mb_strlen($w) >= 5), self::PLAIN);
         if (! $words) {
             return collect();
         }
+        $fields = ['title' => ['courses.name_en', 'courses.name_ar'], 'description' => ['courses.description_en', 'courses.description_ar'],
+            'outcomes' => ['courses.learning_outcomes_en', 'courses.learning_outcomes_ar']];
 
         return DB::table('courses')->join('major_course', 'major_course.course_id', '=', 'courses.id')
-            ->where(function ($q) use ($words) {
+            ->where(function ($q) use ($words, $fields) {
                 foreach ($words as $word) {
-                    $q->orWhere('courses.name_en', 'like', "%{$word}%")->orWhere('courses.name_ar', 'like', "%{$word}%");
+                    foreach (array_merge(...array_values($fields)) as $column) {
+                        $q->orWhere($column, 'like', "%{$word}%");
+                    }
                 }
             })->when($excludeMajorId, fn ($q) => $q->where('major_course.major_id', '!=', $excludeMajorId))
-            ->orderBy('courses.id')->limit(6)->get(['courses.name_en', 'courses.name_ar', 'major_course.major_id']);
+            ->orderBy('courses.id')->limit(12)
+            ->get(['courses.name_en', 'courses.name_ar', 'courses.description_en', 'courses.description_ar', 'courses.learning_outcomes_en', 'courses.learning_outcomes_ar', 'major_course.major_id'])
+            ->each(function ($course) use ($words, $fields) {
+                $in = fn (array $columns) => collect($columns)->contains(fn ($c) => collect($words)->contains(fn ($w) => str_contains(mb_strtolower((string) $course->{str_replace('courses.', '', $c)}), $w)));
+                $course->where = match (true) {
+                    $in($fields['title']) => __('Found in the course title.'),
+                    $in($fields['description']) => __('Found in the course description.'),
+                    default => __('Found in the course learning outcomes.'),
+                };
+            });
     }
 }

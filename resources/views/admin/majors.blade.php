@@ -13,6 +13,8 @@
         <div class="card flex flex-wrap items-center gap-x-4 gap-y-3">
             <div class="min-w-0 grow basis-56"><p class="font-semibold">{{ $m->t('name') }}</p><p class="truncate text-sm text-muted">{{ $m->college->t('name') }}</p></div>
             <div class="flex flex-wrap gap-1.5">
+                @if ($m->review_status !== 'approved')<span class="badge badge-warn">{{ __('Pending review') }}</span>@endif
+                @if ($m->is_discontinued)<span class="badge badge-neutral">{{ __('Discontinued') }}</span>@endif
                 <span class="badge badge-neutral">{{ trans_choice('{0} No careers|{1} :count career|[2,*] :count careers', $m->careers_count, ['count' => $m->careers_count]) }}</span>
             </div>
             <div class="flex gap-2">

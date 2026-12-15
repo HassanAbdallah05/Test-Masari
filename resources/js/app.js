@@ -79,13 +79,15 @@ Alpine.data('assistant', ({ opener }) => ({
 // said. Tapped and typed answers go to the server, which replies with the next question or message.
 // Typing while it waits for a tap asks a free question. `start` is what the student tapped or typed
 // on another page to get here, and is sent as soon as the page opens.
-Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, name, renameUrl, pet, petUrl, reportUrl, skipped, none, unavailable }) => ({
+Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, name, renameUrl, pet, petUrl, reportUrl, skipped, none, back, unavailable }) => ({
     q: first, thread: history.length ? [...history] : [first], picked: [], input: '', busy: false, error: '', failed: null, name, draft: name, renameUrl, naming: false, pet, choosing: !pet,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
 
     init() {
-        if (history.length && history.at(-1).text !== first.text) this.thread.push(first);
-        this.scroll();
+        // A question that is waiting for an answer is shown again if the thread does not end with it.
+        // Masari's greeting is not repeated at the end of a conversation; its choices sit under the bar.
+        if (history.length && first.key && history.at(-1).text !== first.text) this.thread.push(first);
+        this.scroll(false);
         if (!start) return;
         window.history.replaceState(null, '', window.location.pathname);
         if (start.q) { this.input = start.q; this.submit(); }
@@ -119,6 +121,9 @@ Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, 
             if (!res.ok) throw new Error(reply.message || unavailable);
             this.thread.push(reply);
             if (moves) { this.q = reply; this.picked = []; }
+            // A typed question leaves the earlier tap-to-answer options behind, so they are cleared;
+            // an interest question still waiting for its answer is kept.
+            else if (!this.q.key) this.q = { options: [] };
         } catch (e) {
             this.error = e.message === 'Failed to fetch' ? unavailable : (e.message || unavailable);
             this.failed = { to, body, moves };
@@ -143,7 +148,8 @@ Alpine.data('companion', ({ url, askUrl, clearUrl, csrf, first, history, start, 
         if (res.ok) { this.name = this.draft = (await res.json()).name; this.naming = false; }
     },
     retry() { if (this.failed) this.post(this.failed.to, this.failed.body, this.failed.moves); },
-    scroll() { this.$nextTick(() => { const log = this.$refs.log; if (log) log.scrollTo({ top: log.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); },
+    // A conversation opens at its latest message; new messages glide into view.
+    scroll(smooth = true) { this.$nextTick(() => { const log = this.$refs.log; if (log) log.scrollTo({ top: log.scrollHeight, behavior: !smooth || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); },
 }));
 
 // Progress that survives a language switch (which reloads the page): chosen state is kept in this
@@ -192,7 +198,60 @@ window.masariMatch = (haystack, needle) => {
     return norm(haystack).includes(norm(needle).trim());
 };
 
+// Masari's replies in the chat: plain text with light formatting turned into safe HTML. Everything is
+// escaped first, then blank lines make paragraphs, "- ", "• " or "1. " lines make lists, **text** is bold, *text* is italic,
+// `text` is code and ``` fences make a code block. Nothing else in the text can become markup.
+window.masariFormat = (text) => {
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const inline = (s) => esc(s).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*\w])\*([^*\s][^*\n]*?)\*(?![*\w])/g, '$1<em>$2</em>');
+    const out = [];
+    let para = [], list = null, code = null;
+    const flushPara = () => { if (para.length) out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; };
+    const flushList = () => { if (list) out.push(`<${list.tag}${list.tag === 'ol' && list.start > 1 ? ` start="${list.start}"` : ''}>` + list.items.map((i) => '<li>' + inline(i) + '</li>').join('') + `</${list.tag}>`); list = null; };
+    for (const line of String(text ?? '').replace(/\r/g, '').split('\n')) {
+        if (code) {
+            if (/^\s*```/.test(line)) { out.push('<pre><code>' + esc(code.join('\n')) + '</code></pre>'); code = null; } else code.push(line);
+            continue;
+        }
+        if (/^\s*```/.test(line)) { flushPara(); flushList(); code = []; continue; }
+        const bullet = line.match(/^\s*(?:[-*•])\s+(.*)$/);
+        const number = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
+        if (bullet || number) {
+            const tag = bullet ? 'ul' : 'ol';
+            flushPara();
+            if (list && list.tag !== tag) flushList();
+            // A numbered list keeps its own first number, so steps split by blank lines still read 1, 2, 3.
+            list = list || { tag, items: [], start: number ? Number(number[1]) : 1 };
+            list.items.push(bullet ? bullet[1] : number[2]);
+        } else if (!line.trim()) { flushPara(); flushList(); }
+        else { flushList(); para.push(line.replace(/^\s*#{1,6}\s+/, '')); }
+    }
+    if (code) out.push('<pre><code>' + esc(code.join('\n')) + '</code></pre>');
+    flushPara(); flushList();
+    return out.join('');
+};
+
 window.Alpine = Alpine;
+// Back to the chat: a page opened from a link in the chat offers a way back to that conversation.
+// The chat's address is kept for this tab until the student returns to the chat or closes the button.
+const CHAT_KEY = 'masari.backToChat';
+const isChatPage = (path) => /^\/chat(\/\d+)?\/?$/.test(path);
+document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    if (!a || !isChatPage(location.pathname) || a.target === '_blank') return;
+    const url = new URL(a.href, location.href);
+    // The chat history page has its own way back, so it does not need the floating button.
+    if (url.origin === location.origin && !isChatPage(url.pathname) && url.pathname !== '/chat/history') sessionStorage.setItem(CHAT_KEY, location.pathname);
+});
+Alpine.data('backToChat', () => ({
+    url: null,
+    init() {
+        if (isChatPage(location.pathname)) { sessionStorage.removeItem(CHAT_KEY); return; }
+        this.url = sessionStorage.getItem(CHAT_KEY);
+    },
+    close() { sessionStorage.removeItem(CHAT_KEY); this.url = null; },
+}));
+
 Alpine.start();
 
 // A thin bar across the top while the next page loads, so a tap always gets an immediate answer.

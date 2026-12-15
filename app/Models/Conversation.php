@@ -50,7 +50,8 @@ class Conversation extends Model
             }
             $history[$n]['id'] = $conversation->messages()->create([
                 'sender_role' => $message['role'] === 'user' ? 'student' : 'agent', 'content' => $message['text'],
-                'details' => empty($message['links']) ? null : ['links' => $message['links']], 'sent_at' => now(),
+                // A question or a menu from Masari is marked, so it is not offered for reporting as an incorrect answer.
+                'details' => array_filter(['links' => $message['links'] ?? [], 'question' => filled($message['key'] ?? null) || in_array($message['tag'] ?? null, ['guide', 'greet'], true)]) ?: null, 'sent_at' => now(),
             ])->id;
         }
         $request->session()->put(['assistant' => $history, 'chat_id' => $conversation->id]);
@@ -63,9 +64,10 @@ class Conversation extends Model
      */
     public function history(int $limit): array
     {
-        return $this->messages()->latest('id')->limit($limit)->get()->reverse()->values()->map(fn (ChatMessage $m) => [
+        // The relation already sorts oldest first, so that order is dropped before taking the latest ones.
+        return $this->messages()->reorder()->latest('id')->limit($limit)->get()->reverse()->values()->map(fn (ChatMessage $m) => [
             'id' => $m->id, 'role' => $m->sender_role === 'student' ? 'user' : 'assistant', 'text' => $m->content,
-            'links' => $m->details['links'] ?? [], 'source' => null, 'reported' => $m->reported_at !== null,
+            'links' => $m->details['links'] ?? [], 'source' => null, 'reported' => $m->reported_at !== null, 'question' => $m->details['question'] ?? false,
         ])->all();
     }
 }

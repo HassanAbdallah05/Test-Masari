@@ -9,8 +9,9 @@ use App\Services\InterestReader;
 use App\Services\MajorTagRanker;
 
 /**
- * Interest discovery in the chat. The companion asks up to five short questions, one at a time,
- * and stops as soon as it knows two clear interests and a favourite subject or learning goal.
+ * Interest discovery in the chat (proposal section 3.2). The companion asks up to three short
+ * questions, one at a time, and stops as soon as it knows two clear interests and a favourite
+ * subject or learning goal.
  * Which question comes next, how strong each interest is, and the ranking itself are decided
  * here by fixed rules; the companion only words the questions and the explanation.
  *
@@ -19,14 +20,14 @@ use App\Services\MajorTagRanker;
  */
 class InterestDiscovery
 {
-    public const MAX_QUESTIONS = 5;
+    public const MAX_QUESTIONS = 3;
 
     public function __construct(private InterestReader $reader, private MajorTagRanker $ranker) {}
 
     /** @return array<string,mixed> */
     public function start(): array
     {
-        return ['asked' => 0, 'interests' => [], 'phrases' => [], 'anchor' => false, 'broad' => null, 'kind' => null];
+        return ['asked' => 0, 'interests' => [], 'phrases' => [], 'anchor' => false, 'broad' => null, 'kind' => null, 'misses' => 0];
     }
 
     /**
@@ -38,7 +39,8 @@ class InterestDiscovery
     public function current(array &$state): ?array
     {
         $clear = $this->clear($state);
-        if ($state['asked'] >= self::MAX_QUESTIONS || ($clear >= 2 && $state['anchor'])) {
+        // Two replies in a row that are not answers end the round with what is known.
+        if ($state['asked'] >= self::MAX_QUESTIONS || ($clear >= 2 && $state['anchor']) || ($state['misses'] ?? 0) >= 2) {
             return null;
         }
 
@@ -52,7 +54,11 @@ class InterestDiscovery
             [$kind, $text] = ['anchor', __('What is your favourite subject, or something you want to learn?')];
         }
         $state['kind'] = $kind;
-        $intro = $state['asked'] === 0 ? __('I will ask a few short questions to learn what interests you. You can skip them.')."\n\n" : '';
+        $intro = match (true) {
+            ($state['misses'] ?? 0) > 0 => __('That did not tell me what you enjoy. Answer in a few words, or skip.')."\n\n",
+            $state['asked'] === 0 => __('I will ask a few short questions to learn what interests you. You can skip them.')."\n\n",
+            default => '',
+        };
 
         return ['role' => 'assistant', 'tag' => 'discovery', 'links' => [], 'source' => null, 'key' => 'discover', 'type' => 'text', 'skip' => true,
             'at' => $state['asked'] + 1, 'of' => self::MAX_QUESTIONS, 'text' => $intro.$text, 'options' => []];
@@ -61,7 +67,9 @@ class InterestDiscovery
     /**
      * Takes one answer into the state. An interest stated in answer to an interest question is
      * Strong; one that only shows through a favourite subject or goal is Possible, and becomes
-     * Strong when the student brings it up a second time.
+     * Strong when the student brings it up a second time. A topic that only comes up for school
+     * work stays Unscored and is not counted. A reply that is not an answer (a greeting, "I don't
+     * know") does not use up a question; the same question is asked once more.
      *
      * @param  array<string,mixed>  $state
      * @return array<string,mixed>
@@ -71,7 +79,16 @@ class InterestDiscovery
         $answer = mb_substr(trim($answer), 0, 300);
         $kind = $state['kind'] ?? 'activity';
         $read = $this->reader->read($answer);
+        if (! $read['answer']) {
+            $state['misses'] = ($state['misses'] ?? 0) + 1;
+
+            return $state;
+        }
+        $state['misses'] = 0;
         $state['asked']++;
+        if ($read['passing']) {
+            return $state;
+        }
 
         foreach ($read['tags'] as $id => $name) {
             $known = $state['interests'][$id] ?? null;
@@ -89,8 +106,8 @@ class InterestDiscovery
 
         // Nothing in the vocabulary matched: keep the wording for the course search and suggest a tag for review.
         if (! $read['tags'] && ! $read['broad'] && ! $read['avoid'] && $kind !== 'anchor') {
-            $state['phrases'][] = $answer;
-            $this->suggestTag($answer);
+            $state['phrases'][] = $read['new'] ?? $answer;
+            $this->suggestTag($read['new'] ?? $answer);
         }
 
         return $state;

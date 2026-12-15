@@ -18,7 +18,7 @@ class StudentController extends Controller
 {
     public function onboarding(Request $request)
     {
-        return view('student.onboarding', ['profile' => $request->user(), 'record' => $request->user()->record, 'majors' => Major::orderBy('name_en')->get(), 'colleges' => College::has('majors')->orderBy('name_en')->get()]);
+        return view('student.onboarding', ['profile' => $request->user(), 'record' => $request->user()->record, 'majors' => Major::approved()->orderBy('name_en')->get(), 'colleges' => College::has('majors')->orderBy('name_en')->get()]);
     }
 
     public function storeOnboarding(Request $request)
@@ -136,7 +136,7 @@ class StudentController extends Controller
 
     public function profile(Request $request)
     {
-        return view('student.profile', ['profile' => $request->user(), 'record' => $request->user()->record, 'majors' => Major::orderBy('name_en')->get(), 'colleges' => College::has('majors')->orderBy('name_en')->get()]);
+        return view('student.profile', ['profile' => $request->user(), 'record' => $request->user()->record, 'majors' => Major::approved()->orderBy('name_en')->get(), 'colleges' => College::has('majors')->orderBy('name_en')->get()]);
     }
 
     public function updateProfile(Request $request)
@@ -207,6 +207,7 @@ class StudentController extends Controller
         $data = $request->validate([
             'stage' => ['nullable', Rule::in(array_keys(config('masari.stages')))],
             'stream' => ['nullable', Rule::in(array_keys(config('masari.streams')))],
+            'gender' => ['nullable', Rule::in(array_keys(config('masari.genders')))],
             'school_percentage' => $score, 'apt_english' => $score, 'apt_math' => $score, 'apt_chemistry' => $score, 'apt_arabic' => $score,
             'favorite_subjects' => ['nullable', 'array'], 'favorite_subjects.*' => [Rule::in(config('masari.subjects'))],
             'interests' => ['nullable', 'array'], 'interests.*' => [Rule::in(config('masari.interests'))],
@@ -220,6 +221,8 @@ class StudentController extends Controller
             // A current KU student records the enrolled major; school stream no longer applies.
             'actual_stream' => ($data['stage'] ?? null) === 'ku' ? null : ($data['stream'] ?? null),
             'enrolled_major_id' => ($data['stage'] ?? null) === 'ku' ? ($data['current_major_id'] ?? null) : null,
+            // Onboarding does not ask for gender, so it is changed only where the form shows it.
+            ...($request->has('gender') ? ['gender' => $data['gender'] ?? null] : []),
         ]);
         $own = $user->profileItems->where('category', 'interest')->where('is_confirmed', true)->whereNull('option_code')->pluck('custom_text')->all();
         $user->rememberLikes($data['favorite_subjects'] ?? [], $data['interests'] ?? [], $data['career_preferences'] ?? null, $own);

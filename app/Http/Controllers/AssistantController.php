@@ -55,9 +55,10 @@ class AssistantController extends Controller
         return response()->json(last($request->session()->get('assistant')) ?: $reply);
     }
 
+    /** Starts a new chat. The empty conversation stays in the session so the chat page does not reopen the last one. */
     public function clear(Request $request)
     {
-        $request->session()->forget(['assistant', 'chat_id']);
+        CompanionController::leaveChat($request);
 
         return $request->expectsJson() ? response()->noContent() : redirect()->route('chat');
     }

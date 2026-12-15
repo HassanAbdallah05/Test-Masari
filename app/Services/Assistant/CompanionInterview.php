@@ -5,7 +5,8 @@ namespace App\Services\Assistant;
 use App\Models\Major;
 use App\Models\User;
 use App\Services\AdmissionEvaluator;
-use App\Services\QuickDiscovery;
+use App\Services\InterestReader;
+use App\Services\MajorTagRanker;
 
 /**
  * The questions the companion asks a student after sign-up, one at a time, and what it builds
@@ -14,7 +15,7 @@ use App\Services\QuickDiscovery;
  */
 class CompanionInterview
 {
-    public function __construct(private AdmissionEvaluator $evaluator, private QuickDiscovery $discovery) {}
+    public function __construct(private AdmissionEvaluator $evaluator, private InterestReader $reader, private MajorTagRanker $ranker) {}
 
     /**
      * The question the conversation is at, or the results once every question is answered.
@@ -130,7 +131,7 @@ class CompanionInterview
             $lines[] = trans_choice('{0} From your scores, no major meets every checked requirement yet.|{1} From your scores, you meet the checked requirements of :count major.|[2,*] From your scores, you meet the checked requirements of :count majors.',
                 $met = $this->evaluator->evaluateAll($in)->where('status', AdmissionEvaluator::MEETS)->count(), ['count' => $met]);
         }
-        $ids = array_column($this->discovery->suggest($this->tastes($answers)), 'major_id');
+        $ids = array_column($this->ranker->rank($this->tastes($answers), [], $user?->education_stage === 'ku' ? $user->enrolled_major_id : null), 'major_id');
         $fits = Major::whereIn('id', $ids)->get()->sortBy(fn (Major $m) => array_search($m->id, $ids))->take(3)->values();
         if ($fits->isNotEmpty()) {
             $lines[] = __('Majors that fit what you like: :list.', ['list' => $fits->map->t('name')->join(__(', '))]);
@@ -173,12 +174,30 @@ class CompanionInterview
     }
 
     /**
+     * The picked interests and favourite subjects as the ranker reads them (proposal section 3.2):
+     * an interest the student picked is Strong, one that only shows through a favourite subject
+     * or goal is Possible. Nothing here is saved as a recommendation.
+     *
      * @param  array<string,mixed>  $answers
-     * @return array{interests:array,subjects:array,career:?string}
+     * @return array<int,array{strength:string,stance:string,said:array<int,string>}>
      */
     private function tastes(array $answers): array
     {
-        return ['interests' => $answers['interests'] ?? [], 'subjects' => $answers['subjects'] ?? [], 'career' => $this->given($answers, 'goal')];
+        $interests = [];
+        $add = function (string $text, string $strength) use (&$interests) {
+            foreach (array_keys($this->reader->read($text, false)['tags']) as $tagId) {
+                $known = $interests[$tagId]['strength'] ?? null;
+                $interests[$tagId] = ['strength' => $known === 'strong' ? 'strong' : $strength, 'stance' => 'like', 'said' => [$text]];
+            }
+        };
+        foreach ($answers['interests'] ?? [] as $interest) {
+            $add((string) $interest, 'strong');
+        }
+        foreach (array_merge($answers['subjects'] ?? [], array_filter([$this->given($answers, 'goal')])) as $sign) {
+            $add((string) $sign, 'possible');
+        }
+
+        return $interests;
     }
 
     /** @param array<string,mixed> $answers */

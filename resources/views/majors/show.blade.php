@@ -16,9 +16,13 @@ $tabs = ['overview' => [__('Overview'), 'book'], 'admission' => [__('Admission')
         @if ($major->t('field'))<span class="badge badge-iris">{{ $major->t('field') }}</span>@endif
     </div>
 
+    @if ($major->is_discontinued)
+        <p class="mt-6 rounded-card border-2 border-edge bg-surface px-4 py-3 text-sm font-medium">{{ __('Kuwait University no longer offers this major, so it is not listed, checked or recommended.') }}</p>
+    @endif
+
     {{-- What the student can do with this major: one main action and a quiet one; saving sits at the top of the page --}}
     <div class="mt-6 flex flex-wrap items-center gap-2">
-        <a href="{{ route('calculator', ['major' => $major->slug]) }}" class="btn btn-primary"><x-icon name="calculator" :size="18" />{{ __('Check my eligibility') }}</a>
+        @unless ($major->is_discontinued)<a href="{{ route('calculator', ['major' => $major->slug]) }}" class="btn btn-primary"><x-icon name="calculator" :size="18" />{{ __('Check my eligibility') }}</a>@endunless
         <a href="{{ route('majors.index', ['compare' => $major->id]) }}" class="btn btn-white"><x-icon name="columns" :size="16" />{{ __('Compare with another major') }}</a>
     </div>
     @if ($check)
@@ -73,7 +77,11 @@ $tabs = ['overview' => [__('Overview'), 'book'], 'admission' => [__('Admission')
                 @else
                     <dl class="mt-4 space-y-3 text-sm">
                         <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Admission year') }}</dt><dd class="font-medium">{{ $rule->cycle }}</dd></div>
-                        <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Minimum to apply') }}</dt><dd class="text-end font-medium">{{ __('Science :s% · Arts :a%', ['s' => \App\Services\AdmissionEvaluator::generalMinimum()['science'], 'a' => \App\Services\AdmissionEvaluator::generalMinimum()['arts']]) }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Minimum to apply') }}</dt><dd class="text-end font-medium">@php($general = \App\Services\AdmissionEvaluator::generalMinimum())
+                            @if ($rule->min_as){{ __(':min or higher from every applicant.', ['min' => $general[$rule->min_as].'%']) }}
+                            @elseif ($rule->streams && count($rule->streams) === 1){{ __(':min or higher.', ['min' => $general[$rule->streams[0]].'%']) }}
+                            @else{{ __('Science :s% · Arts :a%', ['s' => $general['science'], 'a' => $general['arts']]) }}@endif</dd></div>
+                        @if ($rule->streams)<div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Academic stream') }}</dt><dd class="text-end font-medium">{{ \App\Services\AdmissionEvaluator::streamsLabel($rule->streams) }}</dd></div>@endif
                         <div><dt class="text-muted">{{ count($rule->weights) > 1 ? __('Equivalent average') : __('Admission by') }}</dt>
                             <dd class="mt-2 space-y-1.5">
                                 @foreach ($rule->weights as $key => $w)

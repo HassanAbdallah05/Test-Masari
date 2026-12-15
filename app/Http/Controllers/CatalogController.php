@@ -18,15 +18,24 @@ class CatalogController extends Controller
             return redirect()->route('grade');
         }
 
-        // A visitor gets the introduction; the companion's opening is only needed for a student.
-        return view('home', ['opening' => $user && ! $user->isAdmin() ? CompanionController::opening($request) : null]);
+        if ($user && ! $user->isAdmin()) {
+            return view('home', ['opening' => CompanionController::opening($request)]);
+        }
+
+        // A visitor gets the introduction: what the catalogue holds and a few majors and careers to open.
+        return view('home', [
+            'opening' => null,
+            'counts' => ['colleges' => College::count(), 'majors' => Major::offered()->count(), 'careers' => Career::count()],
+            'majors' => Major::offered()->with('college')->where('is_sample', true)->orderBy('name_en')->limit(6)->get(),
+            'careers' => Career::withCount('majors')->orderByDesc('majors_count')->orderBy('title_en')->limit(6)->get(),
+        ]);
     }
 
     public function majors(Request $request)
     {
         return view('majors.index', [
-            'colleges' => College::withCount('majors')->orderBy('name_en')->get(),
-            'majors' => Major::with('college')->orderBy('name_en')->get(),
+            'colleges' => College::withCount(['majors' => fn ($q) => $q->offered()])->orderBy('name_en')->get(),
+            'majors' => Major::offered()->with('college')->orderBy('name_en')->get(),
             'q' => (string) $request->query('q', ''),
             'college' => (string) $request->query('college', ''),
             'savedIds' => $this->savedIds($request),
@@ -37,14 +46,16 @@ class CatalogController extends Controller
 
     public function major(Request $request, Major $major, AdmissionEvaluator $evaluator)
     {
-        $major->load(['college', 'courses', 'skills', 'careers', 'rule']);
         $user = $request->user();
+        // A major still waiting for review is hidden from everyone but admins.
+        abort_if($major->review_status !== 'approved' && ! $user?->isAdmin(), 404);
+        $major->load(['college', 'courses', 'skills', 'careers', 'rule']);
 
         return view('majors.show', [
             'major' => $major,
             'saved' => in_array($major->id, $this->savedIds($request), true),
             // Admission status appears only for a signed-in student and a published rule.
-            'check' => ($user && ! $user->isAdmin() && $major->rule) ? $evaluator->evaluate($evaluator->inputsFor($user), $major) : null,
+            'check' => ($user && ! $user->isAdmin() && ! $major->is_discontinued && $major->rule) ? $evaluator->evaluate($evaluator->inputsFor($user), $major) : null,
         ]);
     }
 

@@ -59,6 +59,16 @@ $account = [
 
     <main id="main" class="grow">@yield('content')</main>
 
+    {{-- Shown on a page opened from a link in the chat, until the student goes back or closes it. --}}
+    @auth
+    <div x-data="backToChat" x-cloak x-show="url" x-transition.opacity class="back-chat print:hidden">
+        <a :href="url"><x-icon name="arrow" :size="16" class="rotate-180 rtl:rotate-0 rtl:scale-x-100" />{{ __('Back to chat') }}</a>
+        <button type="button" @click="close()" aria-label="{{ __('Close') }}"><x-icon name="x" :size="14" /></button>
+    </div>
+    @endauth
+
+    {{-- The chat fills the screen like a chat app, so it has no footer under it. --}}
+    @unless (request()->routeIs('chat', 'chat.open'))
     <footer class="mt-16 border-t border-line sm:mt-20 print:hidden">
         <div class="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div class="max-w-xs">
@@ -97,6 +107,7 @@ $account = [
         </div>
         @endif
     </footer>
+    @endunless
 
     {{-- Mobile bottom navigation --}}
     <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden" aria-label="{{ __('Main') }}">

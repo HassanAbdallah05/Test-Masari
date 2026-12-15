@@ -4,13 +4,16 @@
 @section('content')
 @php
 $fields = collect(\App\Services\AdmissionEvaluator::fields())->map(fn ($label, $name) => [$name, $label])->values()->all();
+// Which score fields each major counts, so the form only asks for the ones the chosen major uses.
+$needs = $majors->mapWithKeys(fn ($m) => [$m->id => collect($m->rule?->weights ?? [])->keys()->map(fn ($key) => \App\Services\AdmissionEvaluator::COMPONENTS[$key] ?? null)->filter()->values()]);
 @endphp
 <div class="wrap">
     <x-page-head :title="__('Calculator')" :lead="__('Pick a major and enter the scores you have, or the ones you expect.')" />
 
     <div class="grid gap-6 lg:grid-cols-[1fr_340px]">
         <form method="POST" action="{{ route('calculator.run') }}" data-keep="calculator" class="card sm:p-8"
-            x-data="{ init() { masariKeep(this, 'calculator', ['stage', 'v']) }, stage: @js(old('stage', $stage)),
+            x-data="{ init() { masariKeep(this, 'calculator', ['stage', 'v']) }, stage: @js(old('stage', $stage)), major: @js((string) old('major_id', $picked)), needs: @js($needs),
+                asks(name) { return !this.needs[this.major] || this.needs[this.major].includes(name) },
                 v: @js(collect($fields)->mapWithKeys(fn ($f) => [$f[0] => old($f[0], $record->{$f[0]} ?? null)])), busy: false }" @submit="busy = true">
             @csrf
             <fieldset>
@@ -18,7 +21,7 @@ $fields = collect(\App\Services\AdmissionEvaluator::fields())->map(fn ($label, $
                 <div class="grid gap-5 sm:grid-cols-2">
                 <div class="sm:col-span-2">
                     <label for="major_id" class="label">{{ __('Major') }}</label>
-                    <select id="major_id" name="major_id" class="field @error('major_id') border-bad @enderror" required>
+                    <select id="major_id" name="major_id" x-model="major" class="field @error('major_id') border-bad @enderror" required>
                         <option value="">{{ __('Choose a major') }}</option>
                         @foreach ($majors->groupBy(fn ($m) => $m->college->t('name')) as $college => $group)
                             <optgroup label="{{ $college }}">
@@ -49,10 +52,10 @@ $fields = collect(\App\Services\AdmissionEvaluator::fields())->map(fn ($label, $
                 <p class="hint -mt-1 mb-4">{{ __('Each score is a percentage from 0 to 100. Leave one empty to skip it.') }}</p>
                 <div class="grid gap-5 sm:grid-cols-2">
                 @foreach ($fields as [$name, $label])
-                    <div>
+                    <div x-show="asks('{{ $name }}')">
                         <label for="{{ $name }}" class="label">{{ $label }}</label>
                         <div class="relative">
-                            <input id="{{ $name }}" name="{{ $name }}" type="number" min="0" max="100" step="0.01" inputmode="decimal" x-model="v.{{ $name }}" class="field num pe-9 @error($name) border-bad @enderror">
+                            <input id="{{ $name }}" name="{{ $name }}" :disabled="!asks('{{ $name }}')" type="number" min="0" max="100" step="0.01" inputmode="decimal" x-model="v.{{ $name }}" class="field num pe-9 @error($name) border-bad @enderror">
                             <span class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted">%</span>
                         </div>
                         @error($name)<p class="field-error">{{ $message }}</p>@enderror

@@ -3,7 +3,13 @@
 
 @section('content')
 <div class="wrap wrap-read pb-16">
-    <x-page-head :title="__('Recommendation history')" :lead="__('Every set of recommendations is saved with its date. Open one to see it as it was.')" :back="route('recommendations')" :backLabel="__('Recommendations')" />
+    <x-page-head :title="__('Recommendation history')" :lead="__('Every set of recommendations is saved with its date. Open one to see it as it was.')" :back="route('recommendations')" :backLabel="__('Recommendations')">
+        @if ($runs->isNotEmpty())
+            <x-slot:actions>
+                <x-delete-all-button :action="route('recommendations.forget-all')" :question="trans_choice('{1} Delete your :count saved set of recommendations? Your interests are kept. This cannot be undone.|[2,*] Delete all :count saved sets of recommendations? Your interests are kept. This cannot be undone.', $runs->count(), ['count' => $runs->count()])" />
+            </x-slot:actions>
+        @endif
+    </x-page-head>
 
     <x-recommend-start :has-saved="$hasSaved" :again="$runs->isNotEmpty()" />
 

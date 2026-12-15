@@ -112,8 +112,11 @@ return [
         'general_min' => ['science' => 70.0, 'arts' => 78.0],
         // Only Grade 12 students (or equivalent) and graduates may sit the Academic Aptitude Tests.
         'aptitude_stages' => ['grade12', 'graduate'],
-        // Aptitude tests Masari asks students for. Majors that also count another test are not checked yet.
-        'tests' => ['english', 'math'],
+        // Aptitude tests Masari asks students for: the three that count toward an equivalent average.
+        // Chemistry is for placement only, and the French test applies to one department, so neither is asked for.
+        'tests' => ['english', 'math', 'arabic'],
+        // Pass marks for the aptitude tests, from the Student Guide to the Academic Aptitude Test.
+        'pass_marks' => ['english' => 60, 'math' => 50, 'arabic' => 50, 'chemistry' => 50, 'french' => 50],
         // Who the calculator is for. Grade 10 and 11 students enter the grades they expect.
         'calculator_stages' => ['grade10', 'grade11', 'grade12', 'graduate'],
     ],
@@ -144,12 +147,31 @@ return [
             'url' => 'https://www.onetcenter.org/reports/IP_Career_Returns.html'],
     ],
 
+    // Kuwait University documents the colleges, majors and admission rules were taken from. 'key' is how
+    // the catalogue seeder refers to one; a document without a public link is cited by its title.
+    'documents' => [
+        'admission_guide' => ['title' => 'Admission and Transfer Rules Guide, 2026/2027', 'publisher' => 'Kuwait University, Deanship of Admission and Registration',
+            'year' => '2026/2027', 'url' => 'https://www.ku.edu.kw/sites/default/files/2026-06/admission%20guide%2026-27.pdf'],
+        'college_requirements' => ['title' => 'KU college requirements: aptitude tests and weights, 2025/2026', 'publisher' => 'Kuwait University, Deanship of Admission and Registration',
+            'year' => '2025/2026', 'url' => 'https://portal.ku.edu.kw/manuals/admission/en/colleges_rules.htm'],
+        'aptitude_guide' => ['title' => 'Student Guide to the Academic Aptitude Test', 'publisher' => 'Kuwait University, Office of the Assistant VP for Academic Affairs for Evaluation and Measurement',
+            'year' => '2025/2026', 'url' => 'https://www.ku.edu.kw/sites/default/files/2026-01/st.guide_.en_.pdf'],
+        'college_guide' => ['title' => 'College Guide, 2025/2026', 'publisher' => 'Kuwait University', 'year' => '2025/2026', 'url' => null],
+        'student_guide' => ['title' => 'Student Guide, 2025/2026 (Credit System Bylaw and graduation requirements)', 'publisher' => 'Kuwait University, Deanship of Admission and Registration',
+            'year' => '2025/2026', 'url' => null],
+    ],
+
     'stages' => [
         'grade10' => 'Grade 10',
         'grade11' => 'Grade 11',
         'grade12' => 'Grade 12',
         'graduate' => 'High-school graduate',
         'ku' => 'Current KU student',
+    ],
+
+    'genders' => [
+        'male' => 'Male',
+        'female' => 'Female',
     ],
 
     'streams' => [
